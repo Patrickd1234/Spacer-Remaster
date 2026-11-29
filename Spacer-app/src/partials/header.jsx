@@ -12,7 +12,12 @@ import {
     isActivityRead,
     markActivityRead,
     markAllActivitiesRead,
+    setNotificationsRead,
+    markAllNotificationsRead,
+    NOTIFICATIONS_READ_EVENT,
+    announceNotificationsRead,
 } from "../notifications";
+import { notificationDetail } from "../notificationsView";
 import { buildTaskReminders } from "../taskReminders";
 import { usePreferences } from "../PreferencesContext";
 import { useRole } from "../RoleContext";
@@ -35,8 +40,9 @@ const PERSONAL_MESSAGES = {
     department_invite: "Accept or decline it on your Home page.",
     department_invite_reply: "See the project's Departments tab.",
     department_holdup: "Another department is waiting on this task.",
+    deadline_changed: "A due date you work to changed.",
 }
-const PERSONAL_ICONS = { assignment: "assignment_ind", project_added: "group_add", status_change: "sync", mention: "alternate_email", meeting_invite: "event", comment: "chat_bubble", task_blocked: "hourglass_top", task_unblocked: "lock_open", department_nudge: "campaign", department_invite: "handshake", department_invite_reply: "handshake", department_holdup: "hourglass_top" }
+const PERSONAL_ICONS = { assignment: "assignment_ind", project_added: "group_add", status_change: "sync", mention: "alternate_email", meeting_invite: "event", comment: "chat_bubble", task_blocked: "hourglass_top", task_unblocked: "lock_open", department_nudge: "campaign", department_invite: "handshake", department_invite_reply: "handshake", department_holdup: "hourglass_top", deadline_changed: "calendar_month" }
 
 function Header({ breadcrumb = null, insetLeft = 0 }) {
     const { isSuperAdmin, isAdmin, roleLoading, canAnywhere } = useRole();
@@ -56,6 +62,9 @@ function Header({ breadcrumb = null, insetLeft = 0 }) {
     const [notifyUserId, setNotifyUserId] = useState(null);
     const [readState, setReadState] = useState({ lastReadAt: null, ids: [] });
     const [notificationsLoading, setNotificationsLoading] = useState(false);
+    // Bumped when the Notifications page changes read state, so the badge follows
+    // (the bell's own changes are already in its state)
+    const [readVersion, setReadVersion] = useState(0);
     
     const notificationRef = useRef(null);
     const { preferences } = usePreferences();
@@ -68,6 +77,12 @@ function Header({ breadcrumb = null, insetLeft = 0 }) {
         if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
         return `${Math.floor(diffInSeconds / 86400)}d ago`;
     };
+
+    useEffect(() => {
+        const onRead = (event) => { if (event.detail?.source !== "bell") setReadVersion((v) => v + 1); };
+        window.addEventListener(NOTIFICATIONS_READ_EVENT, onRead);
+        return () => window.removeEventListener(NOTIFICATIONS_READ_EVENT, onRead);
+    }, []);
 
     // Handle outside click for the notification dropdown
     useEffect(() => {
@@ -117,7 +132,7 @@ function Header({ breadcrumb = null, insetLeft = 0 }) {
     const loadedNotificationsKeyRef = useRef(null);
     useEffect(() => {
         if (!inAppEnabled || roleLoading) return;
-        const loadKey = `${isSuperAdmin}|${isAdmin}|${remindersEnabled}`;
+        const loadKey = `${isSuperAdmin}|${isAdmin}|${remindersEnabled}|${readVersion}`;
         if (loadedNotificationsKeyRef.current === loadKey && !showNotifications) return;
 
         let cancelled = false;
@@ -162,7 +177,7 @@ function Header({ breadcrumb = null, insetLeft = 0 }) {
         };
         loadNotifications();
         return () => { cancelled = true; };
-    }, [showNotifications, inAppEnabled, remindersEnabled, roleLoading, isSuperAdmin, isAdmin]);
+    }, [showNotifications, inAppEnabled, remindersEnabled, roleLoading, isSuperAdmin, isAdmin, readVersion]);
 
     // Today's task reminders, then what happened to you, then the activity feed
     const notifications = useMemo(() => [
@@ -174,15 +189,16 @@ function Header({ breadcrumb = null, insetLeft = 0 }) {
             type: reminder.kind === "due" ? "deadline" : "reminder",
             unread: !isActivityRead(readState, reminder),
         })),
+        // Read state of these is per account (notifications.read_at)
         ...personal.map((row) => ({
             id: row.id,
-            title: row.body,
+            title: notificationDetail(row),
             message: PERSONAL_MESSAGES[row.type] || "Open it to see the details.",
             time: row.timeLabel,
             type: "personal",
             icon: PERSONAL_ICONS[row.type],
             source: row,
-            unread: !isActivityRead(readState, row),
+            unread: !row.read_at,
         })),
         ...activities.map((activity) => ({
             id: activity.id,
@@ -194,19 +210,32 @@ function Header({ breadcrumb = null, insetLeft = 0 }) {
         })),
     ], [reminders, personal, activities, readState]);
 
-    const handleMarkAllRead = () => {
+    const handleMarkAllRead = async () => {
         if (!notifyUserId) return;
         // Timestamps come in different formats, so compare them as dates
         const newest = [activities[0]?.created_at, reminders[0]?.created_at, personal[0]?.created_at]
             .filter(Boolean)
             .reduce((a, b) => (!a || new Date(b) > new Date(a) ? b : a), null);
         setReadState(markAllActivitiesRead(notifyUserId, newest));
+        const { readAt, error } = await markAllNotificationsRead(notifyUserId);
+        if (error) return;
+        setPersonal((prev) => prev.map((row) => (row.read_at ? row : { ...row, read_at: readAt })));
+        announceNotificationsRead("bell");
     };
 
     const handleNotificationClick = async (notification) => {
         if (!notifyUserId) return;
-        setReadState((prev) => markActivityRead(notifyUserId, prev, notification.id));
-        if (!notification.source) return;
+        if (!notification.source) {
+            setReadState((prev) => markActivityRead(notifyUserId, prev, notification.id));
+            return;
+        }
+        if (notification.unread) {
+            const { readAt, error } = await setNotificationsRead([notification.id]);
+            if (!error) {
+                setPersonal((prev) => prev.map((row) => (String(row.id) === String(notification.id) ? { ...row, read_at: readAt } : row)));
+                announceNotificationsRead("bell");
+            }
+        }
         const path = await personalNotificationPath(notification.source);
         if (path) {
             setShowNotifications(false);
@@ -317,6 +346,13 @@ function Header({ breadcrumb = null, insetLeft = 0 }) {
                                         ))}
                                     </div>
                                 )}
+                                <button
+                                    type="button"
+                                    onClick={() => { setShowNotifications(false); navigate("/notifications"); }}
+                                    className="mt-3 w-full h-8 rounded-lg border border-line text-xs font-semibold text-soft hover:text-white hover:bg-line transition-colors cursor-pointer"
+                                >
+                                    View all notifications
+                                </button>
                             </div>
                         )}
                     </div>

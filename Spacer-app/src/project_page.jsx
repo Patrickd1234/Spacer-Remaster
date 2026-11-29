@@ -78,6 +78,8 @@ const TASK_KEY_COLUMNS = "task_key_scope, task_number"
 // Board column, subtask parent (migration 20261127090000 adds its rules) and
 // the last change, which tells the task panel's History to reload
 const PANEL_TASK_COLUMNS = "column_id, parent_task_id, updated_at"
+// Tabs every project has, which a link may open (?tab=…)
+const LINKABLE_TABS = ["summary", "tasks", "timeline", "resolve"]
 
 // Wait for a burst of task changes (e.g. a drag that also logs) to settle before reloading the feed
 const ACTIVITY_RELOAD_DELAY_MS = 500
@@ -188,6 +190,24 @@ function ProjectPage() {
     // and Back closes it
     const [searchParams, setSearchParams] = useSearchParams()
     const selectedTaskId = searchParams.get("task_id")
+    // A link can open a tab (?tab=resolve, from a nudge notification); it's
+    // read once and dropped from the URL
+    const linkedTab = searchParams.get("tab")
+    const [openedLinkedTab, setOpenedLinkedTab] = useState(null)
+    if (LINKABLE_TABS.includes(linkedTab) && linkedTab !== openedLinkedTab) {
+        setOpenedLinkedTab(linkedTab)
+        setActiveTab(linkedTab)
+    } else if (!linkedTab && openedLinkedTab) {
+        setOpenedLinkedTab(null)
+    }
+    useEffect(() => {
+        if (!linkedTab) return
+        setSearchParams((prev) => {
+            const next = new URLSearchParams(prev)
+            next.delete("tab")
+            return next
+        }, { replace: true })
+    }, [linkedTab, setSearchParams])
     // Task keys ("DEV-12"), so the Tasks tab's filter finds tasks by key
     const taskKeyPrefixes = useTaskKeyPrefixes()
     const taskKeyOf = (task) => formatTaskKey(taskKeyPrefixes.get(task.task_key_scope), task.task_number) || ""

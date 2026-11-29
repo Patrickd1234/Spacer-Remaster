@@ -75,22 +75,99 @@ export const fetchNotificationActivities = async ({ userId, email, isSuperAdmin,
 // Notifications the database wrote for this user: assigned a task, added to a
 // project, a status change on a task they created, invited to a meeting
 // (tasks_notify, project_members_notify, calendar_event_attendees_notify)
+const PERSONAL_COLUMNS = "id, type, reference_type, reference_id, body, read_at, created_at"
+
 export const fetchPersonalNotifications = async (userId, limit = NOTIFICATION_LIMIT) => {
     if (!userId) return { data: [], error: null }
     const { data, error } = await supabase
         .from("notifications")
-        .select("id, type, reference_type, reference_id, body, created_at")
+        .select(PERSONAL_COLUMNS)
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(limit)
     return { data: data || [], error }
 }
 
+// ── The Notifications page (read state per account, since 20261128130000) ──
+export const NOTIFICATIONS_PAGE_SIZE = 50
+const UNREAD_COUNT_LIMIT = 1000
+
+// A page of the user's notifications, newest first; `after` (the last row
+// shown, { id, created_at }) continues behind it. Rows written in the same
+// instant are ordered by id, so none is skipped between pages.
+export const fetchNotificationsPage = async (userId, { after = null, limit = NOTIFICATIONS_PAGE_SIZE } = {}) => {
+    if (!userId) return { data: [], error: null }
+    let query = supabase
+        .from("notifications")
+        .select(PERSONAL_COLUMNS)
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(limit)
+    if (after) {
+        const at = quote(after.created_at)
+        query = query.or(`created_at.lt.${at},and(created_at.eq.${at},id.lt.${quote(after.id)})`)
+    }
+    const { data, error } = await query
+    return { data: data || [], error: error ? "Couldn't load your notifications. Try again." : null }
+}
+
+// The types of all unread notifications, for the per-category counts
+export const fetchUnreadTypes = async (userId) => {
+    if (!userId) return { data: [], error: null }
+    const { data, error } = await supabase
+        .from("notifications")
+        .select("id, type")
+        .eq("user_id", userId)
+        .is("read_at", null)
+        .limit(UNREAD_COUNT_LIMIT)
+    if (error) console.warn("Unable to count unread notifications", error)
+    return { data: data || [], error }
+}
+
+// Mark the given notifications read (or unread with { isRead: false }).
+// Returns { readAt, error }.
+export const setNotificationsRead = async (ids, { isRead = true } = {}) => {
+    const readAt = isRead ? new Date().toISOString() : null
+    if (!ids.length) return { readAt, error: null }
+    const { error } = await supabase.from("notifications").update({ read_at: readAt }).in("id", ids)
+    if (error) console.warn("Unable to update notifications", error)
+    return { readAt, error: error ? "Couldn't update that. Try again." : null }
+}
+
+// Mark every unread notification of the user read
+export const markAllNotificationsRead = async (userId) => {
+    const readAt = new Date().toISOString()
+    if (!userId) return { readAt, error: null }
+    const { error } = await supabase.from("notifications").update({ read_at: readAt }).eq("user_id", userId).is("read_at", null)
+    if (error) console.warn("Unable to mark notifications read", error)
+    return { readAt, error: error ? "Couldn't mark them as read. Try again." : null }
+}
+
+// New notifications for the user as they're written; returns an unsubscribe
+export const subscribeToNotifications = (userId, onInsert) => {
+    if (!userId) return () => {}
+    const channel = supabase
+        .channel(`notifications_${userId}`)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
+            (payload) => { if (payload.new) onInsert(payload.new) })
+        .subscribe()
+    return () => { supabase.removeChannel(channel) }
+}
+
+// Read state changed in the bell ("bell") or on the page ("page"), so the
+// other one reloads; detail is { source }
+export const NOTIFICATIONS_READ_EVENT = "notifications_read"
+export const announceNotificationsRead = (source) =>
+    window.dispatchEvent(new CustomEvent(NOTIFICATIONS_READ_EVENT, { detail: { source } }))
+
 // Where a personal notification leads; tasks need their project, and comments
 // their task, looked up on click
 export const personalNotificationPath = async (notification) => {
     // An invited department can't open the project yet; the invite is answered on Home
     if (notification.type === "department_invite") return "/"
+    // A nudge is about what's holding the project up: its Resolve tab
+    if (notification.type === "department_nudge") return `/project_page/${notification.reference_id}?tab=resolve`
     if (notification.reference_type === "project") return `/project_page/${notification.reference_id}`
     if (notification.reference_type === "event") return "/calendar"
     let taskId = notification.reference_type === "task" ? notification.reference_id : null

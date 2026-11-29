@@ -30,7 +30,7 @@ Calls made without asking (smallest reasonable reading of the design):
 | P4 | 02, 04 | Departments tab redesign; board filters and dependency summary | Code done (no migration) |
 | P5 | 06 | Resolve tab and Close project | Done, applied 28 Nov 2026 |
 | P6 | 07 | Timeline week grid, key dates, insights; project Calendar tab removed | Done (no migration) |
-| P7 | 08 | Notifications page | Planned |
+| P7 | 08 | Notifications page; read state per account; deadline notices | Applied and verified 2026-11-29 |
 
 ## 3. Who can open a project (since P1)
 
@@ -112,7 +112,17 @@ Who becomes a member:
 - Assumption (the design doesn't say): closing doesn't lock the project or hide it from the sidebar; "complete departments" means every task done, so signing a part off isn't required.
 - If work is added or reopened after closing, the Resolve tab says so and suggests reopening. Reassign and Adjust due date follow the task panel's rules (managers and the assignee; managers and the department lead) and are greyed out otherwise.
 
-## 10. Code
+## 10. Notifications page (P7)
+
+- **Where**: `/notifications`, from "View all notifications" at the bottom of the bell's panel.
+- **What's listed**: the `notifications` table, which the database fills when something happens to you (assigned, added to a project, a task you wait on is done, someone waits on your task, a nudge, a holdup, a comment or mention, a status change on a task you created, a meeting invite, a department invite or its answer, and now a due-date change). Nothing is made up in the browser. The bell's other rows (activity in your departments, today's task reminders) stay in the bell only.
+- **Filters**: All, Blocking (someone waits on your task, holdups, nudges), Updates (unblocked, status changes, due dates, invite answers, meetings), Assignments (assigned, added to a project, your department invited), Mentions (mentions and comments on your tasks). Each shows its unread count. The ⋯ menu has Show unread only, Refresh and Notification settings.
+- **Rows**: grouped by day (Today, Yesterday, weekday, then the date); a short title ("Task unblocked.", "A dependency was added.", "A task was completed."), what happened, the time, and a dot while unread. An unread blocking notice is tinted amber; nothing else is coloured. Clicking marks it read and opens the task's panel (`?task_id=`), the project, the Resolve tab for a nudge (`?tab=resolve`), the calendar for a meeting, or Home for a department invite. The button at the row's end marks it read or unread. 50 at a time, then "Show older notifications". New ones appear as they arrive (realtime).
+- **Read state per account**: `notifications.read_at`, so reading on one device counts on all of them. Mark all as read (page or bell) marks every unread one. The bell's badge follows the page. People can change `read_at` on their own rows and nothing else.
+- **Due-date notices** (new): a task's assignee hears when someone else moves or clears its due date (not when they were just assigned it, and not for a done task); a department's lead hears when someone else moves the department's due date on a project (not while the department is only invited).
+- Assumptions (the design doesn't say): Mentions also lists comments on your tasks; on the first day, notices older than 7 days count as read (read state used to be kept per browser, so everyone would otherwise open the page to hundreds of unread notices); the page lists everything even when in-app notifications are off in Settings (it says so), while the bell stays quiet.
+
+## 11. Code
 
 | File | What |
 |---|---|
@@ -133,8 +143,11 @@ Who becomes a member:
 | `src/components/ProjectTimeline.jsx`, `TimelineParts.jsx` | The Timeline tab, key dates and insights cards |
 | `src/resolveView.js` | Blockers, next steps, due wording, when the project can close (tests: `resolveView.test.js`) |
 | `src/components/ResolveTab.jsx`, `ResolveParts.jsx`, `TakeActionPanel.jsx` | The Resolve tab, its rows and cards, Take action |
+| `src/notificationsView.js` | Categories, titles, icons, day groups, time labels, unread counts (tests: `notificationsView.test.js`) |
+| `src/notifications.js` | Loading pages of notifications, unread types, marking read/unread, realtime, where a notification leads |
+| `src/NotificationsPage.jsx`, `src/components/NotificationsParts.jsx` | The page, its chips, menu and rows |
 
-## 11. Migrations
+## 12. Migrations
 
 | Migration | Rollback | What |
 |---|---|---|
@@ -146,9 +159,11 @@ Who becomes a member:
 
 | `20261128120000_resolve_project` (applied 28 Nov 2026) | `supabase/rollback/20261128120000_resolve_project_rollback.sql` | `project_spaces.status` may be `closed`, `closed_at`, `closed_by`; `close_project()`; `add_project_note()`. Dry run on live, rolled back: see the development log |
 
+| `20261128130000_notifications_page` (applied 2026-11-29) | `supabase/rollback/20261128130000_notifications_page_rollback.sql` | Only `read_at` of your own notifications can be changed; notices older than 7 days marked read once; index on (user_id, created_at); type `deadline_changed` with `tasks_deadline_notify()` and `project_departments_deadline_notify()`. Dry run on live, rolled back: see the development log |
+
 Apply each migration before using a build that needs it: the new form calls `create_project()` with `p_description`, and the five-column board writes the new statuses: the form calls `create_project()` with `p_description`, which only the new version has.
 
-## 12. Open items
+## 13. Open items
 
 - Not checked in a browser yet (needs a signed-in account).
 - Department icons and colours in the design (purple Design, blue Product…) aren't stored anywhere; cards use one neutral icon.
