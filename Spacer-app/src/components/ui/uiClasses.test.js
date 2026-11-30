@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { buttonClass, buttonIconClass, chipClass, tabClass, segmentClass, nextTabIndex, trappedFocusIndex, BUTTON_VARIANTS } from "./uiClasses.js"
+import { buttonClass, buttonIconClass, chipClass, tabClass, segmentClass, nextTabIndex, trappedFocusIndex, tabsWithOverflow, BUTTON_VARIANTS } from "./uiClasses.js"
 
 test("buttons combine a variant and a size; unknown ones fall back", () => {
     assert.match(buttonClass({ variant: "primary", size: "sm" }), /bg-accent text-on-accent/)
@@ -40,4 +40,14 @@ test("Tab stays inside a dialog: wraps at the ends, otherwise the browser moves"
     assert.equal(trappedFocusIndex(-1, 3, true), 2)
     assert.equal(trappedFocusIndex(1, 3, true), null)
     assert.equal(trappedFocusIndex(-1, 0, false), null)
+})
+
+test("tabs under More: the selected one joins the row, More lists the rest", () => {
+    const items = [{ id: "a" }, { id: "b" }]
+    const overflow = [{ id: "x" }, { id: "y" }]
+    assert.deepEqual(tabsWithOverflow(items, overflow, "a"), { visible: items, more: overflow })
+    const picked = tabsWithOverflow(items, overflow, "y")
+    assert.deepEqual(picked.visible.map((t) => t.id), ["a", "b", "y"])
+    assert.deepEqual(picked.more.map((t) => t.id), ["x"])
+    assert.deepEqual(tabsWithOverflow(items, [], "a"), { visible: items, more: [] })
 })

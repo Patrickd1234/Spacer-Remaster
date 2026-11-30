@@ -91,10 +91,10 @@ Step 2 (2026-11-30). Shared components in `src/components/ui/` (import from
 | `PageHeader` | The top of every app page: `title` (the page's h1), `meta` beside it, `description`, `actions` on the right, tabs as children. No in-page breadcrumb: the header bar shows where you are. |
 | `Button` | `variant` primary (the one main action, lime), secondary, ghost or danger; `size` sm (32px) or md (36px); `icon`, `isLoading`, `to` for links. |
 | `IconButton` | Square icon-only button; `label` is its accessible name and tooltip. |
-| `Tabs` | The tab row under a page title: lime underline on the selected tab, arrow keys between tabs, `end` slot outside the tab list. |
+| `Tabs` | The tab row under a page title: lime underline on the selected tab, arrow keys between tabs, `end` slot outside the tab list. `overflow` tabs go under a "More" menu; the one picked from it shows in the row while it's open. |
 | `SegmentedControl` | A few exclusive options side by side (radio group). |
 | `Chip` | On/off filter chip with an optional count. |
-| `Menu` | The ⋯ button with a short list of options (toggles, danger items). |
+| `Menu` | The ⋯ button with a short list of options (toggles, danger items); `triggerLabel` makes it a text button ("More ▾"). |
 | `Dialog` | Centred dialog: Escape/backdrop/close button, focus moves in, stays in, and returns. `footer` for the buttons. |
 | `EmptyState` | Nothing to show (or failed to load with `isError`), with an optional action. |
 
@@ -104,6 +104,23 @@ Department and the project page; the Reports scope switch; Notifications'
 chips, ⋯ menu and empty/error states; the dashboard panel messages; the delete
 project confirmation and the General Space dialogs. Other screens move over as
 they're touched.
+
+## Project page
+
+Step 3 (2026-11-30).
+
+- Tabs: Summary, Orbit, Departments (projects shared by several departments),
+  Timeline, Resolve and Sprint in the row; Public Files, Members and Messages
+  under "More". Names unchanged (the user's decision in `PROJECT_WORKFLOW.md`).
+  To move a tab, move it between `items` and `overflow` in `project_page.jsx`.
+- One filter bar (`tasks/views/TaskViewToolbar.jsx`) on the board, the list
+  and the timeline, with the same state: search, assignee, status, priority,
+  quick filters and the department filter on shared projects. The timeline
+  leaves out Board/List, grouping, sorting and saved views (`isTimeline`; a
+  saved view also sets those). Its rows show only the tasks the filters let
+  through; the tiles, key dates and insights stay project-wide. With nothing
+  let through it says so and offers Clear filters. F focuses the search on
+  both tabs; B and L only on Orbit.
 
 ## Space background
 

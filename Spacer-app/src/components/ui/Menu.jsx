@@ -1,14 +1,15 @@
 import { useEffect, useId, useRef, useState } from "react"
-import { IconButton } from "./Button"
+import { Button, IconButton } from "./Button"
 
 /**
  * A button that shows a short list of options under it (a plain disclosure:
  * Tab moves through the options; Escape, a click outside or picking one closes
  * it and returns focus to the button).
  * items: { label, icon?, onClick, isChecked?, isDanger?, disabled? }; isChecked
- * makes the option a toggle.
+ * makes the option a toggle. With `triggerLabel` the button shows that text
+ * and a chevron instead of the ⋯ icon (e.g. "More" after a row of tabs).
  */
-export function Menu({ items, label = "More options", icon = "more_horiz", variant = "secondary", size = "md", align = "right" }) {
+export function Menu({ items, label = "More options", icon = "more_horiz", triggerLabel = null, variant = "secondary", size = "md", align = "right" }) {
     const [isOpen, setIsOpen] = useState(false)
     const ref = useRef(null)
     const buttonRef = useRef(null)
@@ -38,16 +39,30 @@ export function Menu({ items, label = "More options", icon = "more_horiz", varia
 
     return (
         <div ref={ref} className="relative">
-            <IconButton
-                ref={buttonRef}
-                icon={icon}
-                label={label}
-                variant={variant}
-                size={size}
-                onClick={() => setIsOpen((v) => !v)}
-                aria-expanded={isOpen}
-                aria-controls={isOpen ? listId : undefined}
-            />
+            {triggerLabel ? (
+                <Button
+                    ref={buttonRef}
+                    variant={variant}
+                    size={size}
+                    trailingIcon="expand_more"
+                    onClick={() => setIsOpen((v) => !v)}
+                    aria-expanded={isOpen}
+                    aria-controls={isOpen ? listId : undefined}
+                >
+                    {triggerLabel}
+                </Button>
+            ) : (
+                <IconButton
+                    ref={buttonRef}
+                    icon={icon}
+                    label={label}
+                    variant={variant}
+                    size={size}
+                    onClick={() => setIsOpen((v) => !v)}
+                    aria-expanded={isOpen}
+                    aria-controls={isOpen ? listId : undefined}
+                />
+            )}
             {isOpen && (
                 <div id={listId} className={`absolute ${align === "left" ? "left-0" : "right-0"} top-full mt-1.5 z-30 w-56 rounded-xl border border-line bg-surface1 shadow-xl py-1`}>
                     {items.map((item) => (

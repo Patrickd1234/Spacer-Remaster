@@ -1,5 +1,6 @@
 import { useState } from "react"
 import Select from "./Select"
+import { Button, EmptyState, IconButton } from "./ui"
 import { StatTile } from "./DepartmentsParts"
 import { KeyDatesCard, InsightsCard } from "./TimelineParts"
 import PersonPhoto from "../avatars/PersonPhoto"
@@ -73,7 +74,9 @@ function StatusIcon({ task }) {
  * `tasks` carry `blocked_by`; `departments`: lead first, empty when only one;
  * `people`: { id, name }[] for assignees.
  */
-export default function ProjectTimeline({ tasks, departments, projectDueDate, people = [], onOpenTask }) {
+// `tasks` are the rows (what the filter bar lets through); the tiles describe
+// the whole project (`allTasks`, default: the same tasks)
+export default function ProjectTimeline({ tasks, allTasks = tasks, departments, projectDueDate, people = [], onOpenTask, isFiltered = false, onClearFilters = null }) {
     const now = new Date()
     const [viewKey, setViewKey] = useState("week")
     const [start, setStart] = useState(() => windowStart("week", now))
@@ -124,7 +127,7 @@ export default function ProjectTimeline({ tasks, departments, projectDueDate, pe
     const shownTaskRows = rows.filter((r) => r.kind === "task").length
     const outside = shownTaskRows - placed.size
 
-    const stats = timelineStats(tasks, now)
+    const stats = timelineStats(allTasks, now)
     const tiles = (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-sm">
             <StatTile icon="task_alt" value={`${stats.progress}%`} label="Overall progress" />
@@ -138,7 +141,16 @@ export default function ProjectTimeline({ tasks, departments, projectDueDate, pe
         return (
             <div className="space-y-lg">
                 {tiles}
-                <p className="rounded-xl border border-line bg-panel p-lg text-sm text-muted">No tasks yet. Each task shows here from when it's created to its due date.</p>
+                {isFiltered ? (
+                    <EmptyState
+                        isFramed
+                        icon="filter_alt_off"
+                        title="No tasks match these filters."
+                        action={onClearFilters && <Button size="sm" onClick={onClearFilters}>Clear filters</Button>}
+                    />
+                ) : (
+                    <EmptyState isFramed icon="view_timeline" title="No tasks yet." description="Each task shows here from when it's created to its due date." />
+                )}
             </div>
         )
     }
@@ -157,13 +169,9 @@ export default function ProjectTimeline({ tasks, departments, projectDueDate, pe
                         <Select value={viewKey} onChange={(e) => changeView(e.target.value)} aria-label="Timeline view" className="h-8 bg-transparent border border-line rounded-lg pl-2.5 pr-2 text-small font-semibold text-soft hover:text-white">
                             {Object.values(TIMELINE_VIEWS).map((v) => <option key={v.key} value={v.key}>{v.label}</option>)}
                         </Select>
-                        <button type="button" onClick={() => setStart(windowStart(viewKey, now))} className="h-8 px-2.5 rounded-lg border border-line text-small font-semibold text-soft hover:text-white hover:bg-line cursor-pointer">Today</button>
-                        <button type="button" onClick={() => setStart(shiftWindow(start, viewKey, -1))} aria-label="Earlier" className="w-8 h-8 rounded-lg border border-line flex items-center justify-center text-soft hover:text-white hover:bg-line cursor-pointer">
-                            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
-                        </button>
-                        <button type="button" onClick={() => setStart(shiftWindow(start, viewKey, 1))} aria-label="Later" className="w-8 h-8 rounded-lg border border-line flex items-center justify-center text-soft hover:text-white hover:bg-line cursor-pointer">
-                            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
-                        </button>
+                        <Button size="sm" onClick={() => setStart(windowStart(viewKey, now))}>Today</Button>
+                        <IconButton size="sm" variant="secondary" icon="arrow_back" label="Earlier" onClick={() => setStart(shiftWindow(start, viewKey, -1))} />
+                        <IconButton size="sm" variant="secondary" icon="arrow_forward" label="Later" onClick={() => setStart(shiftWindow(start, viewKey, 1))} />
                     </div>
                 </div>
 
@@ -301,8 +309,8 @@ export default function ProjectTimeline({ tasks, departments, projectDueDate, pe
             </section>
 
             <div className="grid grid-cols-1 lg:grid-cols-[2fr_3fr] gap-md">
-                <KeyDatesCard dates={keyDates({ tasks, departments, projectDueDate, now })} />
-                <InsightsCard insights={timelineInsights({ tasks, departments, now })} />
+                <KeyDatesCard dates={keyDates({ tasks: allTasks, departments, projectDueDate, now })} />
+                <InsightsCard insights={timelineInsights({ tasks: allTasks, departments, now })} />
             </div>
         </div>
     )

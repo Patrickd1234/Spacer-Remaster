@@ -1,41 +1,25 @@
 import Select from "../../components/Select"
 import { QUICK_FILTERS, GROUP_OPTIONS, SORT_OPTIONS, PRIORITY_ORDER, UNASSIGNED_FILTER, CLEARED_FILTERS, isFilteredView } from "../taskViews"
 import { TASK_STATUSES } from "../../taskStatuses"
+import { Button, Chip, SegmentedControl } from "../../components/ui"
 
-// The Tasks tab's toolbar: Board or List, search, assignee / status /
-// priority filters (design screen 04), quick filters, grouping (list only),
-// sorting, and the saved-views menu (passed in as `views`).
-// `onChange(changes)` updates the view. `people`: { id, name }[] to filter by.
+// The project's task filter bar, the same on the board, the list and the
+// timeline: search, assignee / status / priority filters (design screen 04),
+// quick filters and the saved-views menu (passed in as `views`). On the Tasks
+// tab it also has Board or List, grouping (list only) and sorting; the
+// timeline (isTimeline) leaves those out. `onChange(changes)` updates the
+// view. `people`: { id, name }[] to filter by.
 
 const PRIORITY_LABELS = { urgent: "Urgent", high: "High", medium: "Medium", low: "Low" }
 
 const selectClass = "h-8 bg-transparent border border-line hover:border-line-strong rounded-lg pl-2.5 pr-2 text-small font-semibold text-soft hover:text-white transition-colors focus:outline-none focus-visible:border-accent-ink/60"
 
-function ModeSwitch({ mode, onChange }) {
-    const modes = [
-        { key: "board", label: "Board", icon: "view_kanban" },
-        { key: "list", label: "List", icon: "view_list" },
-    ]
-    return (
-        <div role="radiogroup" aria-label="Show tasks as" className="flex items-center p-0.5 rounded-lg border border-line bg-raised/60">
-            {modes.map((m) => (
-                <button
-                    key={m.key}
-                    type="button"
-                    role="radio"
-                    aria-checked={mode === m.key}
-                    onClick={() => onChange({ mode: m.key })}
-                    className={`flex items-center gap-1 h-7 px-2.5 rounded-md text-small font-semibold transition-colors cursor-pointer ${mode === m.key ? "bg-surface2 text-white shadow-sm" : "text-muted hover:text-white"}`}
-                >
-                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">{m.icon}</span>
-                    {m.label}
-                </button>
-            ))}
-        </div>
-    )
-}
+const MODES = [
+    { id: "board", label: "Board", icon: "view_kanban" },
+    { id: "list", label: "List", icon: "view_list" },
+]
 
-export default function TaskViewToolbar({ view, onChange, views, shownCount, totalCount, departmentFilter, hasDepartments, people = [] }) {
+export default function TaskViewToolbar({ view, onChange, views, shownCount, totalCount, departmentFilter, hasDepartments, people = [], isTimeline = false }) {
     const toggleQuick = (key) => onChange({ quick: view.quick.includes(key) ? view.quick.filter((k) => k !== key) : [...view.quick, key] })
     const isFiltered = isFilteredView(view)
     const filterClass = (isOn) => `${selectClass} ${isOn ? "border-accent-ink/60 text-white" : ""}`
@@ -48,7 +32,7 @@ export default function TaskViewToolbar({ view, onChange, views, shownCount, tot
     return (
         <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-                <ModeSwitch mode={view.mode} onChange={onChange} />
+                {!isTimeline && <SegmentedControl label="Show tasks as" items={MODES} value={view.mode} onChange={(mode) => onChange({ mode })} />}
                 <div className="relative flex-1 min-w-[10rem] max-w-xs">
                     <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[16px] text-muted pointer-events-none" aria-hidden="true">search</span>
                     <input
@@ -75,39 +59,28 @@ export default function TaskViewToolbar({ view, onChange, views, shownCount, tot
                     <option value="">All priorities</option>
                     {PRIORITY_ORDER.map((p) => <option key={p} value={p}>{PRIORITY_LABELS[p]}</option>)}
                 </Select>
-                {view.mode === "list" && (
+                {!isTimeline && view.mode === "list" && (
                     <Select value={view.groupBy} onChange={(e) => onChange({ groupBy: e.target.value })} aria-label="Group by" className={selectClass}>
                         {groupChoices.map((g) => <option key={g.key} value={g.key}>{g.key === "none" ? g.label : `Group: ${g.label}`}</option>)}
                     </Select>
                 )}
-                <Select value={view.sortBy} onChange={(e) => onChange({ sortBy: e.target.value })} aria-label="Sort by" className={selectClass}>
-                    {SORT_OPTIONS.map((s) => <option key={s.key} value={s.key}>{`Sort: ${s.label}`}</option>)}
-                </Select>
+                {!isTimeline && (
+                    <Select value={view.sortBy} onChange={(e) => onChange({ sortBy: e.target.value })} aria-label="Sort by" className={selectClass}>
+                        {SORT_OPTIONS.map((s) => <option key={s.key} value={s.key}>{`Sort: ${s.label}`}</option>)}
+                    </Select>
+                )}
                 {views}
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
                 {departmentFilter}
-                {QUICK_FILTERS.map((f) => {
-                    const isOn = view.quick.includes(f.key)
-                    return (
-                        <button
-                            key={f.key}
-                            type="button"
-                            aria-pressed={isOn}
-                            onClick={() => toggleQuick(f.key)}
-                            className={`h-7 px-2.5 rounded-full border text-small font-medium transition-colors cursor-pointer ${isOn ? "border-accent-ink/60 bg-accent/15 text-white" : "border-line text-muted hover:text-white hover:border-line-strong"}`}
-                        >
-                            {f.label}
-                        </button>
-                    )
-                })}
+                {QUICK_FILTERS.map((f) => (
+                    <Chip key={f.key} isActive={view.quick.includes(f.key)} onClick={() => toggleQuick(f.key)}>{f.label}</Chip>
+                ))}
                 {isFiltered && (
                     <>
                         <span className="text-small text-muted tabular-nums ml-1" aria-live="polite">{shownCount} of {totalCount}</span>
-                        <button type="button" onClick={() => onChange(CLEARED_FILTERS)} className="h-7 px-2 rounded-md text-small text-muted hover:text-white cursor-pointer">
-                            Clear
-                        </button>
+                        <Button variant="ghost" size="sm" onClick={() => onChange(CLEARED_FILTERS)}>Clear</Button>
                     </>
                 )}
             </div>

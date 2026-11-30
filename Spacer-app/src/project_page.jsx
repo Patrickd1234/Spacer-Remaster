@@ -743,13 +743,15 @@ function ProjectPage() {
         return message?.startsWith("Couldn't") ? message : null
     }
 
-    // B / L / F on the Tasks tab: board, list, filter (not while a panel or form is open)
+    // B / L / F on the Tasks tab: board, list, filter; F on the Timeline too
+    // (not while a panel or form is open)
     useEffect(() => {
-        if (activeTab !== "tasks") return undefined
+        if (activeTab !== "tasks" && activeTab !== "timeline") return undefined
+        const isTasksTab = activeTab === "tasks"
         const onKey = (e) => {
             if (e.defaultPrevented || document.querySelector("[role='dialog']")) return
-            if (matchesShortcut(e, "b")) { e.preventDefault(); setSelectedTaskIds(new Set()); taskViews.change({ mode: "board" }) }
-            else if (matchesShortcut(e, "l")) { e.preventDefault(); taskViews.change({ mode: "list" }) }
+            if (isTasksTab && matchesShortcut(e, "b")) { e.preventDefault(); setSelectedTaskIds(new Set()); taskViews.change({ mode: "board" }) }
+            else if (isTasksTab && matchesShortcut(e, "l")) { e.preventDefault(); taskViews.change({ mode: "list" }) }
             else if (matchesShortcut(e, "f")) { e.preventDefault(); document.getElementById("task-filter")?.focus() }
         }
         window.addEventListener("keydown", onKey)
@@ -1280,6 +1282,41 @@ function ProjectPage() {
 
     // Name and deadline: shown at once when saved, otherwise placeholder bars until the fetch returns
     const isProjectTitleLoading = !project_name && !isProjectLoaded
+    // The task filter bar: the same filters (and saved views) on the board,
+    // the list and the timeline
+    const taskFilterBar = (isTimeline) => (
+        <TaskViewToolbar
+            isTimeline={isTimeline}
+            view={taskView}
+            onChange={(changes) => {
+                if (changes.mode === "board") setSelectedTaskIds(new Set())
+                taskViews.change(changes)
+            }}
+            shownCount={visibleTasks.length}
+            totalCount={boardTasks.length}
+            hasDepartments={isCrossDepartment}
+            people={projectPeople}
+            departmentFilter={isCrossDepartment && <DepartmentFilterBar departments={projectDepartments} filter={departmentFilter} onChange={setDepartmentFilter} />}
+            // Saved views also set Board/List, grouping and sorting, which the
+            // timeline doesn't show, so they're offered on the Tasks tab only
+            views={!isTimeline && taskViews.isSavingAvailable && (
+                <SavedViewsMenu
+                    views={taskViews.savedViews}
+                    activeViewId={taskViews.activeViewId}
+                    currentView={taskView}
+                    meId={currentUserId}
+                    canShare={canDeleteProject === true}
+                    onApply={taskViews.apply}
+                    onCreate={taskViews.create}
+                    onUpdate={taskViews.update}
+                    onDelete={taskViews.remove}
+                    onReset={taskViews.reset}
+                />
+            )}
+        />
+    )
+    const clearTaskFilters = () => { taskViews.change(CLEARED_FILTERS); setDepartmentFilter({ departmentId: null, isBlockedOnly: false }) }
+
     const isDeadlinePending = !project_due_date && (!isProjectLoaded || canDeleteProject === null)
     const projectDeadline = isDeadlinePending
         ? <div className="h-7 w-32 rounded-full bg-line animate-pulse" aria-label="Loading deadline" />
@@ -1325,9 +1362,12 @@ function ProjectPage() {
                                 ...(hasDepartmentsTab ? [{ id: "departments", label: "Departments", icon: "lan" }] : []),
                                 { id: "timeline", label: "Timeline", icon: "view_timeline" },
                                 { id: "resolve", label: "Resolve", icon: "bolt" },
+                                { id: "sprint", label: "Sprint", icon: "directions_run" },
+                            ]}
+                            // The rest sit under "More" (the open one shows in the row)
+                            overflow={[
                                 { id: "files", label: "Public Files", icon: "folder" },
                                 { id: "members", label: "Members", icon: "group" },
-                                { id: "sprint", label: "Sprint", icon: "directions_run" },
                                 { id: "messages", label: "Messages", icon: "chat" },
                             ]}
                             end={canDeleteProject === null ? null : (
@@ -1508,13 +1548,19 @@ function ProjectPage() {
                         />
                     )}
                     {activeTab === "timeline" && (
-                        <ProjectTimeline
-                            tasks={linkedTasks}
-                            departments={isCrossDepartment ? projectDepartments : []}
-                            projectDueDate={project_due_date}
-                            people={orgUsers}
-                            onOpenTask={openTask}
-                        />
+                        <div className="space-y-lg">
+                            {taskFilterBar(true)}
+                            <ProjectTimeline
+                                tasks={visibleTasks}
+                                allTasks={linkedTasks}
+                                isFiltered={visibleTasks.length < boardTasks.length || boardTasks.length < linkedTasks.length}
+                                onClearFilters={clearTaskFilters}
+                                departments={isCrossDepartment ? projectDepartments : []}
+                                projectDueDate={project_due_date}
+                                people={orgUsers}
+                                onOpenTask={openTask}
+                            />
+                        </div>
                     )}
                     {activeTab === "resolve" && (
                         <ResolveTab
@@ -1573,42 +1619,12 @@ function ProjectPage() {
                         <div className="tab-pane block" id="section-tasks">
                             <div className="flex items-start gap-md">
                                 <div className="flex-1 min-w-0">
-                                    <TaskViewToolbar
-                                        view={taskView}
-                                        onChange={(changes) => {
-                                            if (changes.mode === "board") setSelectedTaskIds(new Set())
-                                            taskViews.change(changes)
-                                        }}
-                                        shownCount={visibleTasks.length}
-                                        totalCount={boardTasks.length}
-                                        hasDepartments={isCrossDepartment}
-                                        people={projectPeople}
-                                        departmentFilter={isCrossDepartment && <DepartmentFilterBar departments={projectDepartments} filter={departmentFilter} onChange={setDepartmentFilter} />}
-                                        views={taskViews.isSavingAvailable && (
-                                            <SavedViewsMenu
-                                                views={taskViews.savedViews}
-                                                activeViewId={taskViews.activeViewId}
-                                                currentView={taskView}
-                                                meId={currentUserId}
-                                                canShare={canDeleteProject === true}
-                                                onApply={taskViews.apply}
-                                                onCreate={taskViews.create}
-                                                onUpdate={taskViews.update}
-                                                onDelete={taskViews.remove}
-                                                onReset={taskViews.reset}
-                                            />
-                                        )}
-                                    />
+                                    {taskFilterBar(false)}
                                 </div>
                                 {canAddTasks === true && (
-                                    <button
-                                        type="button"
-                                        onClick={() => { setCreateTaskInitialStatus("todo"); setIsCreateTaskModalOpen(true) }}
-                                        className="shrink-0 flex items-center gap-1.5 h-8 px-3 btn-primary-accent rounded-lg text-sm font-semibold cursor-pointer"
-                                    >
-                                        <span className="material-symbols-outlined text-[18px]">add</span>
+                                    <Button variant="primary" size="sm" icon="add" aria-label="Add Task" onClick={() => { setCreateTaskInitialStatus("todo"); setIsCreateTaskModalOpen(true) }}>
                                         <span className="hidden sm:inline">Add Task</span>
-                                    </button>
+                                    </Button>
                                 )}
                             </div>
                             {boardNotice && (
@@ -1626,7 +1642,7 @@ function ProjectPage() {
                                 <TasksEmptyState
                                     isFiltered={boardTasks.length > 0}
                                     canAdd={canAddTasks === true}
-                                    onClear={() => { taskViews.change(CLEARED_FILTERS); setDepartmentFilter({ departmentId: null, isBlockedOnly: false }) }}
+                                    onClear={clearTaskFilters}
                                     onAdd={() => { setCreateTaskInitialStatus("todo"); setIsCreateTaskModalOpen(true) }}
                                 />
                             )}

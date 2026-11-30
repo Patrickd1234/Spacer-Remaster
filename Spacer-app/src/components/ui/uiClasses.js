@@ -47,7 +47,7 @@ export function tabClass(isSelected) {
 // One option in a segmented control (a small set of exclusive views)
 export function segmentClass(isSelected) {
     const state = isSelected ? "bg-raised text-white shadow-sm" : "text-muted hover:text-white"
-    return `h-7 px-3 rounded-md text-small font-semibold whitespace-nowrap transition-colors cursor-pointer ${FOCUS_RING} ${state}`
+    return `inline-flex items-center gap-1 h-7 px-2.5 rounded-md text-small font-semibold whitespace-nowrap transition-colors cursor-pointer ${FOCUS_RING} ${state}`
 }
 
 /**
@@ -72,4 +72,17 @@ export function trappedFocusIndex(currentIndex, count, isBackward) {
     if (count === 0) return null
     if (isBackward) return currentIndex <= 0 ? count - 1 : null
     return currentIndex === -1 || currentIndex >= count - 1 ? 0 : null
+}
+
+/**
+ * Tabs that don't fit the row go under "More". The one picked from there
+ * shows as a tab after the others while it's selected, so you can see where
+ * you are; "More" lists the rest.
+ */
+export function tabsWithOverflow(items, overflow, value) {
+    const picked = overflow.find((item) => item.id === value)
+    return {
+        visible: picked ? [...items, picked] : items,
+        more: overflow.filter((item) => item.id !== value),
+    }
 }
