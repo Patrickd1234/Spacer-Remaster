@@ -10,6 +10,7 @@ import {
 } from "../newProject"
 import { createProject, fetchOrganizationDepartments } from "../crossDepartmentData"
 import { announceProjectCreated } from "../appEvents"
+import { createWorkspace } from "../templates/templatesData"
 import ProjectDepartmentCard from "./ProjectDepartmentCard"
 import useOrganizationPeople, { asLeadRows } from "./createProject/useOrganizationPeople"
 import DepartmentPicker from "./createProject/DepartmentPicker"
@@ -54,7 +55,12 @@ function useOrganizationDepartments() {
 // user can't create projects in is invited and joins once its lead accepts.
 // Everything is saved in one transaction (create_project()), then the new
 // project opens.
-export default function CreateProjectModal({ onClose }) {
+// With a `template` ({ key, name, summary }) it creates a workspace from that
+// template instead (create_project_from_template(), docs/TEMPLATES.md); the
+// deadline is then optional while there's one department.
+// initialDepartmentId: the department to start with, when the user may create
+// projects there.
+export default function CreateProjectModal({ onClose, template = null, initialDepartmentId = null }) {
     const navigate = useNavigate()
     const { teamSpaces, creatableTeamSpaces, sessionUserId } = useOrganizationDepartments()
     const people = useOrganizationPeople()
@@ -62,7 +68,8 @@ export default function CreateProjectModal({ onClose }) {
     const [description, setDescription] = useState("")
     const [deadline, setDeadline] = useState("")
     const [pickedProjectLeadId, setProjectLeadId] = useState("")
-    const [picked, setPicked] = useState([])
+    const [initialPicked] = useState(() => (initialDepartmentId ? [{ teamSpaceId: initialDepartmentId, dueDate: "", memberIds: [] }] : []))
+    const [picked, setPicked] = useState(initialPicked)
     const [expandedId, setExpandedId] = useState(null)
     const [error, setError] = useState(null)
     const [saving, setSaving] = useState(false)
@@ -93,7 +100,8 @@ export default function CreateProjectModal({ onClose }) {
         ? pickedProjectLeadId
         : projectLeads.some((u) => u.id === sessionUserId) ? sessionUserId : projectLeads[0]?.id ?? ""
 
-    const isDirty = Boolean(name.trim() || description.trim() || deadline || picked.length > 0)
+    const isDeadlineOptional = Boolean(template) && departments.length === 1
+    const isDirty = Boolean(name.trim() || description.trim() || deadline || picked !== initialPicked)
     const requestClose = () => {
         if (saving) return
         if (isDirty) setIsConfirmingDiscard(true)
@@ -140,10 +148,11 @@ export default function CreateProjectModal({ onClose }) {
 
     const submit = async () => {
         setError(null)
-        const problem = newProjectProblem({ name, deadline, projectLeadId, description, departments, nameOf })
+        const problem = newProjectProblem({ name, deadline, projectLeadId, description, departments, nameOf, isDeadlineOptional: Boolean(template) })
         if (problem) { setError(problem); return }
         setSaving(true)
-        const { data, error: createError } = await createProject(createProjectArgs({ name, deadline, projectLeadId, description, departments }))
+        const args = createProjectArgs({ name, deadline, projectLeadId, description, departments })
+        const { data, error: createError } = template ? await createWorkspace(template.key, args) : await createProject(args)
         setSaving(false)
         if (createError) { setError(createError); return }
         // Invited departments aren't on it until they accept
@@ -171,7 +180,7 @@ export default function CreateProjectModal({ onClose }) {
                     <p className="text-caption text-muted mt-1.5">From {nameOf(leadTeamId)}, the lead department.</p>
                 </div>
                 <div>
-                    <FieldLabel htmlFor="deadline">Overall deadline <Required /></FieldLabel>
+                    <FieldLabel htmlFor="deadline">Overall deadline {isDeadlineOptional ? <span className="text-muted">(optional)</span> : <Required />}</FieldLabel>
                     <input id="deadline" className={`${fieldClass} [color-scheme:dark]`} type="date" value={deadline} onChange={(e) => changeDeadline(e.target.value)} />
                     <p className="text-caption text-muted mt-1.5">All department due dates must be on or before this date.</p>
                 </div>
@@ -256,7 +265,7 @@ export default function CreateProjectModal({ onClose }) {
                 Cancel
             </button>
             <button type="button" className="px-md py-2 bg-accent text-on-accent rounded-lg text-xs font-semibold hover:bg-accent-hover transition-all disabled:opacity-50 cursor-pointer" onClick={submit} disabled={saving || departments.length === 0}>
-                {saving ? "Creating…" : "Create Project"}
+                {saving ? "Creating…" : template ? "Create workspace" : "Create Project"}
             </button>
         </div>
     )
@@ -268,8 +277,12 @@ export default function CreateProjectModal({ onClose }) {
             <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="create-project-title" className="bg-raised rounded-xl border border-line w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
                 <div className="px-lg pt-lg pb-md flex justify-between items-start border-b border-line/40">
                     <div>
-                        <h2 id="create-project-title" className="text-xl text-white font-semibold">Create Project</h2>
-                        <p className="text-small text-muted mt-1">Set up a cross-department project, assign a lead, add members, and define timelines.</p>
+                        <h2 id="create-project-title" className="text-xl text-white font-semibold">{template ? `Use template: ${template.name}` : "Create Project"}</h2>
+                        <p className="text-small text-muted mt-1">
+                            {template
+                                ? "Name the workspace, pick its department and the people who work in it. It opens with the template's tables and board."
+                                : "Set up a cross-department project, assign a lead, add members, and define timelines."}
+                        </p>
                     </div>
                     <button type="button" aria-label="Close" className="text-muted hover:text-white transition-colors cursor-pointer" onClick={requestClose}>
                         <span className="material-symbols-outlined">close</span>

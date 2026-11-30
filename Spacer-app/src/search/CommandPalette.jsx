@@ -27,6 +27,7 @@ const PAGES = [
     { id: "page-company-calendar", icon: "event", label: "Company Calendar", keywords: "holidays meetings", path: "/general/calendar" },
     { id: "page-directory", icon: "groups", label: "Directory", keywords: "people team staff", path: "/general/directory" },
     { id: "page-departments", icon: "domain", label: "Departments", keywords: "teams members invite", path: "/department" },
+    { id: "page-templates", icon: "dashboard_customize", label: "Templates", keywords: "template gallery customer log campaign marketing qa bi workspace", path: "/templates" },
     { id: "page-profile", icon: "account_circle", label: "Your profile", keywords: "photo me", path: "/profile" },
     { id: "page-settings", icon: "settings", label: "Settings", keywords: "preferences theme two-factor password", path: "/settings" },
 ]

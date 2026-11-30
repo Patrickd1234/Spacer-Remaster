@@ -31,6 +31,7 @@ const SUPER_ADMIN_ITEMS = [
     { action: "task", icon: "add_task", label: "Create a Task" },
     { action: "department", icon: "domain_add", label: "Create Department" },
     { action: "project", icon: "create_new_folder", label: "Create a Project" },
+    { action: "template", icon: "dashboard_customize", label: "From a template" },
     { action: "meeting", icon: "event", label: "Schedule meeting" },
     { action: "invite", icon: "person_add", label: "Invite Member" },
 ]
@@ -40,9 +41,10 @@ const MEMBER_ITEMS = [
 ]
 
 const PROJECT_ITEM = SUPER_ADMIN_ITEMS.find((item) => item.action === "project")
+const TEMPLATE_ITEM = SUPER_ADMIN_ITEMS.find((item) => item.action === "template")
 
 // Header "Create" dropdown, the app-wide place to create a task.
-// Super admins: task, department, project, meeting, invite.
+// Super admins: task, department, project, a project from a template, meeting, invite.
 // Everyone else: a task or a meeting, plus a project for team leads and
 // admins, who may create them in their departments.
 export default function CreateMenu({ isSuperAdmin }) {
@@ -83,6 +85,7 @@ export default function CreateMenu({ isSuperAdmin }) {
     const choose = async (action) => {
         setIsOpen(false)
         if (action === "invite") navigate("/department")
+        else if (action === "template") navigate("/templates")
         else {
             // Elsewhere (or if the project can't be loaded) the form asks for department and project
             setProjectContext(action === "task" && openProjectId ? await loadProjectContext(openProjectId) : null)
@@ -125,7 +128,7 @@ export default function CreateMenu({ isSuperAdmin }) {
 
     const items = isSuperAdmin
         ? SUPER_ADMIN_ITEMS
-        : canAnywhere("project.create") ? [MEMBER_ITEMS[0], PROJECT_ITEM, ...MEMBER_ITEMS.slice(1)] : MEMBER_ITEMS
+        : canAnywhere("project.create") ? [MEMBER_ITEMS[0], PROJECT_ITEM, TEMPLATE_ITEM, ...MEMBER_ITEMS.slice(1)] : MEMBER_ITEMS
 
     return (
         <>

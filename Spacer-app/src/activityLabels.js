@@ -55,6 +55,10 @@ export function describeActivity(row) {
             badge: "Account",
         };
         case "organization:member_removed": return { title: `Removed ${s.name || "someone"} from the organization`, icon: "person_remove", badge: "Members" };
+        case "template_record:created": return { title: `Added ${s.record_key || "a record"} ${quoted(s.title)}`, icon: "note_add", badge: "Records" };
+        case "template_record:updated": return { title: `Updated ${s.record_key || "a record"} ${quoted(s.title)}`, icon: "edit_note", badge: "Records" };
+        case "template_record:archived": return { title: `Archived ${s.record_key || "a record"} ${quoted(s.title)}`, icon: "archive", badge: "Records" };
+        case "template_record:restored": return { title: `Restored ${s.record_key || "a record"} ${quoted(s.title)}`, icon: "unarchive", badge: "Records" };
         default: return { title: `${row.action.replace(/_/g, " ")} ${row.entity_type}`, icon: "history", badge: "Activity" };
     }
 }

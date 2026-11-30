@@ -44,3 +44,11 @@ test("a department added or removed names it and the tasks that moved", () => {
     assert.equal(describeActivity({ entity_type: "project", action: "department_removed", new_state: state }).title, "Removed Design from “Nightfall” (3 tasks moved to the lead department)");
     assert.equal(describeActivity({ entity_type: "project", action: "department_removed", new_state: { ...state, moved_tasks: 0 } }).title, "Removed Design from “Nightfall”");
 });
+
+test("template records name their key and title", () => {
+    const state = { record_key: "CUS-3", title: "Ada Example" };
+    assert.equal(describeActivity({ entity_type: "template_record", action: "created", new_state: state }).title, "Added CUS-3 “Ada Example”");
+    assert.equal(describeActivity({ entity_type: "template_record", action: "updated", new_state: state }).title, "Updated CUS-3 “Ada Example”");
+    assert.equal(describeActivity({ entity_type: "template_record", action: "archived", new_state: state }).title, "Archived CUS-3 “Ada Example”");
+    assert.equal(describeActivity({ entity_type: "template_record", action: "restored", new_state: state }).title, "Restored CUS-3 “Ada Example”");
+});

@@ -64,6 +64,9 @@ import { waitingLabel, newlyUnblocked } from "./tasks/waiting"
 import PersonPhoto from "./avatars/PersonPhoto"
 import { ACCEPTED, MAX_FILE_SIZE_MB, validateFile, getFileStyle, formatBytes } from "./fileUploads"
 import { Button, Dialog, PageHeader, Tabs } from "./components/ui"
+import useWorkspaceDefinition from "./templates/useWorkspaceDefinition"
+import { workspaceTabs } from "./templates/templateEngine"
+import WorkspaceTabContent from "./templates/components/WorkspaceTabContent"
 
 
 // How long a Kanban board message stays visible
@@ -182,6 +185,17 @@ function ProjectPage() {
     const [isActivityCollapsed, setIsActivityCollapsed] = useState(false)
     const visibleActivity = dedupeActivity(activityLog)
     const [activeTab, setActiveTab] = useState("summary")
+    // A workspace made from a template shows the template's tabs, opening on
+    // the first (docs/TEMPLATES.md); an ordinary project keeps its own
+    const workspace = useWorkspaceDefinition(project_id)
+    const templateTabs = workspaceTabs(workspace.definition)
+    const [hasOpenedWorkspaceTab, setHasOpenedWorkspaceTab] = useState(false)
+    if (templateTabs && !hasOpenedWorkspaceTab) {
+        setHasOpenedWorkspaceTab(true)
+        if (activeTab === "summary") setActiveTab(templateTabs.main[0].id)
+    }
+    const isOrdinaryProject = workspace.status === "none" || workspace.status === "error"
+    const activeTemplateTab = templateTabs?.main.find((t) => t.id === activeTab && t.kind !== "tasks") ?? null
     const [organizationId, setOrganizationId] = useState("")
     const [teamSpaceId, setTeamSpaceId] = useState("")
     const [isCreateTaskModalOpen, setIsCreateTaskModalOpen] = useState(false)
@@ -1355,7 +1369,7 @@ function ProjectPage() {
                             label="Project sections"
                             value={activeTab}
                             onChange={setActiveTab}
-                            items={[
+                            items={templateTabs ? templateTabs.main : [
                                 { id: "summary", label: "Summary", icon: "dashboard" },
                                 { id: "tasks", label: "Orbit", icon: "view_kanban" },
                                 // Only projects shared by more than one department
@@ -1365,7 +1379,7 @@ function ProjectPage() {
                                 { id: "sprint", label: "Sprint", icon: "directions_run" },
                             ]}
                             // The rest sit under "More" (the open one shows in the row)
-                            overflow={[
+                            overflow={templateTabs ? templateTabs.overflow : [
                                 { id: "files", label: "Public Files", icon: "folder" },
                                 { id: "members", label: "Members", icon: "group" },
                                 { id: "messages", label: "Messages", icon: "chat" },
@@ -1413,8 +1427,22 @@ function ProjectPage() {
                 </div>
                 {/* Tab Contents */}
                 <div id="content-area">
+                    {workspace.status === "error" && <p role="alert" className="mb-md text-small text-danger">{workspace.error}</p>}
+                    {/* A template's own tabs (Overview, its tables, Reports) */}
+                    {activeTemplateTab && (
+                        <WorkspaceTabContent
+                            tab={activeTemplateTab}
+                            definition={workspace.definition}
+                            projectId={project_id}
+                            people={projectPeople}
+                            currentUserId={currentUserId}
+                            canEdit={canAddTasks === true}
+                            canManage={canDeleteProject === true}
+                            tasks={project_tasks}
+                        />
+                    )}
                     {/* Summary Tab */}
-                    {activeTab === "summary" && (
+                    {activeTab === "summary" && isOrdinaryProject && (
                         <div className="tab-pane block" id="section-summary">
                             {projectDescription && (
                                 <p className="mb-lg max-w-3xl text-sm text-soft leading-relaxed">{projectDescription}</p>

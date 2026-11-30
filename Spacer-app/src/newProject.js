@@ -41,15 +41,17 @@ export const DESCRIPTION_MAX = 250
  * empty due date means the deadline) may be due after the deadline.
  * Departments carry `leadId` (resolved), `hasPeople` and `isInvite`.
  */
-export function newProjectProblem({ name, deadline, projectLeadId, description = "", departments, nameOf }) {
+// isDeadlineOptional: a workspace from a template (an ongoing log, say) may go
+// without a deadline while it has one department, as create_project() allows.
+export function newProjectProblem({ name, deadline, projectLeadId, description = "", departments, nameOf, isDeadlineOptional = false }) {
     if (!String(name || "").trim()) return "Please specify a project name."
     if (departments.length === 0) return "You can only create projects in a department where you're a team lead or admin."
     if (!projectLeadId) return "Please pick the project lead."
-    if (!deadline) return "Please pick the overall deadline."
+    if (!deadline && !(isDeadlineOptional && departments.length === 1)) return "Please pick the overall deadline."
     if (String(description || "").trim().length > DESCRIPTION_MAX) return `The description can be at most ${DESCRIPTION_MAX} characters.`
     const leadless = departments.find((d) => !d.isInvite && d.hasPeople && !d.leadId)
     if (leadless) return `Please pick a lead for ${nameOf(leadless.teamSpaceId)}.`
-    const late = departments.find((d) => d.dueDate && daysBetween(deadline, d.dueDate) > 0)
+    const late = deadline && departments.find((d) => d.dueDate && daysBetween(deadline, d.dueDate) > 0)
     return late ? `${nameOf(late.teamSpaceId)} is due after the overall deadline.` : null
 }
 

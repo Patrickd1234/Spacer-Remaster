@@ -433,6 +433,8 @@ function Department() {
     const canAddMembers = can("member.add", shownDepartmentId)
     const canRemoveMembers = can("member.remove", shownDepartmentId)
     const canCreateDepartment = can("department.create")
+    // Templates start a workspace in this department (docs/TEMPLATES.md)
+    const canUseTemplates = Boolean(shownDepartmentId) && can("project.create", shownDepartmentId)
     const canDeleteDepartment = can("department.delete")
 
 const filteredMembers = mem_info.filter(m =>
@@ -491,11 +493,18 @@ return (
                             )}
                         </>
                     )}
-                    actions={(canAddMembers || canCreateDepartment) && (
+                    actions={(canAddMembers || canCreateDepartment || canUseTemplates) && (
                         <>
-                            <Button icon="person_add" onClick={() => { setAddMemberTab("existing"); setInviteError(""); setInviteSuccess(""); setShowAddMemberModal(true); }}>
-                                Add Member
-                            </Button>
+                            {canUseTemplates && (
+                                <Button icon="dashboard_customize" to={`/templates?department=${encodeURIComponent(shownDepartmentId)}`}>
+                                    Templates
+                                </Button>
+                            )}
+                            {(canAddMembers || canCreateDepartment) && (
+                                <Button icon="person_add" onClick={() => { setAddMemberTab("existing"); setInviteError(""); setInviteSuccess(""); setShowAddMemberModal(true); }}>
+                                    Add Member
+                                </Button>
+                            )}
                             {canCreateDepartment && (
                                 <Button variant="primary" icon="add_circle" onClick={() => setShowCreateDeptModal(true)}>
                                     Add Department

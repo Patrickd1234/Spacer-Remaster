@@ -117,3 +117,9 @@ test("a new deadline moves the department dates that followed the old one, or no
     assert.deepEqual(applyDeadlineChange(departments, "2026-12-15", "2026-12-10").map((d) => d.dueDate), ["2026-12-10", "2026-12-10", "2026-12-01", "2026-12-10"])
     assert.deepEqual(applyDeadlineChange(departments, "2026-12-15", "").map((d) => d.dueDate), ["", "2026-12-15", "2026-12-01", "2026-12-12"])
 })
+
+test("a workspace from a template may go without a deadline when it has one department", () => {
+    const base = { name: "Customer log", deadline: "", projectLeadId: "u1", nameOf, isDeadlineOptional: true }
+    assert.equal(newProjectProblem({ ...base, departments: [{ teamSpaceId: "a", leadId: "u1", hasPeople: true }] }), null)
+    assert.equal(newProjectProblem({ ...base, departments: [{ teamSpaceId: "a", leadId: "u1", hasPeople: true }, { teamSpaceId: "b", isInvite: true, dueDate: "2026-12-20" }] }), "Please pick the overall deadline.")
+})
