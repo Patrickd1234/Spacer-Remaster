@@ -600,8 +600,9 @@ html.light {
 /* Orbit board columns: a quiet space backdrop behind the cards. A lime nebula
    glowing in from the top corner, stars, a large cratered moon ringed by small
    asteroids, and an orbit ring with a small planet near the bottom. Static and
-   low-contrast so cards stay readable. */
-.orbit-column {
+   low-contrast so cards stay readable. Only on pages with the space backdrop
+   (body.orbit-app, see spaceBackdrop.js): work-page boards stay plain. */
+body.orbit-app .orbit-column {
   background-image:
     /* asteroids around the moon */
     radial-gradient(circle 2.5px at calc(24% + 56px) calc(42% - 34px), rgb(var(--space-rock) / calc(0.30 * var(--space-rock-boost))) 0 60%, transparent),
@@ -769,9 +770,10 @@ html.light {
   .planet-loader__moon { animation: planet-pulse 1.6s ease-in-out infinite; }
 }
 
-/* TRIAL: the Orbit space design across the whole app. main.jsx adds the
-   orbit-app class to <body>; to revert, remove that line and this block.
-   The space sits behind every page (fixed, so it stays put while scrolling);
+/* The Orbit space design on Home and the sign-in pages. The orbit-app class on
+   <body> is set per page by App.jsx (spaceBackdrop.js lists the pages); work
+   pages drop it and fall back to the plain body background above.
+   The space sits behind the page (fixed, so it stays put while scrolling);
    page backgrounds turn see-through so it shows, while the sidebar, header,
    cards, panels and windows keep their solid surfaces. */
 body.orbit-app {

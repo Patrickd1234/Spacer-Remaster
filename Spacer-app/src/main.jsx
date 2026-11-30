@@ -10,8 +10,9 @@ import { rootErrorHandlers } from './monitoring/sentry'
 localStorage.removeItem("use_mock_supabase")
 localStorage.removeItem("mock_session")
 
-// TRIAL: the Orbit space design across the whole app (see body.orbit-app in index.css).
-// To revert, remove this line and that CSS block.
+// The Orbit space backdrop (body.orbit-app in index.css). On at startup so the
+// loading and two-factor screens show it; once the router mounts, App.jsx keeps
+// it only on Home and the sign-in pages (see spaceBackdrop.js).
 document.body.classList.add("orbit-app")
 
 createRoot(document.getElementById('root'), rootErrorHandlers).render(

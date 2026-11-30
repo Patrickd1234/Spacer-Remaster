@@ -10,6 +10,7 @@ import { hasTrustedDeviceFor, clearTrustedDevice } from './trustedDevice'
 import { mfaSetupState, hasVerifiedFactor } from './mfaSetupGate'
 import PlanetLoader from "./components/PlanetLoader"
 import { clearSavedProjectLists } from "./projectListCache"
+import { showsSpaceBackdrop, SPACE_BACKDROP_CLASS } from "./spaceBackdrop"
 
 // Pages load on first visit instead of all up front
 const Home = lazy(() => import('./home'))
@@ -61,6 +62,17 @@ const PageLoader = () => (
 function ProjectPageRoute() {
   const { project_id } = useParams()
   return <ProjectPage key={project_id} />
+}
+
+// Space backdrop on Home and the sign-in pages only; work pages stay plain.
+// main.jsx turns it on at startup so the screens shown before the router
+// (loading, two-factor) keep it.
+function SpaceBackdropSync() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    document.body.classList.toggle(SPACE_BACKDROP_CLASS, showsSpaceBackdrop(pathname))
+  }, [pathname])
+  return null
 }
 
 function PageErrorBoundary({ children }) {
@@ -274,6 +286,7 @@ function App() {
     <PreferencesProvider>
       <RoleProvider>
         <Router>
+          <SpaceBackdropSync />
           <PageErrorBoundary>
           <Suspense fallback={<PageLoader />}>
           <PasswordGate

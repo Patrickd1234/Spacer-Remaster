@@ -105,7 +105,19 @@ chips, ⋯ menu and empty/error states; the dashboard panel messages; the delete
 project confirmation and the General Space dialogs. Other screens move over as
 they're touched.
 
-## Not decided yet
+## Space background
 
-- The space background (stars, moon and planet arc behind every page, and in
-  each board column) is still marked as a trial in `index.css`.
+The space background (stars, moon, planet arc, see-through starry sidebar) shows
+only on Home and the sign-in / getting-started pages: `/`, `/login`, `/signup`,
+`/forgot-password`, `/reset-password`, `/accept-invite`, `/welcome`, `/launch`,
+`/onboarding`, plus the loading and two-factor screens shown before the router.
+Work pages (boards, lists, timeline, calendar, reports, settings, directory and
+the rest) get the plain canvas background, like Jira.
+
+- `src/spaceBackdrop.js` lists the pages (`showsSpaceBackdrop`, tested in
+  `spaceBackdrop.test.js`). To give another page the backdrop, add its path there.
+- `SpaceBackdropSync` in `App.jsx` sets or clears `orbit-app` on `<body>` when
+  the route changes; `main.jsx` sets it at startup.
+- Every space rule in `index.css` is scoped to `body.orbit-app`, including the
+  board-column backdrop (`.orbit-column`), so boards on work pages are plain and
+  the My Orbit panel on Home keeps it.
