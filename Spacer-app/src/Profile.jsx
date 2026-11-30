@@ -11,6 +11,7 @@ import { useAwayPeriods } from "./availability/availabilityData"
 import { useMyAvatar } from "./avatars/myAvatar"
 import PhotoField from "./avatars/PhotoField"
 import { updateMyAvatar, removeMyAvatar } from "./general/generalData"
+import { Skeleton } from "./components/ui"
 
 function initials(name, email) {
     const source = (name || email || "").trim()
@@ -249,9 +250,18 @@ function Profile() {
                 )}
 
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3">
-                        <PlanetLoader className="text-5xl text-primary-fixed" />
-                        <p className="text-sm text-muted">Loading your profile...</p>
+                    <div className="w-full max-w-6xl mx-auto p-4 sm:p-8 space-y-6">
+                        <span role="status" className="sr-only">Loading your profile</span>
+                        <div className="rounded-2xl border border-line bg-panel p-6 flex items-center gap-5">
+                            <Skeleton className="w-20 h-20 rounded-full shrink-0" />
+                            <div className="flex-1 space-y-2.5">
+                                <Skeleton className="h-6 w-48" />
+                                <Skeleton className="h-3.5 w-64" />
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-40 rounded-2xl" />)}
+                        </div>
                     </div>
                 ) : (
                     <div className="w-full max-w-6xl mx-auto p-4 sm:p-8 space-y-6">

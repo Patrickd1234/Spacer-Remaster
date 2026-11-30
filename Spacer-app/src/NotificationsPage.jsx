@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import Sidebar from "./partials/SidebarRouter"
 import Header from "./partials/header"
-import PlanetLoader from "./components/PlanetLoader"
 import { getSessionUser } from "./supabase"
 import { usePreferences } from "./PreferencesContext"
 import {
@@ -12,7 +11,7 @@ import {
 } from "./notifications"
 import { NOTIFICATION_CATEGORIES, filterByCategory, unreadCounts, groupByDay, withReadState, withAllRead, mergeNewest, isUnread } from "./notificationsView"
 import { CategoryChips, NotificationRow, DayGroup } from "./components/NotificationsParts"
-import { Button, EmptyState, Menu, PageHeader } from "./components/ui"
+import { Button, EmptyState, Menu, PageHeader, SkeletonRows } from "./components/ui"
 
 const EMPTY_LIST = { rows: [], unread: [], hasMore: false, countError: null }
 
@@ -189,10 +188,7 @@ export default function NotificationsPage() {
                         {list.countError && <p className="text-small text-warning">{list.countError}</p>}
 
                         {status.isLoading ? (
-                            <div className="flex items-center justify-center py-16 text-sm text-muted">
-                                <PlanetLoader className="text-[16px] mr-2" />
-                                Loading notifications…
-                            </div>
+                            <SkeletonRows count={5} label="Loading notifications" />
                         ) : status.error ? (
                             <EmptyState isFramed isError icon="error" title={status.error} action={<Button size="sm" icon="refresh" onClick={reload}>Try again</Button>} />
                         ) : (

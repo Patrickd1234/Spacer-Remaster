@@ -558,3 +558,10 @@ Working through the launch list one item at a time; the user reviews each before
   - Code review (agent): approved; fixed its points (F on the timeline, project-wide tiles, no saved views on the timeline, focus moves to the tab picked from More).
   - Checked on exactly what was committed: `npm test` 372/372, ESLint 0 errors (9 old warnings), `vite build` passes. Screenshots against the mocked backend (desktop and phone): the board, the More menu open, Members opened from More, the timeline with its filter bar.
   - The filter bar's Board/List switch is the shared segmented control, its quick filters the shared chips, and Add Task the shared primary button.
+- Design system step 4: loading and motion (details in `Spacer-app/docs/DESIGN_SYSTEM.md`, "Loading and motion").
+  - New `Skeleton` / `SkeletonRows`: grey outlines in the shape of the content with a hidden "Loading…" status, instead of the planet spinner, on Notifications, the bell panel, Reports' workload chart, the department scorecard and Profile.
+  - Quiet motion (`animate-pop-in`, `rise-in`, `fade-in` in `tailwind.config.js`, always `motion-safe:`) on menus, dialogs and the bell panel.
+  - The floating Messages button is a neutral surface with a lime icon and a name for screen readers; its unread badge no longer bounces.
+  - Code review (agent): approved; skeleton grey made a little stronger so it shows on light mode.
+  - Checked on exactly what was committed: `npm test` 372/372, ESLint 0 errors (9 old warnings), `vite build` passes. Screenshots with the fake data slowed down: the Notifications, Profile and Reports loading outlines.
+  - Not changed: list-view inline editing and Ctrl K actions already existed (parts E–J). `CommandPalette.jsx` and `TaskListView.jsx` have other sessions' uncommitted edits, so they weren't touched.

@@ -83,6 +83,18 @@ export default {
         "3xl": "16px",
         full: "9999px",
       },
+      // Motion: short and quiet. Menus and popovers pop in, dialogs rise in,
+      // backdrops fade. Use with motion-safe: so reduced motion skips them.
+      keyframes: {
+        "pop-in": { from: { opacity: "0", transform: "translateY(-4px) scale(0.98)" }, to: { opacity: "1", transform: "none" } },
+        "rise-in": { from: { opacity: "0", transform: "translateY(8px) scale(0.98)" }, to: { opacity: "1", transform: "none" } },
+        "fade-in": { from: { opacity: "0" }, to: { opacity: "1" } },
+      },
+      animation: {
+        "pop-in": "pop-in 120ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "rise-in": "rise-in 180ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "fade-in": "fade-in 150ms ease-out",
+      },
       // Shadows only for things that float (menus, popovers, dialogs, dragged
       // cards); values per mode in index.css
       boxShadow: {

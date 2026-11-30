@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { fetchDepartmentScorecard } from "../departmentScorecardData"
-import PlanetLoader from "./PlanetLoader"
+import { SkeletonRows } from "./ui"
 
 const percent = (rate) => (rate === null ? "–" : `${Math.round(rate * 100)}%`)
 const days = (n) => `${n} day${n === 1 ? "" : "s"}`
@@ -31,7 +31,7 @@ export default function DepartmentScorecard({ refreshKey = 0, style, className =
             </div>
 
             {!state.isLoaded && (
-                <div className="flex justify-center py-10"><PlanetLoader className="text-3xl text-accent-ink" /></div>
+                <div className="mt-4"><SkeletonRows count={3} isFramed={false} label="Loading the scorecard" /></div>
             )}
             {state.isLoaded && state.error && <p className="text-xs text-danger mt-4">{state.error}</p>}
             {state.isLoaded && !state.error && state.rows.length === 0 && <p className="text-xs text-muted mt-4">No department has project tasks yet.</p>}

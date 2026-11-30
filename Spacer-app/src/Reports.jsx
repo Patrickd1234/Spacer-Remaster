@@ -7,10 +7,9 @@ import { useNavigate } from "react-router-dom"
 import { supabase, getSessionUser } from "./supabase"
 import { useRole } from "./RoleContext"
 import { projectStatus, isInDoingColumn, matchesStatusFilter } from "./projectStatus"
-import PlanetLoader from "./components/PlanetLoader"
 import DepartmentScorecard from "./components/DepartmentScorecard"
 import { statusGroup } from "./taskStatuses"
-import { IconButton, PageHeader, SegmentedControl } from "./components/ui"
+import { IconButton, PageHeader, SegmentedControl, Skeleton } from "./components/ui"
 
 const STATUS_COLORS = {
   todo: "#818cf8",
@@ -678,9 +677,12 @@ export default function Reports() {
               </div>
 
               {loading ? (
-                <div className="flex flex-col items-center justify-center py-16 gap-3">
-                  <PlanetLoader className="text-3xl text-accent-ink" />
-                  <p className="text-xs text-muted">Calculating workspace metrics...</p>
+                <div className="mt-6 flex flex-col md:flex-row items-center gap-8 lg:gap-14">
+                  <span role="status" className="sr-only">Calculating workspace metrics</span>
+                  <Skeleton className="w-[210px] h-[210px] rounded-full shrink-0" />
+                  <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28 rounded-xl" />)}
+                  </div>
                 </div>
               ) : (
                 <div className="reports-fade mt-6 flex flex-col md:flex-row items-center gap-8 lg:gap-14">

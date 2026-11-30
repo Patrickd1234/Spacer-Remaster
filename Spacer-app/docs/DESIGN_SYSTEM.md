@@ -122,6 +122,25 @@ Step 3 (2026-11-30).
   let through it says so and offers Clear filters. F focuses the search on
   both tabs; B and L only on Orbit.
 
+## Loading and motion
+
+Step 4 (2026-11-30).
+
+- Loading: grey outlines in the shape of what's coming (`Skeleton`,
+  `SkeletonRows` in `components/ui/Skeleton.jsx`), with one hidden "Loading…"
+  status for screen readers. Used on Notifications, the bell panel, Reports'
+  workload chart, the department scorecard and Profile. The planet loader stays
+  for the whole-app start-up and inside buttons while something saves.
+- Motion: `animate-pop-in` (menus, popovers: 120ms), `animate-rise-in`
+  (dialogs: 180ms) and `animate-fade-in` (backdrops), always as `motion-safe:`
+  so people who ask for less motion don't get them; Settings > Animations >
+  None also stops them.
+- The floating Messages button is a quiet surface with a lime icon, so solid
+  lime stays for the main action on each screen.
+- Already in place before this step: editing status, assignee and due date in
+  the list view, and Ctrl K actions (create a task, project or meeting; go to
+  any page).
+
 ## Space background
 
 The space background (stars, moon, planet arc, see-through starry sidebar) shows

@@ -22,7 +22,7 @@ import { buildTaskReminders } from "../taskReminders";
 import { usePreferences } from "../PreferencesContext";
 import { useRole } from "../RoleContext";
 import CreateMenu from "./CreateMenu";
-import PlanetLoader from "../components/PlanetLoader";
+import { SkeletonRows } from "../components/ui";
 
 // `breadcrumb` ({ icon, label }) is optional; pages that show their own keep it off.
 // The header sits under the fixed sidebar, so `insetLeft` (px) moves the breadcrumb clear of it.
@@ -294,7 +294,7 @@ function Header({ breadcrumb = null, insetLeft = 0 }) {
                             )}
                         </button>
                         {showNotifications && (
-                            <div className="font-body-md absolute right-0 mt-2 w-80 rounded-xl border border-line bg-raised shadow-xl p-3 z-50">
+                            <div className="font-body-md absolute right-0 mt-2 w-80 rounded-xl border border-line bg-raised shadow-xl p-3 z-50 origin-top-right motion-safe:animate-pop-in">
                                 <div className="flex items-center justify-between mb-3">
                                     <div>
                                         <p className="text-sm font-semibold text-white">In-app notifications</p>
@@ -313,10 +313,7 @@ function Header({ breadcrumb = null, insetLeft = 0 }) {
                                     </div>
                                 </div>
                                 {notificationsLoading ? (
-                                    <div className="flex items-center justify-center py-6 text-sm text-muted">
-                                        <PlanetLoader className="text-[16px] mr-2" />
-                                        Loading notifications...
-                                    </div>
+                                    <SkeletonRows count={3} isFramed={false} label="Loading notifications" />
                                 ) : notifications.length === 0 ? (
                                     <div className="rounded-lg bg-surface2 p-3 border border-line text-sm text-muted">
                                         No notifications right now.

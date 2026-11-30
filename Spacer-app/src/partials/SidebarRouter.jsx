@@ -652,11 +652,13 @@ export default function SidebarRouter(props) {
             {!showChatModal && (
                 <button
                     onClick={() => setShowChatModal(true)}
-                    className="fixed bottom-6 right-6 z-[100] w-14 h-14 rounded-full btn-primary-accent shadow-2xl flex items-center justify-center cursor-pointer transition-all hover:scale-105 active:scale-95 group"
+                    aria-label="Open messages"
+                    title="Messages"
+                    className="fixed bottom-6 right-6 z-[100] w-12 h-12 rounded-full bg-surface1 border border-line-strong text-accent-ink shadow-xl flex items-center justify-center cursor-pointer transition-colors hover:bg-surface2 hover:text-white group"
                 >
                     <span className="material-symbols-outlined text-2xl">forum</span>
                     {getUnreadConversationsCount() > 0 && (
-                        <span className="absolute -top-1 -right-1 bg-danger-fill text-[#ffffff] font-semibold text-micro min-w-[20px] h-[20px] rounded-full flex items-center justify-center px-1 border-2 border-panel animate-bounce">
+                        <span className="absolute -top-1 -right-1 bg-danger-fill text-[#ffffff] font-semibold text-micro min-w-[20px] h-[20px] rounded-full flex items-center justify-center px-1 border-2 border-panel">
                             {getUnreadConversationsCount()}
                         </span>
                     )}

@@ -64,7 +64,7 @@ export function Menu({ items, label = "More options", icon = "more_horiz", trigg
                 />
             )}
             {isOpen && (
-                <div id={listId} className={`absolute ${align === "left" ? "left-0" : "right-0"} top-full mt-1.5 z-30 w-56 rounded-xl border border-line bg-surface1 shadow-xl py-1`}>
+                <div id={listId} className={`absolute ${align === "left" ? "left-0" : "right-0"} top-full mt-1.5 z-30 w-56 rounded-xl border border-line bg-surface1 shadow-xl py-1 origin-top motion-safe:animate-pop-in`}>
                     {items.map((item) => (
                         <button
                             key={item.label}
