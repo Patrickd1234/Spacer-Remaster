@@ -18,7 +18,7 @@ export function CategoryChips({ category, counts, onChange }) {
                         aria-pressed={isActive}
                         aria-label={`${c.label}, ${count} unread`}
                         onClick={() => onChange(c.id)}
-                        className={`shrink-0 flex items-center gap-1.5 h-8 px-3 rounded-lg border text-[12px] font-semibold transition-colors cursor-pointer ${isActive ? "border-accent-ink/50 bg-accent/10 text-white" : "border-line text-soft hover:text-white hover:bg-line/60"}`}
+                        className={`shrink-0 flex items-center gap-1.5 h-8 px-3 rounded-lg border text-small font-semibold transition-colors cursor-pointer ${isActive ? "border-accent-ink/50 bg-accent/10 text-white" : "border-line text-soft hover:text-white hover:bg-line/60"}`}
                     >
                         <span className={`material-symbols-outlined text-[16px] ${isActive ? "text-accent-ink" : "text-muted"}`} aria-hidden="true">{c.icon}</span>
                         {c.label}
@@ -67,7 +67,7 @@ export function OverflowMenu({ items }) {
                             type="button"
                             aria-pressed={item.isChecked}
                             onClick={() => { setIsOpen(false); buttonRef.current?.focus(); item.onClick() }}
-                            className="w-full flex items-center gap-2 px-3 py-2 text-[12px] text-soft hover:text-white hover:bg-line/60 cursor-pointer text-left"
+                            className="w-full flex items-center gap-2 px-3 py-2 text-small text-soft hover:text-white hover:bg-line/60 cursor-pointer text-left"
                         >
                             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">{item.icon}</span>
                             <span className="flex-1">{item.label}</span>
@@ -90,23 +90,23 @@ export function NotificationRow({ notification, now, isBusy, onOpen, onToggleRea
     const isUrgent = unread && isBlocking(notification)
     const title = notificationTitle(notification)
     const frame = isUrgent
-        ? "border-amber-400/30 bg-amber-500/[0.07]"
+        ? "border-warning/30 bg-warning/[0.07]"
         : unread ? "border-line bg-panel" : "border-line/60 bg-panel/40"
     return (
         <li className={`group flex items-stretch rounded-xl border transition-colors hover:border-line-strong ${frame}`}>
             <button type="button" onClick={onOpen} disabled={isBusy} className="flex-1 min-w-0 flex items-start gap-3 px-3 py-3 text-left cursor-pointer disabled:cursor-wait">
-                <span className={`w-9 h-9 shrink-0 rounded-lg border flex items-center justify-center ${isUrgent ? "border-amber-400/30 bg-amber-500/10 text-amber-400" : "border-line bg-raised text-muted"}`}>
+                <span className={`w-9 h-9 shrink-0 rounded-lg border flex items-center justify-center ${isUrgent ? "border-warning/30 bg-warning/10 text-warning" : "border-line bg-raised text-muted"}`}>
                     <span className="material-symbols-outlined text-[18px]" aria-hidden="true">{notificationIcon(notification)}</span>
                 </span>
                 <span className="flex-1 min-w-0">
-                    <span className={`block text-[13px] font-semibold ${unread ? "text-white" : "text-soft"}`}>
+                    <span className={`block text-ui font-semibold ${unread ? "text-white" : "text-soft"}`}>
                         {unread && <span className="sr-only">Unread: </span>}
                         {title}
                     </span>
-                    <span className="block text-[12px] text-muted mt-0.5 break-words">{notificationDetail(notification)}</span>
+                    <span className="block text-small text-muted mt-0.5 break-words">{notificationDetail(notification)}</span>
                 </span>
                 <span className="shrink-0 flex items-center gap-2 pt-0.5">
-                    <span className="text-[11px] text-muted whitespace-nowrap">{timeLabel(notification.created_at, now)}</span>
+                    <span className="text-caption text-muted whitespace-nowrap">{timeLabel(notification.created_at, now)}</span>
                     <span className={`w-2 h-2 rounded-full ${unread ? "bg-white" : "bg-transparent"}`} aria-hidden="true" />
                 </span>
             </button>
@@ -128,7 +128,7 @@ export function NotificationRow({ notification, now, isBusy, onOpen, onToggleRea
 export function DayGroup({ heading, children }) {
     return (
         <section aria-label={heading}>
-            <h2 className="text-[13px] font-semibold text-white mb-2">{heading}</h2>
+            <h2 className="text-ui font-semibold text-white mb-2">{heading}</h2>
             <ul className="space-y-2">{children}</ul>
         </section>
     )

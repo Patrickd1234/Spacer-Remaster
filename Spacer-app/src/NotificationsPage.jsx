@@ -165,11 +165,11 @@ export default function NotificationsPage() {
                     <div className="p-4 md:p-8 space-y-6 max-w-[1100px] w-full mx-auto">
                         <div className="flex items-start justify-between gap-4">
                             <div>
-                                <h1 className="text-xl font-bold text-white">Notifications</h1>
-                                <p className="text-[13px] text-muted mt-1">Project updates, blockers, and dependency changes.</p>
+                                <h1 className="text-xl font-semibold text-white">Notifications</h1>
+                                <p className="text-ui text-muted mt-1">Project updates, blockers, and dependency changes.</p>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
-                                <button type="button" onClick={markAll} disabled={!userId || !hasUnread} className="flex items-center gap-1.5 h-9 px-3 rounded-lg border border-line text-[12px] font-semibold text-soft hover:text-white hover:bg-line disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
+                                <button type="button" onClick={markAll} disabled={!userId || !hasUnread} className="flex items-center gap-1.5 h-9 px-3 rounded-lg border border-line text-small font-semibold text-soft hover:text-white hover:bg-line disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
                                     <span className="material-symbols-outlined text-[16px]" aria-hidden="true">done_all</span>
                                     <span className="hidden sm:inline">Mark all as read</span>
                                     <span className="sm:hidden">Read all</span>
@@ -181,10 +181,10 @@ export default function NotificationsPage() {
                         <CategoryChips category={category} counts={counts} onChange={setCategory} />
 
                         {isInAppOff && (
-                            <p className="text-[12px] text-muted">In-app notifications are off in Settings, so the bell stays quiet. They&apos;re still listed here.</p>
+                            <p className="text-small text-muted">In-app notifications are off in Settings, so the bell stays quiet. They&apos;re still listed here.</p>
                         )}
-                        {message && <p role="alert" className="text-[12px] text-red-400">{message}</p>}
-                        {list.countError && <p className="text-[12px] text-amber-300">{list.countError}</p>}
+                        {message && <p role="alert" className="text-small text-danger">{message}</p>}
+                        {list.countError && <p className="text-small text-warning">{list.countError}</p>}
 
                         {status.isLoading ? (
                             <div className="flex items-center justify-center py-16 text-sm text-muted">
@@ -194,7 +194,7 @@ export default function NotificationsPage() {
                         ) : status.error ? (
                             <div className="rounded-xl border border-line bg-panel p-md text-sm text-muted flex items-center justify-between gap-3">
                                 <span>{status.error}</span>
-                                <button type="button" onClick={reload} className="h-8 px-3 rounded-lg border border-line text-[12px] font-semibold text-soft hover:text-white hover:bg-line cursor-pointer">Try again</button>
+                                <button type="button" onClick={reload} className="h-8 px-3 rounded-lg border border-line text-small font-semibold text-soft hover:text-white hover:bg-line cursor-pointer">Try again</button>
                             </div>
                         ) : (
                             <div className="space-y-6">
@@ -215,7 +215,7 @@ export default function NotificationsPage() {
                                 ))}
                                 {list.hasMore && (
                                     <div className="flex justify-center">
-                                        <button type="button" onClick={loadMore} disabled={isLoadingMore} className="h-9 px-4 rounded-lg border border-line text-[12px] font-semibold text-soft hover:text-white hover:bg-line disabled:opacity-50 cursor-pointer">
+                                        <button type="button" onClick={loadMore} disabled={isLoadingMore} className="h-9 px-4 rounded-lg border border-line text-small font-semibold text-soft hover:text-white hover:bg-line disabled:opacity-50 cursor-pointer">
                                             {isLoadingMore ? "Loading…" : "Show older notifications"}
                                         </button>
                                     </div>

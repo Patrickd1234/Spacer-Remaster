@@ -61,11 +61,11 @@ function ForgotPassword() {
         <div className="min-h-screen bg-panel flex overflow-hidden">
             {/* Top Error Toast */}
             {errorMsg && (
-                <div className="fixed top-8 right-8 z-50 flex items-center gap-4 bg-[#8C2A32]/90 backdrop-blur-md border border-[#C53F4A] rounded-xl p-4 shadow-2xl max-w-sm animate-in fade-in slide-in-from-top-10">
+                <div className="fixed top-8 right-8 z-50 flex items-center gap-4 bg-danger-fill/90 backdrop-blur-md border border-danger rounded-xl p-4 shadow-2xl max-w-sm animate-in fade-in slide-in-from-top-10">
                     <div className="w-8 h-8 rounded border border-white/20 flex items-center justify-center shrink-0">
                         <span className="material-symbols-outlined text-white text-[18px]">error</span>
                     </div>
-                    <p className="text-white text-[14px] leading-tight">
+                    <p className="text-white text-body leading-tight">
                         {errorMsg}
                     </p>
                 </div>
@@ -82,9 +82,9 @@ function ForgotPassword() {
                 <div className="relative z-10 mb-12">
                     <div className="flex items-center gap-2 mb-8">
                         <RocketLogo size={28} />
-                        <h1 className="text-[16px] font-bold tracking-widest text-white">Spacer</h1>
+                        <h1 className="text-large font-semibold tracking-widest text-white">Spacer</h1>
                     </div>
-                    <p className="text-white text-[20px] leading-relaxed max-w-md">
+                    <p className="text-white text-heading leading-relaxed max-w-md">
                         One workspace for every team. HR, Design, Dev and Marketing—each in their own space, all in one place.
                     </p>
                 </div>
@@ -121,8 +121,8 @@ function ForgotPassword() {
 
                     {!submitted ? (
                         <>
-                            <h2 className="text-[36px] font-bold text-white mb-2 tracking-tight">Forgot Password?</h2>
-                            <p className="text-muted text-[15px] mb-8 leading-relaxed">
+                            <h2 className="text-hero font-semibold text-white mb-2 tracking-tight">Forgot Password?</h2>
+                            <p className="text-muted text-body mb-8 leading-relaxed">
                                 Enter the email associated with your account, and we'll send you instructions to reset your password.
                             </p>
 
@@ -132,7 +132,7 @@ function ForgotPassword() {
                                         type="email"
                                         id="forgot-email"
                                         placeholder="Email address"
-                                        className="w-full bg-field border border-line focus:border-accent-ink rounded-xl px-4 py-3.5 text-white text-[14px] placeholder-muted focus:outline-none transition-colors"
+                                        className="w-full bg-field border border-line focus:border-accent-ink rounded-xl px-4 py-3.5 text-white text-body placeholder-muted focus:outline-none transition-colors"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
                                         required
@@ -145,7 +145,7 @@ function ForgotPassword() {
                                 <button
                                     type="submit"
                                     disabled={submitting || !email.trim() || !captcha.isSolved}
-                                    className="w-full bg-accent hover:bg-accent-hover text-on-accent font-bold text-[15px] py-3.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="w-full bg-accent hover:bg-accent-hover text-on-accent font-semibold text-body py-3.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     {submitting ? (
                                         <>
@@ -160,7 +160,7 @@ function ForgotPassword() {
                                 <div className="text-center mt-6">
                                     <Link
                                         to="/login"
-                                        className="inline-flex items-center gap-1.5 text-muted hover:text-white text-[14px] transition-colors"
+                                        className="inline-flex items-center gap-1.5 text-muted hover:text-white text-body transition-colors"
                                     >
                                         <span className="material-symbols-outlined text-[18px]">arrow_back</span>
                                         Back to Sign In
@@ -175,8 +175,8 @@ function ForgotPassword() {
                             </div>
 
                             <div className="space-y-2">
-                                <h2 className="text-[30px] font-bold text-white tracking-tight">Check your email</h2>
-                                <p className="text-muted text-[15px] leading-relaxed">
+                                <h2 className="text-hero font-semibold text-white tracking-tight">Check your email</h2>
+                                <p className="text-muted text-body leading-relaxed">
                                     If an account exists for <span className="text-white font-medium">{email}</span>, we've sent password reset instructions.
                                 </p>
                             </div>
@@ -190,7 +190,7 @@ function ForgotPassword() {
                                 <button
                                     type="button"
                                     onClick={() => setSubmitted(false)}
-                                    className="w-full bg-surface2 hover:bg-line text-white font-medium text-[14px] py-3.5 rounded-xl transition-colors border border-line"
+                                    className="w-full bg-surface2 hover:bg-line text-white font-medium text-body py-3.5 rounded-xl transition-colors border border-line"
                                 >
                                     Send another link
                                 </button>
@@ -198,7 +198,7 @@ function ForgotPassword() {
                                 <div className="text-center pt-2">
                                     <Link
                                         to="/login"
-                                        className="inline-flex items-center gap-1.5 text-accent-ink hover:underline font-semibold text-[14px]"
+                                        className="inline-flex items-center gap-1.5 text-accent-ink hover:underline font-semibold text-body"
                                     >
                                         Return to Sign In
                                     </Link>

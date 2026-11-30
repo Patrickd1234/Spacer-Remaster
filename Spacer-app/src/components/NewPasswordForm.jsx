@@ -37,7 +37,7 @@ function NewPasswordForm({ submitLabel, onSuccess }) {
                     type={showPassword ? "text" : "password"}
                     placeholder="Create a password"
                     autoComplete="new-password"
-                    className="w-full bg-field border border-line focus:border-accent-ink rounded-xl px-4 py-3.5 text-white text-[14px] placeholder-muted focus:outline-none transition-colors"
+                    className="w-full bg-field border border-line focus:border-accent-ink rounded-xl px-4 py-3.5 text-white text-body placeholder-muted focus:outline-none transition-colors"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -58,7 +58,7 @@ function NewPasswordForm({ submitLabel, onSuccess }) {
                 type={showPassword ? "text" : "password"}
                 placeholder="Confirm password"
                 autoComplete="new-password"
-                className="w-full bg-field border border-line focus:border-accent-ink rounded-xl px-4 py-3.5 text-white text-[14px] placeholder-muted focus:outline-none transition-colors"
+                className="w-full bg-field border border-line focus:border-accent-ink rounded-xl px-4 py-3.5 text-white text-body placeholder-muted focus:outline-none transition-colors"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
@@ -66,7 +66,7 @@ function NewPasswordForm({ submitLabel, onSuccess }) {
             <p className="text-muted text-xs">{PASSWORD_HINT}</p>
 
             {errorMsg && (
-                <p role="alert" className="text-red-400 text-xs flex items-center gap-1.5">
+                <p role="alert" className="text-danger text-xs flex items-center gap-1.5">
                     <span className="material-symbols-outlined text-[14px]">error</span>
                     {errorMsg}
                 </p>
@@ -75,7 +75,7 @@ function NewPasswordForm({ submitLabel, onSuccess }) {
             <button
                 type="submit"
                 disabled={submitting}
-                className="w-full bg-accent hover:bg-accent-hover text-on-accent font-bold text-[15px] py-3.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full bg-accent hover:bg-accent-hover text-on-accent font-semibold text-body py-3.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
                 {submitting ? (
                     <>

@@ -8,7 +8,7 @@
 export const TASK_STATUSES = [
     { value: "todo", label: "To do", boardName: "Backlog", dot: "bg-muted", pill: "border-line text-soft" },
     { value: "in_progress", label: "In progress", boardName: "Doing", dot: "bg-[#3b82f6]", pill: "border-[#3b82f6]/40 text-[#7fb0ff]" },
-    { value: "waiting", label: "Waiting", boardName: "Waiting", dot: "bg-amber-400", pill: "border-amber-400/40 text-amber-300" },
+    { value: "waiting", label: "Waiting", boardName: "Waiting", dot: "bg-warning", pill: "border-warning/40 text-warning" },
     { value: "in_review", label: "In review", boardName: "In review", dot: "bg-violet-400", pill: "border-violet-400/40 text-violet-300" },
     { value: "done", label: "Done", boardName: "Done", dot: "bg-accent", pill: "border-accent-ink/40 text-accent-ink" },
 ]

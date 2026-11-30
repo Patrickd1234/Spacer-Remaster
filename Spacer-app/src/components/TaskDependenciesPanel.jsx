@@ -4,7 +4,7 @@ import { blockableTasks, blockedCandidates, blockerEdges, dependencyState } from
 
 const fieldClass = "w-full bg-panel border border-line rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-accent-ink/50 transition-colors disabled:opacity-60"
 const STATE_WORDS = { late: "late", conflict: "due after it's needed", stalled: "waiting a while", on_schedule: "on schedule" }
-const STATE_TONES = { late: "text-red-400", conflict: "text-red-400", stalled: "text-[#f59e0b]", on_schedule: "text-muted", done: "text-muted" }
+const STATE_TONES = { late: "text-danger", conflict: "text-danger", stalled: "text-warning", on_schedule: "text-muted", done: "text-muted" }
 
 const dueLabel = (t) => (t.due_date ? `due ${String(t.due_date).slice(0, 10)}` : "no due date")
 
@@ -12,13 +12,13 @@ function DependencyRow({ other, departmentName, state, canRemove, isBusy, onRemo
     return (
         <li className="flex items-center gap-sm rounded-lg border border-line/60 bg-panel px-3 py-2">
             <div className="flex-1 min-w-0">
-                <p className="text-[13px] text-white truncate">{other.title}</p>
-                <p className="text-[11px] text-muted truncate">
+                <p className="text-ui text-white truncate">{other.title}</p>
+                <p className="text-caption text-muted truncate">
                     {departmentName && `${departmentName} · `}{dueLabel(other)} · <span className={STATE_TONES[state]}>{state === "done" ? "done" : STATE_WORDS[state]}</span>
                 </p>
             </div>
             {canRemove && (
-                <button type="button" onClick={onRemove} disabled={isBusy} aria-label={`Remove the dependency on ${other.title}`} title="Remove" className="material-symbols-outlined text-[18px] text-muted hover:text-red-400 transition-colors disabled:opacity-40 cursor-pointer">
+                <button type="button" onClick={onRemove} disabled={isBusy} aria-label={`Remove the dependency on ${other.title}`} title="Remove" className="material-symbols-outlined text-[18px] text-muted hover:text-danger transition-colors disabled:opacity-40 cursor-pointer">
                     close
                 </button>
             )}
@@ -39,7 +39,7 @@ function AddRow({ label, choices, optionLabel, isBusy, onAdd }) {
                 type="button"
                 disabled={!pickedId || isBusy}
                 onClick={async () => { if (await onAdd(pickedId)) setPickedId("") }}
-                className="px-md rounded-lg bg-accent text-on-accent text-xs font-bold hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                className="px-md rounded-lg bg-accent text-on-accent text-xs font-semibold hover:bg-accent-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
                 Add
             </button>
@@ -102,7 +102,7 @@ export default function TaskDependenciesPanel({ task, tasks, departments = [], c
                 <h3 className="font-label-sm text-muted uppercase tracking-wider flex items-center gap-xs">
                     <span className="material-symbols-outlined text-[14px]">hourglass_top</span> Waiting on
                 </h3>
-                {waitsOn.length === 0 && <p className="text-[11px] text-muted">Nothing. This task can go ahead.</p>}
+                {waitsOn.length === 0 && <p className="text-caption text-muted">Nothing. This task can go ahead.</p>}
                 <ul className="space-y-1.5">
                     {waitsOn.map((blocker) => (
                         <DependencyRow key={blocker.id} other={blocker} departmentName={nameOf(blocker)} state={stateOf(task, blocker)} isBusy={isBusy}
@@ -118,7 +118,7 @@ export default function TaskDependenciesPanel({ task, tasks, departments = [], c
                 <h3 className="font-label-sm text-muted uppercase tracking-wider flex items-center gap-xs">
                     <span className="material-symbols-outlined text-[14px]">block</span> Blocking
                 </h3>
-                {waitedOnBy.length === 0 && <p className="text-[11px] text-muted">No task waits on this one.</p>}
+                {waitedOnBy.length === 0 && <p className="text-caption text-muted">No task waits on this one.</p>}
                 <ul className="space-y-1.5">
                     {waitedOnBy.map((waiting) => (
                         <DependencyRow key={waiting.id} other={waiting} departmentName={nameOf(waiting)} state={task.status === "done" ? "done" : stateOf(waiting, task)} isBusy={isBusy}
@@ -130,10 +130,10 @@ export default function TaskDependenciesPanel({ task, tasks, departments = [], c
                 )}
             </div>
 
-            <p className="text-[11px] text-muted leading-relaxed">
+            <p className="text-caption text-muted leading-relaxed">
                 A task waited on holds the other up only when it&apos;s late, due after the waiting task, or has no due date and has been waited on for a while. Finishing it lets the waiting task go ahead.
             </p>
-            {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
+            {error && <p role="alert" className="text-xs text-danger">{error}</p>}
         </div>
     )
 }

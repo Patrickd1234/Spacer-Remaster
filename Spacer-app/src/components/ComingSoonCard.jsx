@@ -9,7 +9,7 @@ export default function ComingSoonCard({ icon, title, description }) {
                         <span className="material-symbols-outlined text-white">{icon}</span>
                     </div>
                     <div>
-                        <h3 className="text-sm font-bold text-white">{title}</h3>
+                        <h3 className="text-sm font-semibold text-white">{title}</h3>
                         <p className="text-xs text-muted">{description}</p>
                     </div>
                 </div>

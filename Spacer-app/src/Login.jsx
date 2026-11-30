@@ -131,7 +131,7 @@ function Login() {
                     <div className="w-8 h-8 rounded border border-accent-ink/40 flex items-center justify-center shrink-0 text-accent-ink">
                         <span className="material-symbols-outlined text-[20px]">check_circle</span>
                     </div>
-                    <p className="text-white text-[14px] leading-tight">
+                    <p className="text-white text-body leading-tight">
                         {successMsg}
                     </p>
                     <button
@@ -147,11 +147,11 @@ function Login() {
 
             {/* Top Error Toast */}
             {errorMsg && (
-                <div className="fixed top-8 right-8 z-50 flex items-center gap-4 bg-[#8C2A32]/90 backdrop-blur-md border border-[#C53F4A] rounded-xl p-4 shadow-2xl max-w-sm animate-in fade-in slide-in-from-top-10">
+                <div className="fixed top-8 right-8 z-50 flex items-center gap-4 bg-danger-fill/90 backdrop-blur-md border border-danger rounded-xl p-4 shadow-2xl max-w-sm animate-in fade-in slide-in-from-top-10">
                     <div className="w-8 h-8 rounded border border-white/20 flex items-center justify-center shrink-0">
                         <span className="material-symbols-outlined text-[#ffffff] text-[18px]">error</span>
                     </div>
-                    <div className="text-[#ffffff] text-[14px] leading-tight">
+                    <div className="text-[#ffffff] text-body leading-tight">
                         <p>
                             {errorMsg === "Invalid login credentials"
                                 ? "Your email doesn't exist in our system, try creating an account or check your password."
@@ -162,7 +162,7 @@ function Login() {
                                 type="button"
                                 onClick={handleResendConfirmation}
                                 disabled={resendState !== "idle"}
-                                className="underline text-accent-ink hover:brightness-110 font-bold mt-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                                className="underline text-accent-ink hover:brightness-110 font-semibold mt-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                             >
                                 {resendState === "sending" ? "Sending..." : resendState === "sent" ? "Confirmation email sent" : "Resend confirmation email"}
                             </button>
@@ -177,7 +177,7 @@ function Login() {
                 logo={<RocketLogo size={28} />}
                 quote="Spacer helped us organize all our department workspaces into a single unified dashboard."
                 tagline={
-                    <p className="text-white text-[20px] leading-relaxed max-w-md">
+                    <p className="text-white text-heading leading-relaxed max-w-md">
                         One workspace for every team. HR, Design, Dev and Marketing—each in their own space, all in one place.
                     </p>
                 }
@@ -186,7 +186,7 @@ function Login() {
                 <div className="relative z-10 w-full max-w-[420px] bg-[color:color-mix(in_srgb,var(--bg-surface-high)_80%,transparent)] backdrop-blur-xl border border-[var(--bg-border)] rounded-2xl p-6 shadow-2xl mt-4 space-y-4">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-xs">
+                            <div className="w-8 h-8 rounded-full bg-info/20 text-info flex items-center justify-center font-semibold text-xs">
                                 WR
                             </div>
                             <div>
@@ -194,7 +194,7 @@ function Login() {
                                 <p className="text-xs text-muted">Development • Active</p>
                             </div>
                         </div>
-                        <span className="bg-[rgba(var(--primary-color-rgb),0.1)] text-accent-ink border border-[rgba(var(--primary-color-rgb),0.3)] text-[11px] font-bold px-2.5 py-1 rounded-full">
+                        <span className="bg-[rgba(var(--primary-color-rgb),0.1)] text-accent-ink border border-[rgba(var(--primary-color-rgb),0.3)] text-caption font-semibold px-2.5 py-1 rounded-full">
                             On Track
                         </span>
                     </div>
@@ -217,8 +217,8 @@ function Login() {
                         <RocketLogo size={40} />
                     </div>
 
-                    <h2 className="text-[36px] font-bold text-white mb-2 tracking-tight">Welcome Back</h2>
-                    <p className="text-muted text-[15px] mb-8 leading-relaxed">
+                    <h2 className="text-hero font-semibold text-white mb-2 tracking-tight">Welcome Back</h2>
+                    <p className="text-muted text-body mb-8 leading-relaxed">
                         Welcome back! Sign in to access your Spacer workspace.
                     </p>
 
@@ -229,13 +229,13 @@ function Login() {
                                 type="email"
                                 id="email"
                                 placeholder="Email address"
-                                className={`w-full bg-[var(--bg-surface-low)] border ${isEmailError ? 'border-red-500 focus:border-red-500' : 'border-[var(--bg-border)] focus:border-accent-ink'} rounded-xl px-4 py-3.5 text-white text-[14px] placeholder-muted focus:outline-none transition-colors`}
+                                className={`w-full bg-[var(--bg-surface-low)] border ${isEmailError ? 'border-danger focus:border-danger' : 'border-[var(--bg-border)] focus:border-accent-ink'} rounded-xl px-4 py-3.5 text-white text-body placeholder-muted focus:outline-none transition-colors`}
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 required
                             />
                             {isEmailError && (
-                                <p className="text-red-500 text-[12px] mt-2 flex items-center gap-1">
+                                <p className="text-danger text-small mt-2 flex items-center gap-1">
                                     <span className="material-symbols-outlined text-[14px]">error</span> Your email doesn't exist
                                 </p>
                             )}
@@ -247,7 +247,7 @@ function Login() {
                                 type={showPassword ? "text" : "password"}
                                 id="password"
                                 placeholder="Password"
-                                className={`w-full bg-[var(--bg-surface-low)] border ${isPasswordError ? 'border-red-500 focus:border-red-500' : 'border-[var(--bg-border)] focus:border-accent-ink'} rounded-xl px-4 py-3.5 text-white text-[14px] placeholder-muted focus:outline-none transition-colors`}
+                                className={`w-full bg-[var(--bg-surface-low)] border ${isPasswordError ? 'border-danger focus:border-danger' : 'border-[var(--bg-border)] focus:border-accent-ink'} rounded-xl px-4 py-3.5 text-white text-body placeholder-muted focus:outline-none transition-colors`}
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 required
@@ -263,7 +263,7 @@ function Login() {
                                 </span>
                             </button>
                             {isPasswordError && (
-                                <p className="text-red-500 text-[12px] mt-2 flex items-center gap-1">
+                                <p className="text-danger text-small mt-2 flex items-center gap-1">
                                     <span className="material-symbols-outlined text-[14px]">error</span> Password is incorrect, try again
                                 </p>
                             )}
@@ -274,7 +274,7 @@ function Login() {
                             <Link
                                 to="/forgot-password"
                                 state={{ email }}
-                                className="text-accent-ink text-[13px] hover:underline"
+                                className="text-accent-ink text-ui hover:underline"
                             >
                                 Forgot Password?
                             </Link>
@@ -296,7 +296,7 @@ function Login() {
 
                         <div className="flex items-center gap-4 my-6">
                             <div className="h-px bg-[var(--bg-border)] flex-1"></div>
-                            <span className="text-muted text-[13px]">or</span>
+                            <span className="text-muted text-ui">or</span>
                             <div className="h-px bg-[var(--bg-border)] flex-1"></div>
                         </div>
 
@@ -323,7 +323,7 @@ function Login() {
 
                         {/* Create Account Link */}
                         <div className="text-center mt-6">
-                            <p className="text-muted text-[14px]">
+                            <p className="text-muted text-body">
                                 Don't have an account? <Link to="/signup" className="text-accent-ink font-semibold hover:underline">Create Account</Link>
                             </p>
                         </div>

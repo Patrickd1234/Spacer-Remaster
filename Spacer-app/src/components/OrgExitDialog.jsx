@@ -50,7 +50,7 @@ export default function OrgExitDialog({ title, organizationName, confirmLabel, b
                     <button
                         type="submit"
                         disabled={!canConfirm}
-                        className="bg-red-500 hover:bg-red-600 text-[#ffffff] text-sm font-semibold px-3 py-2 rounded-lg transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-default"
+                        className="bg-danger-fill hover:bg-danger-fill/90 text-[#ffffff] text-sm font-semibold px-3 py-2 rounded-lg transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-default"
                     >
                         {isBusy ? busyLabel : confirmLabel}
                     </button>

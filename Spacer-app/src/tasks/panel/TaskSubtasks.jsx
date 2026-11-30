@@ -38,12 +38,12 @@ export default function TaskSubtasks({ subtasks, canAdd, canToggle, nameOf, onAd
                                 <li key={sub.id} className="flex items-center gap-2.5 px-3 py-2 hover:bg-surface2/40 transition-colors">
                                     <TickBox isDone={isDone} disabled={!canToggle || isBusy} label={`${isDone ? "Reopen" : "Finish"} ${sub.title}`} onToggle={() => run(() => onToggle(sub, !isDone))} />
                                     <TaskKeyText task={sub} className="shrink-0" />
-                                    <button type="button" onClick={() => onOpen(sub)} className={`flex-1 min-w-0 text-left text-[13px] truncate cursor-pointer hover:underline ${isDone ? "text-muted line-through" : "text-white"}`}>
+                                    <button type="button" onClick={() => onOpen(sub)} className={`flex-1 min-w-0 text-left text-ui truncate cursor-pointer hover:underline ${isDone ? "text-muted line-through" : "text-white"}`}>
                                         {sub.title}
                                     </button>
-                                    {due && <span className="text-[11px] text-muted shrink-0 hidden sm:inline">{due}</span>}
+                                    {due && <span className="text-caption text-muted shrink-0 hidden sm:inline">{due}</span>}
                                     {sub.assignee_id && (
-                                        <span title={nameOf(sub.assignee_id) || "Assigned"} className="w-5 h-5 rounded-full overflow-hidden bg-surface2 border border-line flex items-center justify-center text-[9px] font-bold text-muted uppercase shrink-0">
+                                        <span title={nameOf(sub.assignee_id) || "Assigned"} className="w-5 h-5 rounded-full overflow-hidden bg-surface2 border border-line flex items-center justify-center text-micro font-semibold text-muted uppercase shrink-0">
                                             <PersonPhoto userId={sub.assignee_id} fallback={(nameOf(sub.assignee_id) || "?").charAt(0)} />
                                         </span>
                                     )}
@@ -54,7 +54,7 @@ export default function TaskSubtasks({ subtasks, canAdd, canToggle, nameOf, onAd
                 </>
             )}
             {canAdd && <AddLine label="New subtask" placeholder="Add a subtask" isBusy={isBusy} onAdd={(title) => run(() => onAdd(title))} />}
-            {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
+            {error && <p role="alert" className="text-xs text-danger">{error}</p>}
         </PanelSection>
     )
 }

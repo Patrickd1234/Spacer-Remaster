@@ -302,7 +302,7 @@ export default function TwoFactorSettings({ onNotify, onEnabled }) {
             {recoveryCodes && <RecoveryCodesPanel codes={recoveryCodes} onDone={closeRecoveryCodes} />}
 
             {factor && mode === "idle" && !recoveryCodes && codesLeft !== null && (
-                <p className={`text-xs ${codesLeft === 0 ? "text-[#f59e0b]" : "text-muted"}`}>
+                <p className={`text-xs ${codesLeft === 0 ? "text-warning" : "text-muted"}`}>
                     {codesLeft === 0
                         ? "You have no recovery codes. Without them, losing your phone means asking an admin to reset two-factor."
                         : `Recovery codes: ${codesLeft} left, for when you lose your phone.`}{" "}

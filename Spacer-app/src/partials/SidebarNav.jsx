@@ -3,7 +3,8 @@ import { Link } from "react-router-dom"
 
 // Building blocks for WorkspaceSidebar
 
-const ACTIVE_ITEM ="bg-primary-accent text-on-accent font-semibold"
+// Selected: a lime tint, not a solid fill (lime marks the one main action)
+const ACTIVE_ITEM = "bg-accent/10 text-accent-ink font-semibold"
 const INACTIVE_ITEM = "text-muted hover:text-white hover:bg-line"
 const ROW = "rounded-lg flex items-center gap-3 px-3 py-2 cursor-pointer transition-colors w-full text-left"
 // Nested items (Directory, projects, departments): tinted background + accent text
@@ -14,7 +15,7 @@ export function NavLink({ to, icon, label, isActive, isExpanded, badge = 0 }) {
     return (
         <Link to={to} title={isExpanded ? undefined : label} className={`${ROW} ${isActive ? ACTIVE_ITEM : INACTIVE_ITEM}`}>
             <span className="material-symbols-outlined text-[20px]">{icon}</span>
-            {isExpanded && <span className="font-medium text-[14px] flex-1 truncate">{label}</span>}
+            {isExpanded && <span className="font-medium text-body flex-1 truncate">{label}</span>}
             {isExpanded && badge > 0 && <Badge count={badge} />}
         </Link>
     )
@@ -24,17 +25,17 @@ export function NavButton({ icon, label, onClick, isActive = false, isExpanded, 
     return (
         <button type="button" onClick={onClick} title={isExpanded ? undefined : label} aria-pressed={isActive} className={`${ROW} ${isActive ? ACTIVE_ITEM : INACTIVE_ITEM} relative`}>
             <span className="material-symbols-outlined text-[20px]">{icon}</span>
-            {isExpanded && <span className="font-medium text-[14px] flex-1 truncate">{label}</span>}
+            {isExpanded && <span className="font-medium text-body flex-1 truncate">{label}</span>}
             {badge > 0 && (isExpanded
                 ? <Badge count={badge} />
-                : <span className="absolute top-1.5 left-8 w-2 h-2 rounded-full bg-red-500" />)}
+                : <span className="absolute top-1.5 left-8 w-2 h-2 rounded-full bg-danger-fill" />)}
         </button>
     )
 }
 
 function Badge({ count }) {
     return (
-        <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-[#ffffff] text-[10px] font-bold flex items-center justify-center">
+        <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-danger-fill text-[#ffffff] text-micro font-semibold flex items-center justify-center">
             {count > 99 ? "99+" : count}
         </span>
     )
@@ -49,7 +50,7 @@ export function NavSection({ icon, label, isExpanded, defaultOpen = false, actio
                 <span className="material-symbols-outlined text-[20px]">{icon}</span>
                 {isExpanded && (
                     <>
-                        <span className="font-medium text-[14px] flex-1 truncate">{label}</span>
+                        <span className="font-medium text-body flex-1 truncate">{label}</span>
                         {action}
                         <span className={`material-symbols-outlined text-[18px] transition-transform ${isOpen ? "rotate-180" : ""}`}>arrow_drop_down</span>
                     </>
@@ -66,11 +67,11 @@ export function NavSection({ icon, label, isExpanded, defaultOpen = false, actio
 // Design"); shown as a red dot, with the line as its tooltip and screen-reader text
 export function SubLink({ to, label, isActive, alert = null }) {
     return (
-        <Link to={to} aria-current={isActive ? "page" : undefined} title={alert || undefined} className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-[13px] transition-colors ${isActive ? SUB_ACTIVE : SUB_INACTIVE}`}>
+        <Link to={to} aria-current={isActive ? "page" : undefined} title={alert || undefined} className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-ui transition-colors ${isActive ? SUB_ACTIVE : SUB_INACTIVE}`}>
             <span className="truncate">{label}</span>
             {alert && (
                 <>
-                    <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-red-400" aria-hidden="true" />
+                    <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-danger" aria-hidden="true" />
                     <span className="sr-only">{alert}</span>
                 </>
             )}
@@ -79,7 +80,7 @@ export function SubLink({ to, label, isActive, alert = null }) {
 }
 
 export function EmptyNote({ children }) {
-    return <p className="px-3 py-1.5 text-[12px] text-muted italic">{children}</p>
+    return <p className="px-3 py-1.5 text-small text-muted italic">{children}</p>
 }
 
 // Placeholder rows shaped like the list while it loads for the first time
@@ -104,12 +105,12 @@ export function TeamSpaceGroup({ name, projects, onOpenDepartment, activePath, i
     return (
         <div>
             <div className={`flex items-center rounded-md transition-colors ${isActive ? "bg-primary-accent-dim" : "hover:bg-line"}`}>
-                <button type="button" onClick={onOpenDepartment} aria-current={isActive ? "page" : undefined} className={`flex-1 min-w-0 text-left px-3 py-1.5 text-[13px] truncate cursor-pointer ${isActive ? "text-primary-accent font-semibold" : "text-muted hover:text-white"}`}>
+                <button type="button" onClick={onOpenDepartment} aria-current={isActive ? "page" : undefined} className={`flex-1 min-w-0 text-left px-3 py-1.5 text-ui truncate cursor-pointer ${isActive ? "text-primary-accent font-semibold" : "text-muted hover:text-white"}`}>
                     {name}
                 </button>
                 {/* Closed group: one dot says a project inside is held up */}
                 {!isOpen && heldUpCount > 0 && (
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-red-400" title={`${heldUpCount} project${heldUpCount === 1 ? " is" : "s are"} held up`} aria-label={`${heldUpCount} held up`} />
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-danger" title={`${heldUpCount} project${heldUpCount === 1 ? " is" : "s are"} held up`} aria-label={`${heldUpCount} held up`} />
                 )}
                 <button type="button" onClick={() => setIsOpen((open) => !open)} aria-label={`${isOpen ? "Hide" : "Show"} ${name} projects`} aria-expanded={isOpen} className="px-1.5 text-muted hover:text-white cursor-pointer">
                     <span className={`material-symbols-outlined text-[16px] transition-transform ${isOpen ? "rotate-90" : ""}`}>chevron_right</span>

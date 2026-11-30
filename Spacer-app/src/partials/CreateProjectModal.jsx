@@ -14,16 +14,16 @@ import ProjectDepartmentCard from "./ProjectDepartmentCard"
 import useOrganizationPeople, { asLeadRows } from "./createProject/useOrganizationPeople"
 import DepartmentPicker from "./createProject/DepartmentPicker"
 
-const fieldClass = "w-full bg-canvas border border-line rounded-lg px-3 py-2 text-[13px] text-white focus:outline-none focus:border-accent-ink/50 transition-all placeholder:text-muted/50"
+const fieldClass = "w-full bg-canvas border border-line rounded-lg px-3 py-2 text-ui text-white focus:outline-none focus:border-accent-ink/50 transition-all placeholder:text-muted/50"
 const nameOfTeam = (teamSpaces, id) => teamSpaces.find((t) => String(t.id) === String(id))?.name || "Department"
-const Required = () => <span className="text-red-400" aria-hidden="true">*</span>
-const FieldLabel = ({ htmlFor, children }) => <label htmlFor={htmlFor} className="block text-[12px] text-soft mb-1.5">{children}</label>
+const Required = () => <span className="text-danger" aria-hidden="true">*</span>
+const FieldLabel = ({ htmlFor, children }) => <label htmlFor={htmlFor} className="block text-small text-soft mb-1.5">{children}</label>
 const SectionTitle = ({ icon, title, subtitle }) => (
     <div className="flex items-start gap-2 mb-md">
         <span className="material-symbols-outlined text-[18px] text-accent-ink mt-px" aria-hidden="true">{icon}</span>
         <div>
             <h3 className="text-sm font-semibold text-white">{title}</h3>
-            {subtitle && <p className="text-[11px] text-muted mt-0.5">{subtitle}</p>}
+            {subtitle && <p className="text-caption text-muted mt-0.5">{subtitle}</p>}
         </div>
     </div>
 )
@@ -168,12 +168,12 @@ export default function CreateProjectModal({ onClose }) {
                         {projectLeads.length === 0 && <option value="">{people.isLoading ? "Loading people…" : `No one in ${nameOf(leadTeamId)} yet`}</option>}
                         {projectLeads.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}
                     </Select>
-                    <p className="text-[11px] text-muted mt-1.5">From {nameOf(leadTeamId)}, the lead department.</p>
+                    <p className="text-caption text-muted mt-1.5">From {nameOf(leadTeamId)}, the lead department.</p>
                 </div>
                 <div>
                     <FieldLabel htmlFor="deadline">Overall deadline <Required /></FieldLabel>
                     <input id="deadline" className={`${fieldClass} [color-scheme:dark]`} type="date" value={deadline} onChange={(e) => changeDeadline(e.target.value)} />
-                    <p className="text-[11px] text-muted mt-1.5">All department due dates must be on or before this date.</p>
+                    <p className="text-caption text-muted mt-1.5">All department due dates must be on or before this date.</p>
                 </div>
                 <div>
                     <FieldLabel htmlFor="proj-description">Description <span className="text-muted">(optional)</span></FieldLabel>
@@ -187,7 +187,7 @@ export default function CreateProjectModal({ onClose }) {
                         onChange={(e) => setDescription(e.target.value)}
                         aria-describedby="proj-description-count"
                     />
-                    <p id="proj-description-count" className="text-[11px] text-muted text-right mt-1">{description.length}/{DESCRIPTION_MAX}</p>
+                    <p id="proj-description-count" className="text-caption text-muted text-right mt-1">{description.length}/{DESCRIPTION_MAX}</p>
                 </div>
             </div>
         </section>
@@ -200,7 +200,7 @@ export default function CreateProjectModal({ onClose }) {
                 title={<span id="create-project-departments">Departments ({departments.length})</span>}
                 subtitle="Add departments, set a lead, and select the members who will work on this project."
             />
-            {people.error && <p role="alert" className="text-[11px] text-red-400 mb-sm">{people.error}</p>}
+            {people.error && <p role="alert" className="text-caption text-danger mb-sm">{people.error}</p>}
             <div className="space-y-sm">
                 {departments.map((dept, index) => (
                     <ProjectDepartmentCard
@@ -224,7 +224,7 @@ export default function CreateProjectModal({ onClose }) {
                     />
                 ))}
                 {departments.length === 0 && (
-                    <p className="text-[12px] text-muted rounded-xl border border-line bg-panel p-md">
+                    <p className="text-small text-muted rounded-xl border border-line bg-panel p-md">
                         You can only create projects in a department where you&apos;re a team lead or admin.
                     </p>
                 )}
@@ -234,7 +234,7 @@ export default function CreateProjectModal({ onClose }) {
                     onPick={addDepartment}
                 />
                 {invitedNames.length > 0 && (
-                    <p className="text-[11px] text-muted">{invitedNames.join(", ")} will be invited and join once their lead accepts.</p>
+                    <p className="text-caption text-muted">{invitedNames.join(", ")} will be invited and join once their lead accepts.</p>
                 )}
             </div>
         </section>
@@ -242,20 +242,20 @@ export default function CreateProjectModal({ onClose }) {
 
     const footer = isConfirmingDiscard ? (
         <div className="px-lg py-md border-t border-line flex items-center gap-md flex-wrap">
-            <p className="flex-1 text-[12px] text-soft">Discard this project? What you&apos;ve entered won&apos;t be saved.</p>
+            <p className="flex-1 text-small text-soft">Discard this project? What you&apos;ve entered won&apos;t be saved.</p>
             <button type="button" onClick={() => setIsConfirmingDiscard(false)} className="px-md py-2 border border-line rounded-lg text-xs font-semibold text-soft hover:text-white hover:bg-line transition-all cursor-pointer">Keep editing</button>
-            <button type="button" onClick={onClose} className="px-md py-2 border border-red-400/60 rounded-lg text-xs font-semibold text-red-400 hover:bg-red-500/10 transition-all cursor-pointer">Discard</button>
+            <button type="button" onClick={onClose} className="px-md py-2 border border-danger/60 rounded-lg text-xs font-semibold text-danger hover:bg-danger/10 transition-all cursor-pointer">Discard</button>
         </div>
     ) : (
         <div className="px-lg py-md border-t border-line flex items-center gap-md flex-wrap">
-            <p className="flex-1 min-w-[220px] flex items-center gap-2 text-[12px] text-muted">
+            <p className="flex-1 min-w-[220px] flex items-center gap-2 text-small text-muted">
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">info</span>
                 Only selected members from the added departments will be able to see and work on this project.
             </p>
             <button type="button" className="px-md py-2 border border-line rounded-lg text-xs font-semibold text-soft hover:text-white hover:bg-line transition-all cursor-pointer" onClick={requestClose}>
                 Cancel
             </button>
-            <button type="button" className="px-md py-2 bg-accent text-on-accent rounded-lg text-xs font-bold hover:bg-accent-hover transition-all disabled:opacity-50 cursor-pointer" onClick={submit} disabled={saving || departments.length === 0}>
+            <button type="button" className="px-md py-2 bg-accent text-on-accent rounded-lg text-xs font-semibold hover:bg-accent-hover transition-all disabled:opacity-50 cursor-pointer" onClick={submit} disabled={saving || departments.length === 0}>
                 {saving ? "Creating…" : "Create Project"}
             </button>
         </div>
@@ -268,8 +268,8 @@ export default function CreateProjectModal({ onClose }) {
             <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="create-project-title" className="bg-raised rounded-xl border border-line w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
                 <div className="px-lg pt-lg pb-md flex justify-between items-start border-b border-line/40">
                     <div>
-                        <h2 id="create-project-title" className="text-xl text-white font-bold">Create Project</h2>
-                        <p className="text-[12px] text-muted mt-1">Set up a cross-department project, assign a lead, add members, and define timelines.</p>
+                        <h2 id="create-project-title" className="text-xl text-white font-semibold">Create Project</h2>
+                        <p className="text-small text-muted mt-1">Set up a cross-department project, assign a lead, add members, and define timelines.</p>
                     </div>
                     <button type="button" aria-label="Close" className="text-muted hover:text-white transition-colors cursor-pointer" onClick={requestClose}>
                         <span className="material-symbols-outlined">close</span>
@@ -281,7 +281,7 @@ export default function CreateProjectModal({ onClose }) {
                     <div className="p-lg">{departmentList}</div>
                 </div>
 
-                {error && <p role="alert" className="px-lg pt-sm text-[12px] text-red-400">{error}</p>}
+                {error && <p role="alert" className="px-lg pt-sm text-small text-danger">{error}</p>}
                 {footer}
             </div>
         </div>,

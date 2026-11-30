@@ -4,7 +4,7 @@ import Select from "../../components/Select"
 import { choicesInDepartment } from "../waiting"
 
 const NOTE_MAX = 500
-const fieldClass = "w-full bg-canvas border border-line rounded-lg px-3 py-2 text-[13px] text-white focus:outline-none focus:border-accent-ink/50 transition-colors placeholder:text-muted/50"
+const fieldClass = "w-full bg-canvas border border-line rounded-lg px-3 py-2 text-ui text-white focus:outline-none focus:border-accent-ink/50 transition-colors placeholder:text-muted/50"
 const dueText = (t) => (t.due_date ? ` · due ${String(t.due_date).slice(0, 10)}` : "")
 
 /**
@@ -80,7 +80,7 @@ export default function MarkWaitingModal({ mode = "waiting", task, choices, depa
                 <div className="flex items-start justify-between gap-3 px-5 pt-5">
                     <div>
                         <h2 id={titleId} className="text-base font-semibold text-white">{isWaiting ? "Mark as Waiting" : "Add dependency"}</h2>
-                        <p className="text-[12px] text-muted mt-1">
+                        <p className="text-small text-muted mt-1">
                             {isWaiting
                                 ? `Let the project know “${task.title}” is blocked by ${hasDepartments ? "another department's" : "another task's"} work.`
                                 : `Pick a task “${task.title}” waits on. Its status stays as it is.`}
@@ -94,14 +94,14 @@ export default function MarkWaitingModal({ mode = "waiting", task, choices, depa
                 <div ref={fieldsRef} className="px-5 py-4 space-y-3.5">
                     {hasDepartments && (
                         <div className="space-y-1.5">
-                            <label htmlFor={`${titleId}-department`} className="block text-[12px] text-soft">Waiting on department</label>
+                            <label htmlFor={`${titleId}-department`} className="block text-small text-soft">Waiting on department</label>
                             <Select id={`${titleId}-department`} className={fieldClass} value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setBlockerId("") }}>
                                 {departments.map((d) => <option key={d.team_space_id} value={d.team_space_id}>{d.name}</option>)}
                             </Select>
                         </div>
                     )}
                     <div className="space-y-1.5">
-                        <label htmlFor={`${titleId}-task`} className="block text-[12px] text-soft">Blocking task</label>
+                        <label htmlFor={`${titleId}-task`} className="block text-small text-soft">Blocking task</label>
                         <Select id={`${titleId}-task`} className={fieldClass} value={pickedId} onChange={(e) => setBlockerId(e.target.value)}>
                             <option value="">{shown.length === 0 ? `No open task${departmentName ? ` in ${departmentName}` : ""} to wait on` : "Pick a task"}</option>
                             {shown.map((t) => (
@@ -110,7 +110,7 @@ export default function MarkWaitingModal({ mode = "waiting", task, choices, depa
                         </Select>
                     </div>
                     <label className="block space-y-1.5">
-                        <span className="block text-[12px] text-soft">Add a note <span className="text-muted">(optional)</span></span>
+                        <span className="block text-small text-soft">Add a note <span className="text-muted">(optional)</span></span>
                         <textarea
                             rows={3}
                             maxLength={NOTE_MAX}
@@ -120,14 +120,14 @@ export default function MarkWaitingModal({ mode = "waiting", task, choices, depa
                             className={`${fieldClass} resize-none`}
                         />
                     </label>
-                    {error && <p role="alert" className="text-[12px] text-red-400">{error}</p>}
+                    {error && <p role="alert" className="text-small text-danger">{error}</p>}
                 </div>
 
                 <div className="flex justify-end gap-2 px-5 pb-5">
                     <button type="button" onClick={onClose} disabled={isSaving} className="px-4 py-2 rounded-lg border border-line text-xs font-semibold text-soft hover:text-white hover:bg-line transition-colors cursor-pointer">
                         Cancel
                     </button>
-                    <button type="submit" disabled={isSaving || !pickedId} className="px-4 py-2 rounded-lg bg-accent text-on-accent text-xs font-bold hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
+                    <button type="submit" disabled={isSaving || !pickedId} className="px-4 py-2 rounded-lg bg-accent text-on-accent text-xs font-semibold hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
                         {isSaving ? "Saving…" : isWaiting ? "Mark as waiting" : "Add dependency"}
                     </button>
                 </div>

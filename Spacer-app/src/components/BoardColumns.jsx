@@ -39,7 +39,7 @@ export function BoardColumnHeader({
         if (name && name !== column.name) onRename(name)
     }
 
-    const menuItem = "w-full flex items-center gap-2 px-3 py-2 text-left text-[12px] rounded-md transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+    const menuItem = "w-full flex items-center gap-2 px-3 py-2 text-left text-small rounded-md transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
 
     return (
         <div
@@ -71,21 +71,21 @@ export function BoardColumnHeader({
                             if (e.key === "Escape") setIsEditing(false)
                         }}
                         aria-label="Column name"
-                        className="min-w-0 flex-1 bg-canvas border border-accent-ink rounded-md px-2 py-0.5 text-[13px] font-bold text-white outline-none"
+                        className="min-w-0 flex-1 bg-canvas border border-accent-ink rounded-md px-2 py-0.5 text-ui font-semibold text-white outline-none"
                     />
                 ) : editable ? (
                     <button
                         type="button"
                         onClick={startEditing}
                         title="Rename column"
-                        className="font-label-md text-xs text-white font-bold truncate text-left hover:text-accent-ink transition-colors cursor-text"
+                        className="font-label-md text-xs text-white font-semibold truncate text-left hover:text-accent-ink transition-colors cursor-text"
                     >
                         {column.name}
                     </button>
                 ) : (
-                    <span className="font-label-md text-xs text-white font-bold truncate">{column.name}</span>
+                    <span className="font-label-md text-xs text-white font-semibold truncate">{column.name}</span>
                 )}
-                <span className="text-[10px] text-muted bg-surface1 border border-line/50 rounded-full px-[6px] py-[1px] min-w-[18px] text-center shrink-0">{count}</span>
+                <span className="text-micro text-muted bg-surface1 border border-line/50 rounded-full px-[6px] py-[1px] min-w-[18px] text-center shrink-0">{count}</span>
             </div>
 
             {editable && (
@@ -102,7 +102,7 @@ export function BoardColumnHeader({
                     </button>
                     {menuOpen && (
                         <div role="menu" className="font-body-md reports-fade absolute right-0 top-full mt-1 z-30 w-44 rounded-xl border border-line bg-panel p-1 shadow-2xl shadow-black/40">
-                            <p className="px-3 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-faint">
+                            <p className="px-3 pt-1.5 pb-1 text-micro font-semibold uppercase tracking-wider text-faint">
                                 Status: {STATUS_LABEL[column.base_status]}
                             </p>
                             <button type="button" role="menuitem" onClick={startEditing} className={`${menuItem} text-soft hover:bg-white/5`}>
@@ -121,7 +121,7 @@ export function BoardColumnHeader({
                                 disabled={!canDelete}
                                 title={canDelete ? undefined : "A board needs at least one column"}
                                 onClick={() => { setMenuOpen(false); onDelete() }}
-                                className={`${menuItem} text-red-400 hover:bg-red-950/20`}
+                                className={`${menuItem} text-danger hover:bg-danger/10`}
                             >
                                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>Delete column
                             </button>
@@ -145,7 +145,7 @@ const COLUMN_SUGGESTIONS = [
 const STATUS_OPTIONS = [
     { value: "todo", label: "To do", dot: "bg-muted", hint: "Cards here count as not started." },
     { value: "in_progress", label: "In progress", dot: "bg-[#3b82f6]", hint: "Cards here count as being worked on." },
-    { value: "waiting", label: "Waiting", dot: "bg-amber-400", hint: "Cards here are waiting on other work. They go back on their own once what they wait on is done." },
+    { value: "waiting", label: "Waiting", dot: "bg-warning", hint: "Cards here are waiting on other work. They go back on their own once what they wait on is done." },
     { value: "in_review", label: "In review", dot: "bg-violet-400", hint: "Cards here are done and being checked." },
     { value: "done", label: "Done", dot: "bg-[var(--primary-color)]", hint: "Cards here count as finished and never show as overdue." },
 ]
@@ -192,7 +192,7 @@ export function AddColumnTile({ columns, onAdd, saving }) {
             <button
                 type="button"
                 onClick={open}
-                className="flex-shrink-0 w-[280px] h-[52px] flex items-center justify-center gap-2 rounded-xl border border-dashed border-line text-muted text-[13px] font-semibold hover:text-white hover:border-accent-ink hover:bg-[rgba(var(--primary-color-rgb),0.05)] transition-colors cursor-pointer"
+                className="flex-shrink-0 w-[280px] h-[52px] flex items-center justify-center gap-2 rounded-xl border border-dashed border-line text-muted text-ui font-semibold hover:text-white hover:border-accent-ink hover:bg-[rgba(var(--primary-color-rgb),0.05)] transition-colors cursor-pointer"
             >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
                 Add column
@@ -208,7 +208,7 @@ export function AddColumnTile({ columns, onAdd, saving }) {
             className="reports-fade flex-shrink-0 w-[300px] self-start rounded-xl border border-line bg-raised p-4 space-y-4 shadow-xl shadow-black/30"
         >
             <div className="flex items-center justify-between">
-                <h3 className="text-[13px] font-bold text-white flex items-center gap-1.5">
+                <h3 className="text-ui font-semibold text-white flex items-center gap-1.5">
                     <span className="material-symbols-outlined text-[17px] text-accent-ink" aria-hidden="true">view_column</span>
                     New column
                 </h3>
@@ -220,8 +220,8 @@ export function AddColumnTile({ columns, onAdd, saving }) {
             {/* Name */}
             <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                    <label htmlFor="new-column-name" className="text-[11px] font-semibold uppercase tracking-wider text-muted">Name</label>
-                    <span className={`text-[10px] ${trimmed.length >= COLUMN_NAME_MAX ? "text-amber-400" : "text-faint"}`}>{trimmed.length}/{COLUMN_NAME_MAX}</span>
+                    <label htmlFor="new-column-name" className="text-caption font-semibold uppercase tracking-wider text-muted">Name</label>
+                    <span className={`text-micro ${trimmed.length >= COLUMN_NAME_MAX ? "text-warning" : "text-faint"}`}>{trimmed.length}/{COLUMN_NAME_MAX}</span>
                 </div>
                 <input
                     id="new-column-name"
@@ -233,12 +233,12 @@ export function AddColumnTile({ columns, onAdd, saving }) {
                     placeholder="e.g. Review"
                     aria-invalid={isDuplicate}
                     aria-describedby={isDuplicate ? "new-column-name-error" : undefined}
-                    className={`w-full bg-canvas border rounded-lg px-3 py-2 text-[13px] text-white placeholder-muted/60 outline-none transition-colors ${
-                        isDuplicate ? "border-amber-500/60 focus:border-amber-500" : "border-line focus:border-accent-ink"
+                    className={`w-full bg-canvas border rounded-lg px-3 py-2 text-ui text-white placeholder-muted/60 outline-none transition-colors ${
+                        isDuplicate ? "border-warning/60 focus:border-warning" : "border-line focus:border-accent-ink"
                     }`}
                 />
                 {isDuplicate && (
-                    <p id="new-column-name-error" className="text-[11px] text-amber-400">A column with this name already exists.</p>
+                    <p id="new-column-name-error" className="text-caption text-warning">A column with this name already exists.</p>
                 )}
                 {suggestions.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-0.5" aria-label="Suggestions">
@@ -247,7 +247,7 @@ export function AddColumnTile({ columns, onAdd, saving }) {
                                 key={sug.name}
                                 type="button"
                                 onClick={() => { setName(sug.name); setBaseStatus(sug.baseStatus); inputRef.current?.focus() }}
-                                className="rounded-full border border-line px-2.5 py-0.5 text-[11px] text-muted hover:text-white hover:border-accent-ink transition-colors cursor-pointer"
+                                className="rounded-full border border-line px-2.5 py-0.5 text-caption text-muted hover:text-white hover:border-accent-ink transition-colors cursor-pointer"
                             >
                                 {sug.name}
                             </button>
@@ -258,7 +258,7 @@ export function AddColumnTile({ columns, onAdd, saving }) {
 
             {/* Status the column stands for */}
             <fieldset className="space-y-1.5">
-                <legend className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1.5">Cards count as</legend>
+                <legend className="text-caption font-semibold uppercase tracking-wider text-muted mb-1.5">Cards count as</legend>
                 <div className="grid grid-cols-3 gap-1.5" role="radiogroup">
                     {STATUS_OPTIONS.map((opt) => {
                         const selected = baseStatus === opt.value
@@ -269,7 +269,7 @@ export function AddColumnTile({ columns, onAdd, saving }) {
                                 role="radio"
                                 aria-checked={selected}
                                 onClick={() => setBaseStatus(opt.value)}
-                                className={`flex items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                                className={`flex items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-caption font-semibold transition-colors cursor-pointer ${
                                     selected
                                         ? "border-accent-ink bg-[rgba(var(--primary-color-rgb),0.1)] text-white"
                                         : "border-line text-muted hover:text-white hover:border-line-strong"
@@ -281,17 +281,17 @@ export function AddColumnTile({ columns, onAdd, saving }) {
                         )
                     })}
                 </div>
-                <p className="text-[11px] text-faint">{statusHint}</p>
+                <p className="text-caption text-faint">{statusHint}</p>
             </fieldset>
 
             <div className="flex items-center gap-2 pt-1">
-                <button type="button" onClick={close} className="flex-1 py-2 rounded-lg border border-line text-muted hover:text-white hover:bg-line text-[12px] font-semibold transition-colors cursor-pointer">
+                <button type="button" onClick={close} className="flex-1 py-2 rounded-lg border border-line text-muted hover:text-white hover:bg-line text-small font-semibold transition-colors cursor-pointer">
                     {addedCount > 0 ? "Done" : "Cancel"}
                 </button>
                 <button
                     type="submit"
                     disabled={saving || !trimmed || isDuplicate}
-                    className="flex-1 py-2 rounded-lg bg-[var(--primary-color)] text-on-accent text-[12px] font-bold hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-1.5"
+                    className="flex-1 py-2 rounded-lg bg-[var(--primary-color)] text-on-accent text-small font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-1.5"
                 >
                     {saving
                         ? <><PlanetLoader className="text-[15px]" />Adding…</>
@@ -299,7 +299,7 @@ export function AddColumnTile({ columns, onAdd, saving }) {
                 </button>
             </div>
             {addedCount > 0 && (
-                <p role="status" className="text-[11px] text-accent-ink -mt-2">
+                <p role="status" className="text-caption text-accent-ink -mt-2">
                     {addedCount} column{addedCount !== 1 ? "s" : ""} added. Add another or press Done.
                 </p>
             )}
@@ -322,23 +322,23 @@ export function DeleteColumnModal({ column, target, taskCount, deleting, error, 
                 className="bg-surface1 border border-line rounded-2xl shadow-2xl w-full max-w-sm p-6"
                 onClick={(e) => e.stopPropagation()}
             >
-                <div className="flex items-center justify-center w-14 h-14 rounded-full bg-red-500/10 border border-red-500/20 mx-auto mb-4">
-                    <span className="material-symbols-outlined text-red-400 text-[32px]" aria-hidden="true">view_column</span>
+                <div className="flex items-center justify-center w-14 h-14 rounded-full bg-danger/10 border border-danger/20 mx-auto mb-4">
+                    <span className="material-symbols-outlined text-danger text-[32px]" aria-hidden="true">view_column</span>
                 </div>
-                <h2 id="delete-column-title" className="text-white font-bold text-[18px] text-center mb-2">Delete this column?</h2>
-                <p className="text-white font-bold text-[15px] text-center mb-3">"{column.name}"</p>
-                <p className="text-muted text-[12px] text-center mb-6">
+                <h2 id="delete-column-title" className="text-white font-semibold text-title text-center mb-2">Delete this column?</h2>
+                <p className="text-white font-semibold text-body text-center mb-3">"{column.name}"</p>
+                <p className="text-muted text-small text-center mb-6">
                     {taskCount > 0
                         ? <>Its {taskCount} task{taskCount !== 1 ? "s" : ""} will move to <span className="text-white font-semibold">{target?.name}</span>. No tasks are deleted.</>
                         : "This column has no tasks. No tasks are deleted."}
                 </p>
-                {error && <p role="alert" className="text-red-400 text-[12px] text-center -mt-3 mb-4">{error}</p>}
+                {error && <p role="alert" className="text-danger text-small text-center -mt-3 mb-4">{error}</p>}
                 <div className="flex gap-3">
                     <button
                         type="button"
                         onClick={onCancel}
                         disabled={deleting}
-                        className="flex-1 py-2.5 rounded-xl border border-line text-muted hover:bg-line hover:text-white text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                        className="flex-1 py-2.5 rounded-xl border border-line text-muted hover:bg-line hover:text-white text-ui font-semibold transition-colors cursor-pointer disabled:opacity-50"
                     >
                         No, keep it
                     </button>
@@ -346,7 +346,7 @@ export function DeleteColumnModal({ column, target, taskCount, deleting, error, 
                         type="button"
                         onClick={onConfirm}
                         disabled={deleting}
-                        className="flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-[#ffffff] text-[13px] font-bold transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
+                        className="flex-1 py-2.5 rounded-xl bg-danger-fill hover:bg-danger-fill/90 text-[#ffffff] text-ui font-semibold transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
                     >
                         {deleting
                             ? <><PlanetLoader className="text-[16px]" />Deleting…</>

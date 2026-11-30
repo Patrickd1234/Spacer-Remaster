@@ -53,7 +53,7 @@ function ActiveSprint({ sprint, tasks, canManage, renderTask, onEdit, onComplete
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="rounded-lg border border-line bg-raised px-3 py-2.5">
-                    <p className="text-[11px] text-muted">Progress</p>
+                    <p className="text-caption text-muted">Progress</p>
                     <p className="text-lg font-semibold text-white">{totals.percent}%</p>
                     <div className="mt-1.5 h-1.5 rounded-full bg-line overflow-hidden" role="progressbar" aria-valuenow={totals.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Sprint progress">
                         <div className="h-full rounded-full bg-accent" style={{ width: `${totals.percent}%` }} />
@@ -87,7 +87,7 @@ function PlannedSprint({ sprint, tasks, velocity, canManage, canStart, renderTas
         <section className="rounded-xl border border-line bg-panel p-4 space-y-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                    <div className="flex items-center gap-2"><h4 className="text-[15px] font-semibold text-white truncate">{sprint.name}</h4><StatusPill status="planned" /></div>
+                    <div className="flex items-center gap-2"><h4 className="text-body font-semibold text-white truncate">{sprint.name}</h4><StatusPill status="planned" /></div>
                     <p className="text-xs text-muted">{dateRange(sprint)}</p>
                 </div>
                 {canManage && (
@@ -99,7 +99,7 @@ function PlannedSprint({ sprint, tasks, velocity, canManage, canStart, renderTas
                 )}
             </div>
             {sprint.goal && <p className="text-sm text-soft">{sprint.goal}</p>}
-            <p className={`text-xs flex items-center gap-1.5 ${overCapacity ? "text-amber-300" : "text-muted"}`}>
+            <p className={`text-xs flex items-center gap-1.5 ${overCapacity ? "text-warning" : "text-muted"}`}>
                 {overCapacity && <span className="material-symbols-outlined text-[14px]">warning</span>}
                 {pointsLabel(totals)} planned
                 {velocity != null && ` · recent velocity ${velocity} pts`}
@@ -275,7 +275,7 @@ export default function SprintTab({ projectId, tasks, onTasksChange, canManage, 
                     </div>
                 </Panel>
                 <div className="space-y-3">
-                    <h3 className="text-[15px] font-semibold text-white">Upcoming sprints</h3>
+                    <h3 className="text-body font-semibold text-white">Upcoming sprints</h3>
                     {planned.length === 0
                         ? <p className="text-xs text-muted">{canManage ? "None planned. Use New sprint to plan the next one." : "None planned yet."}</p>
                         : planned.map((s) => (

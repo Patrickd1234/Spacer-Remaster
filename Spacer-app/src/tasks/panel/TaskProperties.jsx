@@ -11,20 +11,20 @@ import { fetchAssignablePeople } from "../taskPanelData"
 
 const PRIORITIES = [
     { value: "low", label: "Low", tone: "text-soft" },
-    { value: "medium", label: "Medium", tone: "text-sky-400" },
-    { value: "high", label: "High", tone: "text-amber-400" },
-    { value: "urgent", label: "Urgent", tone: "text-red-400" },
+    { value: "medium", label: "Medium", tone: "text-info" },
+    { value: "high", label: "High", tone: "text-warning" },
+    { value: "urgent", label: "Urgent", tone: "text-danger" },
 ]
 const UNASSIGNED = ""
-const controlClass = "w-full min-h-[34px] bg-transparent hover:bg-surface2/60 border border-transparent hover:border-line rounded-md px-2 py-1 text-[13px] text-white text-left transition-colors focus:outline-none focus-visible:border-accent-ink/60 disabled:hover:bg-transparent disabled:hover:border-transparent disabled:cursor-default"
+const controlClass = "w-full min-h-[34px] bg-transparent hover:bg-surface2/60 border border-transparent hover:border-line rounded-md px-2 py-1 text-ui text-white text-left transition-colors focus:outline-none focus-visible:border-accent-ink/60 disabled:hover:bg-transparent disabled:hover:border-transparent disabled:cursor-default"
 
 function Row({ label, htmlFor, error, children }) {
     return (
         <div className="grid grid-cols-[88px_minmax(0,1fr)] items-start gap-2 py-1">
-            <label htmlFor={htmlFor} className="text-[12px] text-muted pt-2">{label}</label>
+            <label htmlFor={htmlFor} className="text-small text-muted pt-2">{label}</label>
             <div className="min-w-0">
                 {children}
-                {error && <p role="alert" className="text-[11px] text-red-400 px-2 pt-0.5">{error}</p>}
+                {error && <p role="alert" className="text-caption text-danger px-2 pt-0.5">{error}</p>}
             </div>
         </div>
     )
@@ -78,7 +78,7 @@ export default function TaskProperties({
                     {columns.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}
                 </Select>
                 {statusNote && (
-                    <p className="flex items-center gap-1 px-2 pt-1 text-[11px] font-medium text-amber-300">
+                    <p className="flex items-center gap-1 px-2 pt-1 text-caption font-medium text-warning">
                         <span className="material-symbols-outlined text-[13px]" aria-hidden="true">schedule</span>
                         {statusNote}
                     </p>
@@ -100,7 +100,7 @@ export default function TaskProperties({
             <Row label="Assignee" htmlFor="task-assignee" error={errors.assignee}>
                 <div className="flex items-center gap-2">
                     {assignee && (
-                        <span className="w-6 h-6 rounded-full overflow-hidden bg-surface2 border border-line flex items-center justify-center text-[10px] font-bold text-muted uppercase shrink-0 ml-2">
+                        <span className="w-6 h-6 rounded-full overflow-hidden bg-surface2 border border-line flex items-center justify-center text-micro font-semibold text-muted uppercase shrink-0 ml-2">
                             <PersonPhoto userId={assignee.id} fallback={assignee.name.charAt(0)} />
                         </span>
                     )}
@@ -128,12 +128,12 @@ export default function TaskProperties({
 
             {task.story_points != null && (
                 <Row label="Points">
-                    <p className="text-[13px] text-white px-2 pt-2">{task.story_points}</p>
+                    <p className="text-ui text-white px-2 pt-2">{task.story_points}</p>
                 </Row>
             )}
 
             <Row label="Created">
-                <p className="text-[12px] text-soft px-2 pt-2">
+                <p className="text-small text-soft px-2 pt-2">
                     {new Date(task.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                     {creator && <span className="text-muted"> by {creator}</span>}
                 </p>

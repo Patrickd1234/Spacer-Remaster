@@ -6,15 +6,15 @@ import {
     fetchComments, addComment, editComment, deleteComment, canModerateComments, fetchMentionables, subscribeToComments,
 } from "./commentsData"
 
-const TEXTAREA_CLASS = "w-full bg-field border border-line focus:border-accent-ink rounded-lg px-3 py-2 text-[13px] text-white placeholder-muted focus:outline-none transition-colors resize-none"
+const TEXTAREA_CLASS = "w-full bg-field border border-line focus:border-accent-ink rounded-lg px-3 py-2 text-ui text-white placeholder-muted focus:outline-none transition-colors resize-none"
 
 // "@Full Name" of anyone in the organization shows highlighted
 function CommentBody({ body, names }) {
     const mentioned = names.filter((n) => body.includes(`@${n}`)).sort((a, b) => b.length - a.length)
-    if (mentioned.length === 0) return <p className="text-[13px] text-soft whitespace-pre-wrap break-words">{body}</p>
+    if (mentioned.length === 0) return <p className="text-ui text-soft whitespace-pre-wrap break-words">{body}</p>
     const pattern = new RegExp(`(${mentioned.map((n) => `@${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).join("|")})`, "g")
     return (
-        <p className="text-[13px] text-soft whitespace-pre-wrap break-words">
+        <p className="text-ui text-soft whitespace-pre-wrap break-words">
             {body.split(pattern).map((part, i) => (i % 2 === 1
                 ? <span key={i} className="text-accent-ink font-medium">{part}</span>
                 : part))}
@@ -100,7 +100,7 @@ function CommentEditor({ value, onChange, onSubmit, people, selfId, placeholder,
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => pick(person)}
                             onMouseEnter={() => setActiveIndex(index)}
-                            className={`flex items-center gap-2 px-2 py-1.5 rounded-lg text-[13px] text-white cursor-pointer ${index === activeIndex ? "bg-surface2" : ""}`}
+                            className={`flex items-center gap-2 px-2 py-1.5 rounded-lg text-ui text-white cursor-pointer ${index === activeIndex ? "bg-surface2" : ""}`}
                         >
                             <Avatar name={person.name} userId={person.id} size="xs" />
                             <span className="truncate">{person.name}</span>
@@ -109,16 +109,16 @@ function CommentEditor({ value, onChange, onSubmit, people, selfId, placeholder,
                 </ul>
             )}
             <div className="flex items-center justify-between gap-2 mt-1.5">
-                <span className="text-[11px] text-faint">Type @ to mention someone · Shift+Enter for a new line</span>
+                <span className="text-caption text-faint">Type @ to mention someone · Shift+Enter for a new line</span>
                 <div className="flex items-center gap-2">
                     {onCancel && (
-                        <button type="button" onClick={onCancel} className="px-2.5 py-1 rounded-md text-[12px] text-muted hover:text-white cursor-pointer">Cancel</button>
+                        <button type="button" onClick={onCancel} className="px-2.5 py-1 rounded-md text-small text-muted hover:text-white cursor-pointer">Cancel</button>
                     )}
                     <button
                         type="button"
                         onClick={onSubmit}
                         disabled={isBusy || !value.trim()}
-                        className="px-3 py-1 rounded-md bg-accent hover:bg-accent-hover text-on-accent text-[12px] font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="px-3 py-1 rounded-md bg-accent hover:bg-accent-hover text-on-accent text-small font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {submitLabel}
                     </button>
@@ -159,14 +159,14 @@ function CommentItem({ comment, selfId, canModerate, people, names, onSaved, onD
         <li className="group flex gap-2.5">
             <Avatar name={authorName} userId={comment.author_id} size="sm" />
             <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-baseline gap-x-2 text-[12px]">
+                <p className="flex flex-wrap items-baseline gap-x-2 text-small">
                     <span className="font-semibold text-white">{isMine ? "You" : authorName}</span>
                     <time dateTime={comment.created_at} title={new Date(comment.created_at).toLocaleString()} className="text-muted">{timeAgo(comment.created_at)}</time>
                     {comment.edited_at && <span className="text-faint" title={`Edited ${new Date(comment.edited_at).toLocaleString()}`}>edited</span>}
                     {(isMine || canModerate) && draft === null && (
                         <span className="ml-auto flex gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                             {isMine && <button type="button" onClick={() => setDraft(comment.body)} className="text-muted hover:text-white cursor-pointer">Edit</button>}
-                            <button type="button" onClick={remove} disabled={isBusy} className="text-muted hover:text-red-400 cursor-pointer">Delete</button>
+                            <button type="button" onClick={remove} disabled={isBusy} className="text-muted hover:text-danger cursor-pointer">Delete</button>
                         </span>
                     )}
                 </p>
@@ -257,13 +257,13 @@ export default function TaskComments({ taskId, showHeading = true }) {
                     Comments{comments?.length ? ` (${comments.length})` : ""}
                 </h4>
             )}
-            {comments === null && <p className="text-[12px] text-muted">Loading comments…</p>}
+            {comments === null && <p className="text-small text-muted">Loading comments…</p>}
             {loadError && (
-                <p role="alert" className="text-[12px] text-red-400">
+                <p role="alert" className="text-small text-danger">
                     Couldn't load comments. <button type="button" onClick={load} className="underline hover:no-underline cursor-pointer">Try again</button>
                 </p>
             )}
-            {comments?.length === 0 && !loadError && <p className="text-[12px] text-muted">No comments yet. Start the conversation.</p>}
+            {comments?.length === 0 && !loadError && <p className="text-small text-muted">No comments yet. Start the conversation.</p>}
             {comments?.length > 0 && (
                 <ul className="space-y-3">
                     {comments.map((comment) => (
@@ -281,7 +281,7 @@ export default function TaskComments({ taskId, showHeading = true }) {
                     ))}
                 </ul>
             )}
-            {actionError && <p role="alert" className="text-[12px] text-red-400">{actionError}</p>}
+            {actionError && <p role="alert" className="text-small text-danger">{actionError}</p>}
             <CommentEditor
                 value={draft}
                 onChange={setDraft}

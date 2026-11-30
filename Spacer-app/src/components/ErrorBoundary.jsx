@@ -26,14 +26,14 @@ export default class ErrorBoundary extends Component {
         return (
             <div role="alert" className="min-h-screen bg-panel flex items-center justify-center px-8">
                 <div className="w-full max-w-[420px] text-center">
-                    <span className="material-symbols-outlined text-[#f59e0b] text-[48px] mb-4">error</span>
-                    <h1 className="text-[26px] font-bold text-white mb-2 tracking-tight">Something went wrong</h1>
-                    <p className="text-muted text-[15px] mb-8 leading-relaxed">
+                    <span className="material-symbols-outlined text-warning text-[48px] mb-4">error</span>
+                    <h1 className="text-hero font-semibold text-white mb-2 tracking-tight">Something went wrong</h1>
+                    <p className="text-muted text-body mb-8 leading-relaxed">
                         This page hit an unexpected error. Your data is safe. Try reloading, or head back to the home page.
                     </p>
                     {/* Development only: the error itself, so a screenshot is enough to debug */}
                     {import.meta.env.DEV && (
-                        <pre className="text-left text-xs text-red-400 bg-canvas border border-line rounded-lg p-3 mb-8 whitespace-pre-wrap break-words">
+                        <pre className="text-left text-xs text-danger bg-canvas border border-line rounded-lg p-3 mb-8 whitespace-pre-wrap break-words">
                             {String(this.state.error?.message || this.state.error)}
                         </pre>
                     )}
@@ -41,13 +41,13 @@ export default class ErrorBoundary extends Component {
                         <button
                             type="button"
                             onClick={() => window.location.reload()}
-                            className="px-5 py-3 bg-accent hover:bg-accent-hover text-on-accent font-bold text-[14px] rounded-xl cursor-pointer"
+                            className="px-5 py-3 bg-accent hover:bg-accent-hover text-on-accent font-semibold text-body rounded-xl cursor-pointer"
                         >
                             Reload page
                         </button>
                         <a
                             href="/"
-                            className="px-5 py-3 border border-line text-white hover:bg-surface1 font-semibold text-[14px] rounded-xl"
+                            className="px-5 py-3 border border-line text-white hover:bg-surface1 font-semibold text-body rounded-xl"
                         >
                             Go to home
                         </a>

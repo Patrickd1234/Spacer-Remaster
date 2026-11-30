@@ -37,7 +37,7 @@ export default function TaskAttachments({ files, canEdit, isUploading, uploadErr
 
     return (
         <PanelSection id="task-attachments" icon="attach_file" title="Attachments" count={files.length > 0 ? String(files.length) : null} action={attachButton}>
-            {uploadError && <p role="alert" className="text-xs text-red-400">{uploadError}</p>}
+            {uploadError && <p role="alert" className="text-xs text-danger">{uploadError}</p>}
             {files.length > 0 ? (
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {files.map((f) => {
@@ -49,15 +49,15 @@ export default function TaskAttachments({ files, canEdit, isUploading, uploadErr
                                         <span className={`material-symbols-outlined text-[18px] ${color}`} style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">{icon}</span>
                                     </span>
                                     <span className="min-w-0">
-                                        <span className="block text-[13px] font-medium text-white truncate" title={f.name}>{f.name}</span>
-                                        <span className="block text-[11px] text-muted truncate">{formatBytes(f.size)}{f.uploaded_by ? ` · ${f.uploaded_by}` : ""}</span>
+                                        <span className="block text-ui font-medium text-white truncate" title={f.name}>{f.name}</span>
+                                        <span className="block text-caption text-muted truncate">{formatBytes(f.size)}{f.uploaded_by ? ` · ${f.uploaded_by}` : ""}</span>
                                     </span>
                                 </button>
                                 <a href={f.url} download={f.name} target="_blank" rel="noopener noreferrer" aria-label={`Download ${f.name}`} className="material-symbols-outlined text-[17px] text-muted hover:text-white opacity-0 group-hover/file:opacity-100 focus:opacity-100 transition-opacity">
                                     download
                                 </a>
                                 {canEdit && (
-                                    <button type="button" onClick={() => onDelete(f)} aria-label={`Delete ${f.name}`} className="material-symbols-outlined text-[17px] text-muted hover:text-red-400 opacity-0 group-hover/file:opacity-100 focus:opacity-100 transition-opacity cursor-pointer">
+                                    <button type="button" onClick={() => onDelete(f)} aria-label={`Delete ${f.name}`} className="material-symbols-outlined text-[17px] text-muted hover:text-danger opacity-0 group-hover/file:opacity-100 focus:opacity-100 transition-opacity cursor-pointer">
                                         delete
                                     </button>
                                 )}

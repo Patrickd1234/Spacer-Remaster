@@ -4,7 +4,7 @@
 const longDay = (date) => (date ? date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—")
 
 const INSIGHT_TONES = {
-    warning: { icon: "schedule", tile: "bg-amber-500/10 border-amber-400/30 text-amber-400" },
+    warning: { icon: "schedule", tile: "bg-warning/10 border-warning/30 text-warning" },
     info: { icon: "info", tile: "bg-surface2 border-line text-soft" },
     ok: { icon: "check", tile: "bg-accent/10 border-accent-ink/30 text-accent-ink" },
 }
@@ -31,7 +31,7 @@ export function KeyDatesCard({ dates }) {
         <Card icon="calendar_today" title="Key dates">
             <dl className="divide-y divide-line/60">
                 {rows.map(([label, value]) => (
-                    <div key={label} className="flex items-center justify-between gap-md py-2 text-[12px]">
+                    <div key={label} className="flex items-center justify-between gap-md py-2 text-small">
                         <dt className="text-muted">{label}</dt>
                         <dd className="text-white text-right">{value}</dd>
                     </div>
@@ -53,8 +53,8 @@ export function InsightsCard({ insights }) {
                                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">{tone.icon}</span>
                             </span>
                             <div className="min-w-0">
-                                <p className="text-[12px] font-semibold text-white">{insight.title}</p>
-                                <p className="text-[11px] text-muted">{insight.detail}</p>
+                                <p className="text-small font-semibold text-white">{insight.title}</p>
+                                <p className="text-caption text-muted">{insight.detail}</p>
                             </div>
                         </li>
                     )

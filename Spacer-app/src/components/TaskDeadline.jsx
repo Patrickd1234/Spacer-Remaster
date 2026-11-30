@@ -40,14 +40,14 @@ export default function TaskDeadline({ dueDate, canEdit, onSave }) {
                     className="bg-canvas border border-line rounded-md px-2 py-1 text-xs text-white focus:outline-none focus:border-accent-ink/50"
                 />
                 {dueDate && (
-                    <button type="button" disabled={saving} onClick={() => save(null)} className="text-xs text-muted hover:text-red-400 transition-colors cursor-pointer disabled:opacity-50">
+                    <button type="button" disabled={saving} onClick={() => save(null)} className="text-xs text-muted hover:text-danger transition-colors cursor-pointer disabled:opacity-50">
                         Remove
                     </button>
                 )}
                 <button type="button" disabled={saving} onClick={cancel} className="text-xs text-muted hover:text-white transition-colors cursor-pointer disabled:opacity-50">
                     Cancel
                 </button>
-                {error && <p role="alert" className="basis-full text-xs text-red-400">{error}</p>}
+                {error && <p role="alert" className="basis-full text-xs text-danger">{error}</p>}
             </div>
         );
     }

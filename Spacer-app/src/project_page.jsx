@@ -122,7 +122,7 @@ async function fetchProjectActivity(projectId) {
 // A board card's key line: "DEV-12", or "DEV-12 · ↳ Parent title" for a subtask
 function TaskCardContext({ task, parent }) {
     return (
-        <p className="flex items-center gap-1.5 min-w-0 text-[11px] text-muted mb-[2px]">
+        <p className="flex items-center gap-1.5 min-w-0 text-caption text-muted mb-[2px]">
             <TaskKeyText task={task} />
             {parent && (
                 <span className="flex items-center gap-0.5 min-w-0" title={`Subtask of ${parent.title}`}>
@@ -148,7 +148,7 @@ function TaskCardProgress({ task, tasks }) {
         <div className="mb-md space-y-1.5">
             {bars.map((bar) => (
                 <div key={bar.key}>
-                    <div className="flex items-center justify-between text-[10px] text-muted mb-1 font-medium">
+                    <div className="flex items-center justify-between text-micro text-muted mb-1 font-medium">
                         <span className="flex items-center gap-xs">
                             <span className="material-symbols-outlined text-[12px]" aria-hidden="true">{bar.icon}</span>
                             {bar.label}
@@ -1255,11 +1255,11 @@ function ProjectPage() {
                 <div className="bg-raised px-md py-sm flex items-center justify-between gap-md border-t border-line/30">
                     <div className="min-w-0">
                         <p className="text-sm text-white font-semibold truncate">{pendingFile?.name}</p>
-                        <p className="text-[11px] text-muted">{formatBytes(pendingFile?.size)}</p>
+                        <p className="text-caption text-muted">{formatBytes(pendingFile?.size)}</p>
                     </div>
                     <div className="flex items-center gap-sm shrink-0">
                         <button type="button" onClick={cancelPending} className="px-md py-sm rounded-lg border border-line text-muted hover:bg-line text-sm font-semibold transition-colors cursor-pointer">Cancel</button>
-                        <button type="button" onClick={confirmUpload} disabled={uploading} className="px-md py-sm rounded-lg bg-[var(--primary-color)] text-on-accent font-bold hover:opacity-90 active:scale-95 cursor-pointer flex items-center gap-xs disabled:opacity-60">
+                        <button type="button" onClick={confirmUpload} disabled={uploading} className="px-md py-sm rounded-lg bg-[var(--primary-color)] text-on-accent font-semibold hover:opacity-90 active:scale-95 cursor-pointer flex items-center gap-xs disabled:opacity-60">
                             {uploading
                                 ? <><PlanetLoader className="text-[16px]" /> Uploading…</>
                                 : <><span className="material-symbols-outlined text-[16px]">cloud_upload</span> Confirm Upload</>}
@@ -1297,7 +1297,7 @@ function ProjectPage() {
                         {projectHeading}
                         {projectDeadline}
                         {projectState.status === "closed" && (
-                            <span className="px-2.5 py-1 rounded-full border border-line text-[11px] font-semibold text-soft flex items-center gap-1" title="Closed from the Resolve tab; its managers can reopen it there">
+                            <span className="px-2.5 py-1 rounded-full border border-line text-caption font-semibold text-soft flex items-center gap-1" title="Closed from the Resolve tab; its managers can reopen it there">
                                 <span className="material-symbols-outlined text-[14px]" aria-hidden="true">lock</span>
                                 Closed
                             </span>
@@ -1331,7 +1331,7 @@ function ProjectPage() {
                                 aria-selected={activeTab === tab.id}
                                 onClick={() => setActiveTab(tab.id)}
                                 className={`shrink-0 whitespace-nowrap flex items-center gap-2 px-3 md:px-4 py-2 rounded-md font-label-md text-xs transition-colors cursor-pointer ${activeTab === tab.id
-                                    ? "bg-primary-accent text-on-accent font-bold shadow-sm"
+                                    ? "bg-accent/10 text-accent-ink font-semibold"
                                     : "text-muted hover:text-white hover:bg-line/50"
                                     }`}
                             >
@@ -1347,7 +1347,7 @@ function ProjectPage() {
                                 title="Delete this project"
                                 onClick={() => setShowDeleteConfirm(true)}
                                 aria-label="Delete this project"
-                                className="ml-auto shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-md text-muted hover:text-red-400 hover:bg-red-950/20 transition-colors cursor-pointer text-[13px] font-medium"
+                                className="ml-auto shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-md text-muted hover:text-danger hover:bg-danger/10 transition-colors cursor-pointer text-ui font-medium"
                             >
                                 <span className="material-symbols-outlined text-[18px]">delete</span>
                                 <span className="hidden lg:inline">Delete project</span>
@@ -1358,14 +1358,14 @@ function ProjectPage() {
                             <span
                                 tabIndex={0}
                                 aria-describedby="delete-locked-reason"
-                                className="group relative ml-auto shrink-0 flex items-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-panel px-2.5 py-1.5 text-[12px] font-medium text-muted cursor-help outline-none hover:text-red-400 hover:border-red-500/40 hover:bg-red-950/20 focus-visible:text-red-400 focus-visible:border-red-500/40 focus-visible:bg-red-950/20 focus-visible:ring-2 focus-visible:ring-red-500/30 transition-colors"
+                                className="group relative ml-auto shrink-0 flex items-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-panel px-2.5 py-1.5 text-small font-medium text-muted cursor-help outline-none hover:text-danger hover:border-danger/40 hover:bg-danger/10 focus-visible:text-danger focus-visible:border-danger/40 focus-visible:bg-danger/10 focus-visible:ring-2 focus-visible:ring-danger/30 transition-colors"
                             >
                                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">lock</span>
                                 Delete locked
                                 <span
                                     id="delete-locked-reason"
                                     role="tooltip"
-                                    className="pointer-events-none absolute right-0 top-full z-50 mt-2 w-64 whitespace-normal rounded-lg border border-line bg-surface1 px-3 py-2 text-left text-[12px] font-normal leading-relaxed text-soft shadow-xl opacity-0 translate-y-1 transition-all duration-150 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0"
+                                    className="pointer-events-none absolute right-0 top-full z-50 mt-2 w-64 whitespace-normal rounded-lg border border-line bg-surface1 px-3 py-2 text-left text-small font-normal leading-relaxed text-soft shadow-xl opacity-0 translate-y-1 transition-all duration-150 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0"
                                 >
                                     {/* Every project has a department; its name may just not be readable here */}
                                     Only an admin or team lead of {lockedDepartmentName
@@ -1433,54 +1433,54 @@ function ProjectPage() {
                                         ) : (
                                             visibleActivity.map(activity => (
                                                 <div key={activity.id} className="flex gap-sm">
-                                                    <div className="w-8 h-8 shrink-0 rounded-full overflow-hidden bg-line flex items-center justify-center font-bold text-xs text-muted uppercase">
+                                                    <div className="w-8 h-8 shrink-0 rounded-full overflow-hidden bg-line flex items-center justify-center font-semibold text-xs text-muted uppercase">
                                                         <PersonPhoto userId={activity.actor_id} fallback={activity.actor?.name?.charAt(0) || '?'} />
                                                     </div>
                                                     <div className="flex-1">
                                                         <p className="text-xs leading-snug">
-                                                            <span className="text-primary font-bold">{activity.actor?.name || 'Unknown User'}</span>
+                                                            <span className="text-primary font-semibold">{activity.actor?.name || 'Unknown User'}</span>
                                                             {' '}
                                                             {activity.action === "created" && activity.entity_type === "project" && (
-                                                                <>created the project <span className="text-primary-fixed-dim font-bold">{activity.new_state?.project_name}</span></>
+                                                                <>created the project <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.project_name}</span></>
                                                             )}
                                                             {activity.action === "created" && activity.entity_type !== "project" && (
-                                                                <>created task <span className="text-primary-fixed-dim font-bold">{activity.new_state?.title}</span></>
+                                                                <>created task <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.title}</span></>
                                                             )}
                                                             {activity.action === "updated" && (
-                                                                <>updated task <span className="text-primary-fixed-dim font-bold">{activity.new_state?.title}</span></>
+                                                                <>updated task <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.title}</span></>
                                                             )}
                                                             {activity.action === "member_added" && (
-                                                                <>added <span className="text-primary-fixed-dim font-bold">{activity.new_state?.name || "a member"}</span> to the project</>
+                                                                <>added <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.name || "a member"}</span> to the project</>
                                                             )}
                                                             {activity.action === "deleted" && (
-                                                                <>deleted task <span className="text-error font-bold">{activity.new_state?.title}</span></>
+                                                                <>deleted task <span className="text-error font-semibold">{activity.new_state?.title}</span></>
                                                             )}
                                                             {activity.action === "status_changed" && (
-                                                                <>moved task <span className="text-primary-fixed-dim font-bold">{activity.new_state?.title}</span> to <span className="text-white capitalize border border-line rounded px-1">{activity.new_state?.status?.replace("_", " ")}</span></>
+                                                                <>moved task <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.title}</span> to <span className="text-white capitalize border border-line rounded px-1">{activity.new_state?.status?.replace("_", " ")}</span></>
                                                             )}
                                                             {activity.action === "priority_changed" && (
-                                                                <>changed priority of task <span className="text-primary-fixed-dim font-bold">{activity.new_state?.title}</span> to <span className="text-white capitalize border border-line rounded px-1">{activity.new_state?.priority}</span></>
+                                                                <>changed priority of task <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.title}</span> to <span className="text-white capitalize border border-line rounded px-1">{activity.new_state?.priority}</span></>
                                                             )}
                                                             {activity.action === "file_added" && (
-                                                                <>uploaded file <span className="text-primary-fixed-dim font-bold">{activity.new_state?.name}</span></>
+                                                                <>uploaded file <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.name}</span></>
                                                             )}
                                                             {activity.action === "file_removed" && (
-                                                                <>deleted file <span className="text-error font-bold">{activity.new_state?.name}</span></>
+                                                                <>deleted file <span className="text-error font-semibold">{activity.new_state?.name}</span></>
                                                             )}
                                                             {activity.action === "sprint_started" && (
-                                                                <>started <span className="text-primary-fixed-dim font-bold">{activity.new_state?.name}</span> with {activity.new_state?.totalTasks} task{activity.new_state?.totalTasks === 1 ? "" : "s"}{activity.new_state?.committedPoints > 0 && ` (${activity.new_state.committedPoints} pts)`}</>
+                                                                <>started <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.name}</span> with {activity.new_state?.totalTasks} task{activity.new_state?.totalTasks === 1 ? "" : "s"}{activity.new_state?.committedPoints > 0 && ` (${activity.new_state.committedPoints} pts)`}</>
                                                             )}
                                                             {["department_invited", "department_joined", "department_declined", "department_added", "department_removed"].includes(activity.action) && (
-                                                                <>{{ department_invited: "invited", department_joined: "accepted the invite for", department_declined: "declined the invite for", department_added: "added", department_removed: "removed" }[activity.action]} <span className="text-primary-fixed-dim font-bold">{activity.new_state?.department || "a department"}</span>{activity.action === "department_invited" ? " to work on this project" : ""}</>
+                                                                <>{{ department_invited: "invited", department_joined: "accepted the invite for", department_declined: "declined the invite for", department_added: "added", department_removed: "removed" }[activity.action]} <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.department || "a department"}</span>{activity.action === "department_invited" ? " to work on this project" : ""}</>
                                                             )}
                                                             {activity.action === "department_nudged" && (
-                                                                <>nudged <span className="text-primary-fixed-dim font-bold">{activity.new_state?.department || "a department"}</span> about this project</>
+                                                                <>nudged <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.department || "a department"}</span> about this project</>
                                                             )}
                                                             {activity.action === "sprint_completed" && (
-                                                                <>completed {activity.new_state?.name ? <span className="text-primary-fixed-dim font-bold">{activity.new_state.name}</span> : "a sprint"} with <span className="text-accent-ink font-bold">{activity.new_state?.completionPercent}%</span> done ({activity.new_state?.completedCount}/{activity.new_state?.totalTasks} tasks)</>
+                                                                <>completed {activity.new_state?.name ? <span className="text-primary-fixed-dim font-semibold">{activity.new_state.name}</span> : "a sprint"} with <span className="text-accent-ink font-semibold">{activity.new_state?.completionPercent}%</span> done ({activity.new_state?.completedCount}/{activity.new_state?.totalTasks} tasks)</>
                                                             )}
                                                         </p>
-                                                        <p className="text-muted text-[10px] mt-xs">{new Date(activity.created_at).toLocaleString()}</p>
+                                                        <p className="text-muted text-micro mt-xs">{new Date(activity.created_at).toLocaleString()}</p>
                                                     </div>
                                                 </div>
                                             ))
@@ -1493,7 +1493,7 @@ function ProjectPage() {
 
                     {/* Sprint Tab */}
                     {activeTab === "departments" && departmentsError && (
-                        <p role="alert" className="mb-md text-xs text-red-400">{departmentsError} Reload the page to try again.</p>
+                        <p role="alert" className="mb-md text-xs text-danger">{departmentsError} Reload the page to try again.</p>
                     )}
                     {activeTab === "departments" && hasDepartmentsTab && (
                         <DepartmentsTab
@@ -1617,12 +1617,12 @@ function ProjectPage() {
                                 )}
                             </div>
                             {boardNotice && (
-                                <div role="status" className="mt-md px-md py-sm rounded-lg border border-[#f59e0b]/40 bg-[#f59e0b]/10 text-[#f59e0b] text-xs">
+                                <div role="status" className="mt-md px-md py-sm rounded-lg border border-warning/40 bg-warning/10 text-warning text-xs">
                                     {boardNotice}
                                 </div>
                             )}
                             {canDeleteProject === true && !columnsAvailable && (
-                                <p className="mt-md text-[12px] text-muted">
+                                <p className="mt-md text-small text-muted">
                                     Custom columns need a database update: run the <span className="text-white">20261026100000_project_columns</span> migration in Supabase.
                                 </p>
                             )}
@@ -1739,13 +1739,13 @@ function ProjectPage() {
                                                     >
                                                         {/* Priority Badge */}
                                                         <div className="mb-sm">
-                                                            <span className={`inline-flex items-center gap-xs px-sm py-[2px] rounded text-[10px] font-bold uppercase ${task.priority === 'urgent' ? 'bg-error/15 text-error' :
-                                                                task.priority === 'high' ? 'bg-[#f59e0b]/15 text-[#f59e0b]' :
+                                                            <span className={`inline-flex items-center gap-xs px-sm py-[2px] rounded text-micro font-semibold uppercase ${task.priority === 'urgent' ? 'bg-error/15 text-error' :
+                                                                task.priority === 'high' ? 'bg-warning/15 text-warning' :
                                                                     task.priority === 'medium' ? 'bg-tertiary/15 text-tertiary' :
                                                                         'bg-primary-fixed-dim/15 text-primary-fixed-dim'
                                                                 }`}>
                                                                 <span className={`w-1.5 h-1.5 rounded-sm ${task.priority === 'urgent' ? 'bg-error' :
-                                                                    task.priority === 'high' ? 'bg-[#f59e0b]' :
+                                                                    task.priority === 'high' ? 'bg-warning' :
                                                                         task.priority === 'medium' ? 'bg-tertiary' :
                                                                             'bg-primary-fixed-dim'
                                                                     }`}></span>
@@ -1753,7 +1753,7 @@ function ProjectPage() {
                                                             </span>
                                                             {/* In the Overdue column, show the task's real status */}
                                                             {column.key === "overdue" && (
-                                                                <span className="ml-xs inline-flex items-center px-sm py-[2px] rounded text-[10px] font-bold uppercase bg-line text-soft">
+                                                                <span className="ml-xs inline-flex items-center px-sm py-[2px] rounded text-micro font-semibold uppercase bg-line text-soft">
                                                                     {statusLabel(task.status, { board: true })}
                                                                 </span>
                                                             )}
@@ -1763,14 +1763,14 @@ function ProjectPage() {
                                                         <TaskCardContext task={task} parent={parentOf(task, tasksById)} />
 
                                                         {/* Task Title */}
-                                                        <h4 className="text-sm text-white font-bold leading-snug mb-xs">{task.title}</h4>
+                                                        <h4 className="text-sm text-white font-semibold leading-snug mb-xs">{task.title}</h4>
 
                                                         {/* Waiting on another department / holding others up */}
                                                         <TaskDependencyNote task={task} tasks={linkedTasks} departments={isCrossDepartment ? projectDepartments : []} />
 
                                                         {/* Description */}
                                                         {task.description && (
-                                                            <p className="text-[11px] text-muted/70 leading-relaxed mb-md" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{task.description}</p>
+                                                            <p className="text-caption text-muted/70 leading-relaxed mb-md" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{task.description}</p>
                                                         )}
 
                                                         {/* Subtasks and checklist progress */}
@@ -1784,7 +1784,7 @@ function ProjectPage() {
                                                                     return task.assignee_id ? (
                                                                         <div className="relative w-5 h-5 rounded-full bg-surface1 border border-line flex items-center justify-center" title={assignee?.name || 'Assigned'}>
                                                                             {/* Clipped on its own so the away dot can sit outside the circle */}
-                                                                            <span className="w-full h-full rounded-full overflow-hidden flex items-center justify-center text-[9px] font-bold text-muted uppercase">
+                                                                            <span className="w-full h-full rounded-full overflow-hidden flex items-center justify-center text-micro font-semibold text-muted uppercase">
                                                                                 <PersonPhoto userId={task.assignee_id} fallback={assignee?.name?.charAt(0) || '?'} />
                                                                             </span>
                                                                             <AwayDot person={awayPeriods.get(task.assignee_id)} />
@@ -1794,7 +1794,7 @@ function ProjectPage() {
                                                             </div>
                                                             <div className="flex items-center gap-sm text-muted">
                                                                 {task.due_date && (
-                                                                    <span className="flex items-center gap-[3px] text-[10px]">
+                                                                    <span className="flex items-center gap-[3px] text-micro">
                                                                         <span className="material-symbols-outlined text-[13px]">calendar_today</span>
                                                                         {task.due_date.includes('T') || task.due_date.includes(' ')
                                                                             ? new Date(task.due_date).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })
@@ -1816,7 +1816,7 @@ function ProjectPage() {
                                                 {columnTasks.length === 0 && (
                                                     <div className="flex flex-col items-center justify-center py-xl text-center opacity-40">
                                                         <span className="material-symbols-outlined text-[32px] text-muted mb-xs">drag_indicator</span>
-                                                        <p className="text-[11px] text-muted">{column.isOverdue ? "No overdue tasks" : "Drag tasks here"}</p>
+                                                        <p className="text-caption text-muted">{column.isOverdue ? "No overdue tasks" : "Drag tasks here"}</p>
                                                     </div>
                                                 )}
                                             </div>
@@ -1850,13 +1850,13 @@ function ProjectPage() {
                                     <div className="flex items-center gap-sm">
                                         <span className="material-symbols-outlined text-primary-fixed-dim">move_to_inbox</span>
                                         <h3 className="font-headline-md text-lg">Project Files</h3>
-                                        <span className="text-[11px] text-muted">
+                                        <span className="text-caption text-muted">
                                             {projectFiles.length} file{projectFiles.length !== 1 ? "s" : ""}
                                         </span>
                                     </div>
                                     <button type="button"
                                         onClick={() => { if (showUploadZone) { cancelPending(); setShowUploadZone(false) } else setShowUploadZone(true) }}
-                                        className="flex items-center gap-xs text-[11px] text-primary-fixed-dim font-label-md uppercase tracking-wide hover:underline cursor-pointer">
+                                        className="flex items-center gap-xs text-caption text-primary-fixed-dim font-label-md uppercase tracking-wide hover:underline cursor-pointer">
                                         <span className="material-symbols-outlined text-[16px]">{showUploadZone ? "close" : "upload"}</span>
                                         {showUploadZone ? "Close" : "Upload"}
                                     </button>
@@ -1876,8 +1876,8 @@ function ProjectPage() {
                                                 onClick={() => fileInputRef.current?.click()}>
                                                 <span className="material-symbols-outlined text-muted text-6xl">upload_file</span>
                                                 <p className="text-sm text-white font-semibold">Drop a file here or click to browse</p>
-                                                <p className="text-[12px] text-muted text-center">JPG · PNG · PDF · DOCX · XLSX · ZIP · CSV and more</p>
-                                                <p className="text-[11px] text-muted/70 text-center">Max file size: {MAX_FILE_SIZE_MB} MB · Files are screened for viruses and disguised executables</p>
+                                                <p className="text-small text-muted text-center">JPG · PNG · PDF · DOCX · XLSX · ZIP · CSV and more</p>
+                                                <p className="text-caption text-muted/70 text-center">Max file size: {MAX_FILE_SIZE_MB} MB · Files are screened for viruses and disguised executables</p>
                                             </div>
                                         )}
                                         {pendingFile && renderPreUploadPreview()}
@@ -1890,7 +1890,7 @@ function ProjectPage() {
                                     <div className="flex flex-col items-center justify-center py-16 gap-3 text-center">
                                         <span className="material-symbols-outlined text-muted text-5xl">folder_open</span>
                                         <p className="text-muted text-sm">No files uploaded yet.</p>
-                                        <p className="text-[12px] text-muted">Click <strong>Upload</strong> above to add the first file.</p>
+                                        <p className="text-small text-muted">Click <strong>Upload</strong> above to add the first file.</p>
                                     </div>
                                 ) : (
                                     <div className="space-y-sm">
@@ -1912,7 +1912,7 @@ function ProjectPage() {
                                                             )}
                                                             <div>
                                                                 <p className={`text-sm ${isConfirming ? "text-error" : "text-primary"}`}>{f.name}</p>
-                                                                <p className="text-muted text-[11px]">
+                                                                <p className="text-muted text-caption">
                                                                     {f.uploaded_by ? `Added by ${f.uploaded_by}` : "Uploaded"}
                                                                     {f.size ? ` · ${formatBytes(f.size)}` : ""}
                                                                     {f.created_at ? ` · ${new Date(f.created_at).toLocaleDateString()}` : ""}
@@ -1935,17 +1935,17 @@ function ProjectPage() {
                                                     </div>
                                                     {isConfirming && (
                                                         <div className="flex items-center justify-between px-sm py-sm bg-error/10 border-t border-error/20">
-                                                            <div className="flex items-center gap-xs text-error text-[13px] font-semibold">
+                                                            <div className="flex items-center gap-xs text-error text-ui font-semibold">
                                                                 <span className="material-symbols-outlined text-[16px]">warning</span>
                                                                 Are you sure you want to delete this file?
                                                             </div>
                                                             <div className="flex items-center gap-sm">
                                                                 <button type="button"
                                                                     onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(null) }}
-                                                                    className="px-md py-[5px] rounded-lg border border-line text-muted hover:bg-line text-[12px] font-semibold transition-colors cursor-pointer">No, keep it</button>
+                                                                    className="px-md py-[5px] rounded-lg border border-line text-muted hover:bg-line text-small font-semibold transition-colors cursor-pointer">No, keep it</button>
                                                                 <button type="button"
                                                                     onClick={(e) => { e.stopPropagation(); deleteFile(f) }}
-                                                                    className="px-md py-[5px] rounded-lg bg-error text-white text-[12px] font-bold hover:opacity-90 cursor-pointer flex items-center gap-xs">
+                                                                    className="px-md py-[5px] rounded-lg bg-error text-white text-small font-semibold hover:opacity-90 cursor-pointer flex items-center gap-xs">
                                                                     <span className="material-symbols-outlined text-[14px]">delete</span>Yes, delete
                                                                 </button>
                                                             </div>
@@ -1990,7 +1990,7 @@ function ProjectPage() {
                         onClick={cfg.action}
                         className="fixed bottom-[96px] right-lg w-14 h-14 bg-primary-fixed-dim text-on-primary rounded-full shadow-[0_8px_32px_rgba(182,255,51,0.3)] flex items-center justify-center hover:scale-105 transition-transform active:scale-95 group z-30 cursor-pointer"
                     >
-                        <span className="material-symbols-outlined text-[28px] font-bold">{cfg.icon}</span>
+                        <span className="material-symbols-outlined text-[28px] font-semibold">{cfg.icon}</span>
                         <span className="absolute right-full mr-md px-md py-sm bg-raised text-white font-label-md text-xs rounded shadow-xl opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap border border-line">
                             {cfg.label}
                         </span>
@@ -2133,19 +2133,19 @@ function ProjectPage() {
                         onClick={(e) => e.stopPropagation()}
                     >
                         {/* Icon */}
-                        <div className="flex items-center justify-center w-14 h-14 rounded-full bg-red-500/10 border border-red-500/20 mx-auto mb-4">
-                            <span className="material-symbols-outlined text-red-400 text-[32px]">delete_forever</span>
+                        <div className="flex items-center justify-center w-14 h-14 rounded-full bg-danger/10 border border-danger/20 mx-auto mb-4">
+                            <span className="material-symbols-outlined text-danger text-[32px]">delete_forever</span>
                         </div>
 
                         {/* Text */}
-                        <h2 className="text-white font-bold text-[18px] text-center mb-2">Delete this project?</h2>
-                        <p className="text-muted text-[13px] text-center mb-1">You are about to permanently delete</p>
-                        <p className="text-white font-bold text-[15px] text-center mb-3">"{project_name}"</p>
-                        <p className="text-muted text-[12px] text-center mb-6">
+                        <h2 className="text-white font-semibold text-title text-center mb-2">Delete this project?</h2>
+                        <p className="text-muted text-ui text-center mb-1">You are about to permanently delete</p>
+                        <p className="text-white font-semibold text-body text-center mb-3">"{project_name}"</p>
+                        <p className="text-muted text-small text-center mb-6">
                             All tasks, files, and chat channels in this project will also be removed. This cannot be undone.
                         </p>
                         {deleteProjectError && (
-                            <p role="alert" className="text-red-400 text-[12px] text-center -mt-3 mb-4">{deleteProjectError}</p>
+                            <p role="alert" className="text-danger text-small text-center -mt-3 mb-4">{deleteProjectError}</p>
                         )}
 
                         {/* Buttons */}
@@ -2154,7 +2154,7 @@ function ProjectPage() {
                                 type="button"
                                 onClick={() => { setShowDeleteConfirm(false); setDeleteProjectError("") }}
                                 disabled={deletingProject}
-                                className="flex-1 py-2.5 rounded-xl border border-line text-muted hover:bg-line hover:text-white text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                                className="flex-1 py-2.5 rounded-xl border border-line text-muted hover:bg-line hover:text-white text-ui font-semibold transition-colors cursor-pointer disabled:opacity-50"
                             >
                                 No, keep it
                             </button>
@@ -2162,7 +2162,7 @@ function ProjectPage() {
                                 type="button"
                                 onClick={handleDeleteProject}
                                 disabled={deletingProject}
-                                className="flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-[#ffffff] text-[13px] font-bold transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
+                                className="flex-1 py-2.5 rounded-xl bg-danger-fill hover:bg-danger-fill/90 text-[#ffffff] text-ui font-semibold transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
                             >
                                 {deletingProject ? (
                                     <><PlanetLoader className="text-[16px]" />Deleting…</>
@@ -2203,8 +2203,8 @@ function ProjectPage() {
                             {/* Header */}
                             <div className="flex items-center justify-between px-6 py-4 border-b border-line">
                                 <div>
-                                    <h2 className="text-white font-bold text-[16px]">Add Members</h2>
-                                    <p className="text-muted text-[12px]">Pick people from {fromWhere} to add to this project</p>
+                                    <h2 className="text-white font-semibold text-large">Add Members</h2>
+                                    <p className="text-muted text-small">Pick people from {fromWhere} to add to this project</p>
                                 </div>
                                 <button onClick={() => setShowAddMemberModal(false)} className="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-white hover:bg-line transition-colors cursor-pointer">
                                     <span className="material-symbols-outlined text-[20px]">close</span>
@@ -2228,18 +2228,18 @@ function ProjectPage() {
                                 ) : available.length === 0 ? (
                                     <div className="text-center py-8">
                                         <span className="material-symbols-outlined text-muted text-4xl mb-2 block">group</span>
-                                        <p className="text-muted text-[13px]">Everyone in {fromWhere} is already on this project.</p>
+                                        <p className="text-muted text-ui">Everyone in {fromWhere} is already on this project.</p>
                                     </div>
                                 ) : (
                                     available.map(user => (
                                         <div key={user.id} className="flex items-center justify-between p-3 rounded-xl bg-raised border border-line/50 hover:border-accent-ink/30 transition-colors group">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-9 h-9 rounded-full overflow-hidden bg-line flex items-center justify-center font-bold text-[14px] text-white uppercase shrink-0">
+                                                <div className="w-9 h-9 rounded-full overflow-hidden bg-line flex items-center justify-center font-semibold text-body text-white uppercase shrink-0">
                                                     <PersonPhoto userId={user.id} fallback={user.name?.charAt(0) || "?"} />
                                                 </div>
                                                 <div>
-                                                    <p className="text-white text-[13px] font-semibold">{user.name}</p>
-                                                    <p className="text-muted text-[11px]">
+                                                    <p className="text-white text-ui font-semibold">{user.name}</p>
+                                                    <p className="text-muted text-caption">
                                                         {user.email}
                                                         {/* Which department, when the project has several */}
                                                         {isCrossDepartment && user.departments.length > 0 && ` · ${user.departments.join(", ")}`}
@@ -2248,7 +2248,7 @@ function ProjectPage() {
                                             </div>
                                             <button
                                                 onClick={() => addMember(user)}
-                                                className="px-3 py-1.5 rounded-lg bg-[var(--primary-color)]/10 border border-accent-ink/30 text-accent-ink text-[12px] font-bold hover:bg-[var(--primary-color)]/20 transition-colors cursor-pointer flex items-center gap-1"
+                                                className="px-3 py-1.5 rounded-lg bg-[var(--primary-color)]/10 border border-accent-ink/30 text-accent-ink text-small font-semibold hover:bg-[var(--primary-color)]/20 transition-colors cursor-pointer flex items-center gap-1"
                                             >
                                                 <span className="material-symbols-outlined text-[14px]">add</span>
                                                 Add
@@ -2259,7 +2259,7 @@ function ProjectPage() {
                             </div>
 
                             <div className="px-6 py-4 border-t border-line">
-                                <button onClick={() => setShowAddMemberModal(false)} className="w-full py-2.5 rounded-xl bg-line text-white text-[13px] font-semibold hover:bg-line-strong transition-colors cursor-pointer">
+                                <button onClick={() => setShowAddMemberModal(false)} className="w-full py-2.5 rounded-xl bg-line text-white text-ui font-semibold hover:bg-line-strong transition-colors cursor-pointer">
                                     Done
                                 </button>
                             </div>

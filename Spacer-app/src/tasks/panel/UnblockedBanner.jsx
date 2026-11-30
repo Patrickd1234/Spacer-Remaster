@@ -9,11 +9,11 @@ function ChainCard({ title, meta, status, onOpen }) {
         <div className="flex items-center gap-2.5 rounded-lg border border-line bg-panel px-3 py-2">
             <div className="flex-1 min-w-0">
                 {onOpen
-                    ? <button type="button" onClick={onOpen} className="text-[12px] font-semibold text-white hover:underline text-left cursor-pointer">{title}</button>
-                    : <p className="text-[12px] font-semibold text-white">{title}</p>}
-                <p className="text-[11px] text-muted">{meta}</p>
+                    ? <button type="button" onClick={onOpen} className="text-small font-semibold text-white hover:underline text-left cursor-pointer">{title}</button>
+                    : <p className="text-small font-semibold text-white">{title}</p>}
+                <p className="text-caption text-muted">{meta}</p>
             </div>
-            <span className={`shrink-0 px-2 py-0.5 rounded-full border text-[10px] font-semibold ${info.pill}`}>{info.label}</span>
+            <span className={`shrink-0 px-2 py-0.5 rounded-full border text-micro font-semibold ${info.pill}`}>{info.label}</span>
         </div>
     )
 }
@@ -36,16 +36,16 @@ export default function UnblockedBanner({ task, tasks, departments, onOpenTask }
                     <span className="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
                 </span>
                 <div className="min-w-0">
-                    <p className="text-[13px] font-semibold text-white">
+                    <p className="text-ui font-semibold text-white">
                         {unblock.departmentName
                             ? `Dependency resolved — ${unblock.departmentName} completed “${unblock.blocker.title}”.`
                             : `Dependency resolved — “${unblock.blocker.title}” was completed.`}
                     </p>
-                    <p className="text-[12px] text-soft mt-0.5">{ownDepartment ? `${ownDepartment} can continue work.` : "You can continue working on this task."}</p>
+                    <p className="text-small text-soft mt-0.5">{ownDepartment ? `${ownDepartment} can continue work.` : "You can continue working on this task."}</p>
                 </div>
             </div>
             <div>
-                <h3 className="text-[12px] font-semibold text-white mb-2">Dependencies</h3>
+                <h3 className="text-small font-semibold text-white mb-2">Dependencies</h3>
                 <div className="relative pl-6 space-y-2 before:absolute before:left-[9px] before:top-5 before:bottom-5 before:w-px before:bg-line-strong">
                     <div className="relative">
                         <span className="absolute -left-6 top-1/2 -translate-y-1/2 w-[18px] h-[18px] rounded-full bg-accent text-on-accent flex items-center justify-center">

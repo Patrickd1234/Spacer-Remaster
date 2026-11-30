@@ -32,7 +32,7 @@ export function EventChip({ event, onOpen }) {
             type="button"
             onClick={(e) => { e.stopPropagation(); onOpen(event) }}
             title={`${category.label}: ${event.title}`}
-            className={`w-full text-left px-1.5 py-1 rounded-md border text-[11px] leading-tight truncate cursor-pointer ${TONE_CLASSES[category.tone]}`}
+            className={`w-full text-left px-1.5 py-1 rounded-md border text-caption leading-tight truncate cursor-pointer ${TONE_CLASSES[category.tone]}`}
         >
             {!isAllDay(event) && <span className="opacity-80">{new Date(event.starts_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} </span>}
             {event.title}
@@ -48,7 +48,7 @@ export function MonthView({ cursor, byDay, todayKey, onOpenEvent, onPickDay, ren
     return (
         <div className="rounded-xl border border-line overflow-hidden">
             <div className="grid grid-cols-7 bg-panel border-b border-line">
-                {WEEKDAYS.map((d) => <div key={d} className="px-2 py-2 text-[11px] font-medium text-muted text-center">{d}</div>)}
+                {WEEKDAYS.map((d) => <div key={d} className="px-2 py-2 text-caption font-medium text-muted text-center">{d}</div>)}
             </div>
             <div className="grid grid-cols-7">
                 {monthGrid(cursor).map((day) => {
@@ -65,7 +65,7 @@ export function MonthView({ cursor, byDay, todayKey, onOpenEvent, onPickDay, ren
                                 {day.getDate()}
                             </span>
                             {events.slice(0, MAX_CHIPS_PER_DAY).map(renderItem)}
-                            {events.length > MAX_CHIPS_PER_DAY && <p className="text-[10px] text-muted px-1">+{events.length - MAX_CHIPS_PER_DAY} more</p>}
+                            {events.length > MAX_CHIPS_PER_DAY && <p className="text-micro text-muted px-1">+{events.length - MAX_CHIPS_PER_DAY} more</p>}
                         </div>
                     )
                 })}
@@ -100,7 +100,7 @@ export function EventListItem({ event, onOpen }) {
             <DateBadge event={event} />
             <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-white truncate">{event.title}</p>
-                <p className="text-[11px] text-muted flex items-center gap-2">
+                <p className="text-caption text-muted flex items-center gap-2">
                     <span>{formatEventTime(event)}</span>
                     {platform && <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[13px]">videocam</span>{platform}</span>}
                 </p>
@@ -140,7 +140,7 @@ export function MiniMonth({ cursor, todayKey, onPick, onShift }) {
                 </div>
             </div>
             <div className="grid grid-cols-7 gap-y-1 text-center">
-                {WEEKDAYS.map((d) => <span key={d} className="text-[10px] text-muted">{d.slice(0, 2)}</span>)}
+                {WEEKDAYS.map((d) => <span key={d} className="text-micro text-muted">{d.slice(0, 2)}</span>)}
                 {monthGrid(cursor).map((day) => {
                     const key = dayKey(day)
                     return (
@@ -149,7 +149,7 @@ export function MiniMonth({ cursor, todayKey, onPick, onShift }) {
                             type="button"
                             onClick={() => onPick(day)}
                             aria-label={day.toDateString()}
-                            className={`mx-auto w-7 h-7 rounded-full text-[11px] cursor-pointer ${key === todayKey ? "bg-accent text-on-accent font-semibold" : day.getMonth() === cursor.getMonth() ? "text-soft hover:bg-line" : "text-faint hover:bg-line"}`}
+                            className={`mx-auto w-7 h-7 rounded-full text-caption cursor-pointer ${key === todayKey ? "bg-accent text-on-accent font-semibold" : day.getMonth() === cursor.getMonth() ? "text-soft hover:bg-line" : "text-faint hover:bg-line"}`}
                         >
                             {day.getDate()}
                         </button>
@@ -177,7 +177,7 @@ export function EventDetail({ event, canEdit, onEdit, onDelete, onClose }) {
                 {canEdit && (
                     <div className="flex gap-2 pt-3 border-t border-line">
                         <button type="button" onClick={onEdit} className="text-xs hover:text-white flex items-center gap-1 cursor-pointer"><span className="material-symbols-outlined text-[16px]">edit</span>Edit</button>
-                        <button type="button" onClick={onDelete} className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1 cursor-pointer ml-auto"><span className="material-symbols-outlined text-[16px]">delete</span>Delete</button>
+                        <button type="button" onClick={onDelete} className="text-xs text-danger hover:text-danger flex items-center gap-1 cursor-pointer ml-auto"><span className="material-symbols-outlined text-[16px]">delete</span>Delete</button>
                     </div>
                 )}
             </div>
@@ -233,7 +233,7 @@ export function EventForm({ event, defaultDate, onSubmit, onClose }) {
                     </Field>
                 </div>
                 <label className="flex items-center gap-2 text-sm text-soft">
-                    <input type="checkbox" checked={form.allDay} onChange={set("allDay")} className="accent-[#aff82a]" />
+                    <input type="checkbox" checked={form.allDay} onChange={set("allDay")} className="accent-accent" />
                     All day
                 </label>
                 {!form.allDay && (

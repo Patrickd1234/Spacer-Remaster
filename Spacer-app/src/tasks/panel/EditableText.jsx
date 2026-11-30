@@ -43,7 +43,7 @@ export function EditableTitle({ value, canEdit, onSave, id }) {
                 aria-label={canEdit ? `${value}. Edit the title` : undefined}
                 onClick={canEdit ? edit.start : undefined}
                 onKeyDown={canEdit ? (e) => { if (e.key === "Enter") { e.preventDefault(); edit.start() } } : undefined}
-                className={`text-xl md:text-[22px] font-semibold text-white leading-snug break-words rounded-md -mx-2 px-2 py-1 ${canEdit ? "cursor-text hover:bg-surface2/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-ink/50" : ""}`}
+                className={`text-xl md:text-display font-semibold text-white leading-snug break-words rounded-md -mx-2 px-2 py-1 ${canEdit ? "cursor-text hover:bg-surface2/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-ink/50" : ""}`}
             >
                 {value}
             </h1>
@@ -63,9 +63,9 @@ export function EditableTitle({ value, canEdit, onSave, id }) {
                     if (e.key === "Enter") { e.preventDefault(); if (edit.draft.trim()) edit.save() }
                     if (e.key === "Escape") { e.preventDefault(); edit.cancel() }
                 }}
-                className="w-full -mx-2 px-2 py-1 bg-field border border-accent-ink/50 rounded-md text-xl md:text-[22px] font-semibold text-white focus:outline-none"
+                className="w-full -mx-2 px-2 py-1 bg-field border border-accent-ink/50 rounded-md text-xl md:text-display font-semibold text-white focus:outline-none"
             />
-            {edit.error && <p role="alert" className="text-xs text-red-400 mt-1">{edit.error}</p>}
+            {edit.error && <p role="alert" className="text-xs text-danger mt-1">{edit.error}</p>}
         </div>
     )
 }
@@ -112,9 +112,9 @@ export function EditableDescription({ value, canEdit, onSave }) {
                 <button type="button" onClick={edit.cancel} disabled={edit.isSaving} className="px-3 py-1.5 rounded-lg text-xs font-semibold text-muted hover:text-white hover:bg-line transition-colors cursor-pointer">
                     Cancel
                 </button>
-                <span className="text-[11px] text-muted ml-auto hidden sm:inline">Ctrl+Enter to save · Esc to cancel</span>
+                <span className="text-caption text-muted ml-auto hidden sm:inline">Ctrl+Enter to save · Esc to cancel</span>
             </div>
-            {edit.error && <p role="alert" className="text-xs text-red-400">{edit.error}</p>}
+            {edit.error && <p role="alert" className="text-xs text-danger">{edit.error}</p>}
         </div>
     )
 }

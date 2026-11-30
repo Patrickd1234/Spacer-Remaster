@@ -32,23 +32,23 @@ const PAGES = [
 ]
 
 function Kbd({ children }) {
-    return <kbd className="inline-flex items-center justify-center min-w-[1.5rem] h-6 px-1.5 rounded-md border border-line bg-raised text-[11px] font-semibold text-soft font-sans">{children}</kbd>
+    return <kbd className="inline-flex items-center justify-center min-w-[1.5rem] h-6 px-1.5 rounded-md border border-line bg-raised text-caption font-semibold text-soft font-sans">{children}</kbd>
 }
 
 function ShortcutHelp({ onClose }) {
     return (
         <div className="p-5 max-h-[70vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
-                <h2 className="text-[15px] font-semibold text-white">Keyboard shortcuts</h2>
+                <h2 className="text-body font-semibold text-white">Keyboard shortcuts</h2>
                 <button type="button" onClick={onClose} aria-label="Close" className="material-symbols-outlined text-[20px] text-muted hover:text-white cursor-pointer">close</button>
             </div>
             <div className="grid gap-5 sm:grid-cols-2">
                 {SHORTCUT_GROUPS.map((group) => (
                     <section key={group.title}>
-                        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-2">{group.title}</h3>
+                        <h3 className="text-caption font-semibold uppercase tracking-wider text-muted mb-2">{group.title}</h3>
                         <ul className="space-y-2">
                             {group.items.map((item) => (
-                                <li key={`${group.title}-${item.label}-${item.keys.join("")}`} className="flex items-center justify-between gap-3 text-[13px] text-soft">
+                                <li key={`${group.title}-${item.label}-${item.keys.join("")}`} className="flex items-center justify-between gap-3 text-ui text-soft">
                                     {item.label}
                                     <span className="flex items-center gap-1 shrink-0">{item.keys.map((k) => <Kbd key={k}>{k}</Kbd>)}</span>
                                 </li>
@@ -83,7 +83,7 @@ function useSearch(query, prefixes) {
 function ResultIcon({ item }) {
     if (item.personId) {
         return (
-            <span className="w-6 h-6 rounded-full overflow-hidden bg-surface2 border border-line flex items-center justify-center text-[10px] font-bold text-muted uppercase shrink-0">
+            <span className="w-6 h-6 rounded-full overflow-hidden bg-surface2 border border-line flex items-center justify-center text-micro font-semibold text-muted uppercase shrink-0">
                 <PersonPhoto userId={item.personId} fallback={(item.label || "?").charAt(0)} />
             </span>
         )
@@ -183,7 +183,7 @@ export default function CommandPalette({ canCreateProject = false }) {
                                 aria-controls={listId}
                                 aria-activedescendant={flat.length ? optionId(active) : undefined}
                                 aria-label="Search"
-                                className="flex-1 min-w-0 bg-transparent border-0 p-0 text-[15px] text-white placeholder-muted focus:outline-none focus:ring-0"
+                                className="flex-1 min-w-0 bg-transparent border-0 p-0 text-body text-white placeholder-muted focus:outline-none focus:ring-0"
                             />
                             {isLoading && <span className="w-4 h-4 rounded-full border-2 border-line border-t-accent-ink animate-spin" aria-label="Searching" />}
                             <Kbd>Esc</Kbd>
@@ -191,7 +191,7 @@ export default function CommandPalette({ canCreateProject = false }) {
                         <div id={listId} role="listbox" aria-label="Results" className="max-h-[min(60vh,28rem)] overflow-y-auto py-2">
                             {sections.map((section, sectionIndex) => (
                                 <div key={section.key} role="group" aria-label={section.title} className="pb-1">
-                                    <p className="px-4 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">{section.title}</p>
+                                    <p className="px-4 pt-2 pb-1 text-caption font-semibold uppercase tracking-wider text-muted">{section.title}</p>
                                     {section.items.map((item, itemIndex) => {
                                         const i = starts[sectionIndex] + itemIndex
                                         const isActive = i === active
@@ -207,8 +207,8 @@ export default function CommandPalette({ canCreateProject = false }) {
                                             >
                                                 <ResultIcon item={item} />
                                                 <span className="flex-1 min-w-0">
-                                                    <span className="block text-[13px] text-white truncate">{item.label}</span>
-                                                    {item.meta && <span className="block text-[11px] text-muted truncate">{item.meta}</span>}
+                                                    <span className="block text-ui text-white truncate">{item.label}</span>
+                                                    {item.meta && <span className="block text-caption text-muted truncate">{item.meta}</span>}
                                                 </span>
                                                 {item.task && <TaskKeyText task={item.task} className="shrink-0" />}
                                                 {isActive && <span className="material-symbols-outlined text-[16px] text-muted" aria-hidden="true">keyboard_return</span>}
@@ -218,11 +218,11 @@ export default function CommandPalette({ canCreateProject = false }) {
                                 </div>
                             ))}
                             {query.trim() && !isLoading && flat.length === 0 && (
-                                <p className="px-4 py-8 text-center text-[13px] text-muted">Nothing matches “{query.trim()}”.</p>
+                                <p className="px-4 py-8 text-center text-ui text-muted">Nothing matches “{query.trim()}”.</p>
                             )}
-                            {error && <p role="alert" className="px-4 py-2 text-[12px] text-amber-400">{error}</p>}
+                            {error && <p role="alert" className="px-4 py-2 text-small text-warning">{error}</p>}
                         </div>
-                        <div className="hidden sm:flex items-center gap-4 px-4 h-10 border-t border-line text-[11px] text-muted">
+                        <div className="hidden sm:flex items-center gap-4 px-4 h-10 border-t border-line text-caption text-muted">
                             <span className="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> move</span>
                             <span className="flex items-center gap-1"><Kbd>Enter</Kbd> open</span>
                             <span className="flex items-center gap-1"><Kbd>?</Kbd> shortcuts</span>

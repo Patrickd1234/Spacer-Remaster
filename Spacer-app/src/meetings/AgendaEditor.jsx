@@ -9,7 +9,7 @@ function CheckBox({ checked, onChange, label }) {
         <span className="relative w-4 h-4 shrink-0">
             <input type="checkbox" checked={checked} onChange={onChange} aria-label={label} className="peer absolute inset-0 opacity-0 cursor-pointer" />
             <span className="pointer-events-none absolute inset-0 rounded border border-line-strong bg-field peer-checked:bg-accent peer-checked:border-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40 flex items-center justify-center">
-                {checked && <span className="material-symbols-outlined text-[13px] text-on-accent font-bold">check</span>}
+                {checked && <span className="material-symbols-outlined text-[13px] text-on-accent font-semibold">check</span>}
             </span>
         </span>
     )
@@ -58,7 +58,7 @@ export default function AgendaEditor({ items, onChange }) {
                             onKeyDown={(e) => handleKeyDown(e, item, index)}
                             placeholder="Agenda item"
                             aria-label={`Agenda item ${index + 1}`}
-                            className={`flex-1 min-w-0 bg-transparent text-[13px] placeholder-muted focus:outline-none ${item.done ? "text-muted line-through" : "text-white"}`}
+                            className={`flex-1 min-w-0 bg-transparent text-ui placeholder-muted focus:outline-none ${item.done ? "text-muted line-through" : "text-white"}`}
                         />
                         <button
                             type="button"
@@ -75,11 +75,11 @@ export default function AgendaEditor({ items, onChange }) {
                         <button
                             type="button"
                             onClick={() => addAfter(items.length - 1, text)}
-                            className="w-full flex items-center gap-2.5 rounded-lg px-1.5 py-1 text-left text-[13px] text-soft hover:text-white hover:bg-raised transition-colors cursor-pointer"
+                            className="w-full flex items-center gap-2.5 rounded-lg px-1.5 py-1 text-left text-ui text-soft hover:text-white hover:bg-raised transition-colors cursor-pointer"
                         >
                             <span className="w-4 h-4 rounded border border-line-strong bg-field shrink-0" aria-hidden="true" />
                             {text}
-                            <span className="ml-auto text-[10px] uppercase tracking-wide text-faint">Suggested</span>
+                            <span className="ml-auto text-micro uppercase tracking-wide text-faint">Suggested</span>
                         </button>
                     </li>
                 ))}
@@ -88,7 +88,7 @@ export default function AgendaEditor({ items, onChange }) {
                 <button
                     type="button"
                     onClick={() => addAfter(items.length - 1)}
-                    className="flex items-center gap-2.5 px-1.5 py-1 text-[13px] text-soft hover:text-white transition-colors cursor-pointer"
+                    className="flex items-center gap-2.5 px-1.5 py-1 text-ui text-soft hover:text-white transition-colors cursor-pointer"
                 >
                     <span className="material-symbols-outlined text-[16px]">add</span>
                     Add agenda item

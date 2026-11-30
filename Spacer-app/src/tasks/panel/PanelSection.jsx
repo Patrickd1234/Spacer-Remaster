@@ -4,8 +4,8 @@ export default function PanelSection({ icon, title, count, action, children, id 
         <section aria-labelledby={id} className="space-y-2">
             <div className="flex items-center gap-2 min-h-[28px]">
                 <span className="material-symbols-outlined text-[17px] text-muted" aria-hidden="true">{icon}</span>
-                <h2 id={id} className="text-[13px] font-semibold text-white">{title}</h2>
-                {count && <span className="text-[11px] text-muted tabular-nums">{count}</span>}
+                <h2 id={id} className="text-ui font-semibold text-white">{title}</h2>
+                {count && <span className="text-caption text-muted tabular-nums">{count}</span>}
                 {action && <div className="ml-auto">{action}</div>}
             </div>
             {children}
@@ -25,7 +25,7 @@ export function TickBox({ isDone, disabled, onToggle, label }) {
             onClick={onToggle}
             className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer ${isDone ? "bg-accent border-accent text-on-accent" : "border-line-strong hover:border-accent-ink"}`}
         >
-            {isDone && <span className="material-symbols-outlined text-[13px] font-bold" aria-hidden="true">check</span>}
+            {isDone && <span className="material-symbols-outlined text-[13px] font-semibold" aria-hidden="true">check</span>}
         </button>
     )
 }
@@ -52,7 +52,7 @@ export function AddLine({ placeholder, isBusy, onAdd, label }) {
                 maxLength={300}
                 disabled={isBusy}
                 onKeyDown={(e) => { if (e.key === "Escape" && e.currentTarget.value) { e.preventDefault(); e.currentTarget.value = "" } }}
-                className="flex-1 min-w-0 bg-transparent border-b border-transparent hover:border-line focus:border-accent-ink/60 py-1.5 text-[13px] text-white placeholder-muted focus:outline-none transition-colors disabled:opacity-60"
+                className="flex-1 min-w-0 bg-transparent border-b border-transparent hover:border-line focus:border-accent-ink/60 py-1.5 text-ui text-white placeholder-muted focus:outline-none transition-colors disabled:opacity-60"
             />
         </form>
     )

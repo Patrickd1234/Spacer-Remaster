@@ -16,10 +16,10 @@ export default function DependencySummaryBar({ tasks, departments, hasAnyDepende
                 <span className="material-symbols-outlined text-[17px] text-soft" aria-hidden="true">link</span>
             </span>
             <div className="flex-1 min-w-[12rem]">
-                <p className="text-[13px] font-semibold text-white">Dependency summary</p>
-                <p className={`text-[12px] ${summary.blockingOthers > 0 ? "text-amber-300" : "text-muted"}`}>{summary.text}</p>
+                <p className="text-ui font-semibold text-white">Dependency summary</p>
+                <p className={`text-small ${summary.blockingOthers > 0 ? "text-warning" : "text-muted"}`}>{summary.text}</p>
             </div>
-            <button type="button" onClick={onView} className="flex items-center gap-1 h-8 px-3 rounded-lg border border-line text-[12px] font-semibold text-soft hover:text-white hover:bg-line transition-colors cursor-pointer">
+            <button type="button" onClick={onView} className="flex items-center gap-1 h-8 px-3 rounded-lg border border-line text-small font-semibold text-soft hover:text-white hover:bg-line transition-colors cursor-pointer">
                 {viewLabel}
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
             </button>

@@ -46,14 +46,14 @@ export default function TaskKeyBar({ task, className = "" }) {
                 icon="tag"
                 label={key}
                 copiedLabel="Copied"
-                className="flex items-center gap-1 px-2 py-1 rounded-md bg-field border border-line text-[11px] font-mono font-semibold text-soft hover:text-white hover:border-line-strong transition-colors cursor-pointer"
+                className="flex items-center gap-1 px-2 py-1 rounded-md bg-field border border-line text-caption font-mono font-semibold text-soft hover:text-white hover:border-line-strong transition-colors cursor-pointer"
             />
             <CopyButton
                 text={branchName(prefix, number, task?.title)}
                 icon="fork_right"
                 label="Copy branch name"
                 copiedLabel="Branch name copied"
-                className="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-muted hover:text-white hover:bg-line transition-colors cursor-pointer"
+                className="flex items-center gap-1 px-2 py-1 rounded-md text-caption font-medium text-muted hover:text-white hover:bg-line transition-colors cursor-pointer"
             />
         </div>
     )
@@ -62,5 +62,5 @@ export default function TaskKeyBar({ task, className = "" }) {
 // Just the key ("DEVNGT-12") as quiet text, for lists; nothing until known
 export function TaskKeyText({ task, className = "" }) {
     const key = formatTaskKey(useTaskKeyPrefix(task?.task_key_scope), task?.task_number)
-    return key ? <span className={`font-mono text-[11px] text-muted ${className}`}>{key}</span> : null
+    return key ? <span className={`font-mono text-caption text-muted ${className}`}>{key}</span> : null
 }

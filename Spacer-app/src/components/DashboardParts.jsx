@@ -9,9 +9,9 @@ export function StatCard({ value, label, sub, subIcon, accent = null, onRetry = 
     return (
         <div className={`bg-raised border border-line ${ACCENTS[accent] || ""} rounded-xl px-5 pt-5 pb-3 flex flex-col cursor-default hover:border-line-strong transition-colors`}>
             <p className="text-3xl font-semibold text-white tracking-tight">{value}</p>
-            <p className="text-white text-[13px] mt-1">{label}</p>
+            <p className="text-white text-ui mt-1">{label}</p>
             {sub && (
-                <p className="flex items-center gap-1 text-[11px] text-muted mt-4 pt-3 border-t border-line">
+                <p className="flex items-center gap-1 text-caption text-muted mt-4 pt-3 border-t border-line">
                     {subIcon && <span className="material-symbols-outlined text-[13px]">{subIcon}</span>}
                     <span className="truncate">{sub}</span>
                     {onRetry && (
@@ -42,7 +42,7 @@ export function Panel({ title, action, children, className = "" }) {
     return (
         <section className={`bg-panel border border-line rounded-xl p-4 flex flex-col gap-4 ${className}`}>
             <div className="flex items-center justify-between gap-3">
-                <h2 className="text-[15px] font-semibold text-white">{title}</h2>
+                <h2 className="text-body font-semibold text-white">{title}</h2>
                 {action}
             </div>
             {children}

@@ -6,8 +6,8 @@ import { announceProjectCreated } from "../appEvents"
 import MemberPicker from "./createProject/MemberPicker"
 import { toggleMember } from "../newProject"
 
-const fieldClass = "w-full bg-canvas border border-line rounded-lg px-3 py-2 text-[13px] text-white focus:outline-none focus:border-accent-ink/50 transition-all"
-const buttonClass = "px-md py-1.5 rounded-lg text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
+const fieldClass = "w-full bg-canvas border border-line rounded-lg px-3 py-2 text-ui text-white focus:outline-none focus:border-accent-ink/50 transition-all"
+const buttonClass = "px-md py-1.5 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
 
 const formatDay = (value) => {
     if (!value) return ""
@@ -51,20 +51,20 @@ function AcceptForm({ invite, isSaving, onConfirm, onBack }) {
         <div className="space-y-sm pt-sm border-t border-line/40">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-sm items-end">
                 <label className="space-y-1">
-                    <span className="block text-[11px] text-muted">Who leads {invite.department_name}&apos;s part</span>
+                    <span className="block text-caption text-muted">Who leads {invite.department_name}&apos;s part</span>
                     <Select className={fieldClass} value={leadId} onChange={(e) => setLeadId(e.target.value)} disabled={!people}>
                         <option value="">{people === null ? "Loading people…" : hasPeople ? "Pick who leads it" : "Nobody in the department yet"}</option>
                         {(people || []).map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
                     </Select>
                 </label>
                 <label className="space-y-1">
-                    <span className="block text-[11px] text-muted">Due</span>
+                    <span className="block text-caption text-muted">Due</span>
                     <input type="date" className={`${fieldClass} [color-scheme:dark]`} value={dueDate} max={invite.project_due_date || undefined} onChange={(e) => setDueDate(e.target.value)} />
                 </label>
             </div>
             <div className="space-y-1.5">
-                <p className="text-[12px] font-semibold text-white">Who works on it ({keptIds.length + (leadId && !keptIds.includes(leadId) ? 1 : 0)})</p>
-                <p className="text-[11px] text-muted">Only these people and {invite.department_name}&apos;s managers can open the project.</p>
+                <p className="text-small font-semibold text-white">Who works on it ({keptIds.length + (leadId && !keptIds.includes(leadId) ? 1 : 0)})</p>
+                <p className="text-caption text-muted">Only these people and {invite.department_name}&apos;s managers can open the project.</p>
                 <MemberPicker
                     departmentName={invite.department_name}
                     people={pickerPeople}
@@ -74,7 +74,7 @@ function AcceptForm({ invite, isSaving, onConfirm, onBack }) {
                     onToggle={(userId) => setMemberIds(toggleMember(keptIds, userId))}
                 />
             </div>
-            {loadError && <p role="alert" className="text-xs text-red-400">{loadError} Reload the page to try again.</p>}
+            {loadError && <p role="alert" className="text-xs text-danger">{loadError} Reload the page to try again.</p>}
             <div className="flex gap-sm justify-end">
                 <button type="button" onClick={onBack} disabled={isSaving} className={`${buttonClass} border border-line text-soft hover:text-white hover:bg-line`}>Back</button>
                 <button type="button" onClick={() => onConfirm({ leadId, dueDate, memberIds: memberIds === null ? null : keptIds })} disabled={isSaving || !canJoin} title={canJoin ? undefined : "Pick who leads the department's part"} className={`${buttonClass} bg-accent text-on-accent hover:bg-accent-hover`}>
@@ -110,7 +110,7 @@ function InviteCard({ invite, onAnswered }) {
                     <p className="text-sm text-white">
                         <span className="font-semibold">{invite.invited_by_name || "Someone"}</span> invited <span className="font-semibold">{invite.department_name}</span> to work on <span className="font-semibold">&ldquo;{invite.project_name}&rdquo;</span>
                     </p>
-                    <p className="text-[11px] text-muted mt-0.5">
+                    <p className="text-caption text-muted mt-0.5">
                         Led by {invite.lead_department_name || "another department"}
                         {invite.project_due_date && ` · project due ${formatDay(invite.project_due_date)}`}
                         {invite.due_date && ` · ${invite.department_name}'s part proposed for ${formatDay(invite.due_date)}`}
@@ -130,12 +130,12 @@ function InviteCard({ invite, onAnswered }) {
                 <div className="flex items-center gap-sm flex-wrap pt-sm border-t border-line/40">
                     <p className="flex-1 text-xs text-soft">Decline? {invite.department_name} won&apos;t be on the project, and {invite.invited_by_name || "the person who invited you"} is told.</p>
                     <button type="button" onClick={() => setStep("ask")} disabled={isSaving} className={`${buttonClass} border border-line text-soft hover:text-white hover:bg-line`}>Back</button>
-                    <button type="button" onClick={() => answer(false)} disabled={isSaving} className={`${buttonClass} border border-red-400/60 text-red-400 hover:bg-red-500/10`}>
+                    <button type="button" onClick={() => answer(false)} disabled={isSaving} className={`${buttonClass} border border-danger/60 text-danger hover:bg-danger/10`}>
                         {isSaving ? "Declining…" : "Decline invite"}
                     </button>
                 </div>
             )}
-            {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
+            {error && <p role="alert" className="text-xs text-danger">{error}</p>}
         </li>
     )
 }
@@ -173,8 +173,8 @@ export default function DepartmentInvites() {
     if (invites.length === 0 && !error && !notice) return null
     return (
         <section className="bg-panel border border-line rounded-xl p-4 space-y-3" aria-label="Project invites">
-            <h2 className="text-[15px] font-semibold text-white">Project invites</h2>
-            {error && <p className="text-xs text-red-400">{error}</p>}
+            <h2 className="text-body font-semibold text-white">Project invites</h2>
+            {error && <p className="text-xs text-danger">{error}</p>}
             {notice && <p role="status" className="text-xs text-accent-ink">{notice}</p>}
             {invites.length > 0 && (
                 <ul className="space-y-sm">

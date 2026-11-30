@@ -23,7 +23,7 @@ function Legend() {
     return (
         <Panel title="Legend">
             <p className="flex items-center gap-2 text-xs text-soft"><span className="w-3 h-3 rounded-sm bg-accent/30 border border-accent-ink/50" />Your tasks (by due date)</p>
-            <p className="flex items-center gap-2 text-xs text-soft"><span className="w-3 h-3 rounded-sm bg-blue-500/30 border border-blue-500/50" />Your meetings and company events (coloured by category)</p>
+            <p className="flex items-center gap-2 text-xs text-soft"><span className="w-3 h-3 rounded-sm bg-info/30 border border-info/50" />Your meetings and company events (coloured by category)</p>
         </Panel>
     )
 }

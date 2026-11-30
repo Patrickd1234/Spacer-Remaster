@@ -60,13 +60,38 @@ export default {
         // so those pages rendered unstyled (e.g. a transparent submit button)
         "brand": "rgb(var(--c-accent) / <alpha-value>)",
         "surface-lowest": "rgb(var(--c-canvas) / <alpha-value>)",
+        // Status colours (values per mode in index.css). Use these, not Tailwind's
+        // red/amber/green/blue: they read well in both modes. danger-fill is the
+        // solid background for destructive buttons and count badges (white text).
+        danger: "rgb(var(--c-danger) / <alpha-value>)",
+        "danger-fill": "rgb(var(--c-danger-fill) / <alpha-value>)",
+        warning: "rgb(var(--c-warning) / <alpha-value>)",
+        success: "rgb(var(--c-success) / <alpha-value>)",
+        info: "rgb(var(--c-info) / <alpha-value>)",
       },
+      // Three corner sizes (docs/DESIGN_SYSTEM.md): 4px for small tags, 6px for
+      // controls (rounded-lg), 8px for cards (rounded-xl), 12px for dialogs and
+      // large panels (rounded-2xl); full for pills and avatars.
       borderRadius: {
-        custom: "0.75rem",
-        DEFAULT: "0.25rem",
-        lg: "0.5rem",
-        xl: "0.75rem",
+        custom: "8px",
+        DEFAULT: "4px",
+        sm: "4px",
+        md: "6px",
+        lg: "6px",
+        xl: "8px",
+        "2xl": "12px",
+        "3xl": "16px",
         full: "9999px",
+      },
+      // Shadows only for things that float (menus, popovers, dialogs, dragged
+      // cards); values per mode in index.css
+      boxShadow: {
+        sm: "var(--shadow-sm)",
+        DEFAULT: "var(--shadow-sm)",
+        md: "var(--shadow-md)",
+        lg: "var(--shadow-overlay)",
+        xl: "var(--shadow-overlay)",
+        "2xl": "var(--shadow-dialog)",
       },
       spacing: {
         gutter: "20px",
@@ -88,7 +113,19 @@ export default {
         "headline-lg": ["Inter"],
         "body-sm": ["Inter"],
       },
+      // The type scale (docs/DESIGN_SYSTEM.md). Font size only, so line height
+      // still comes from the element (leading-*). Icons keep pixel sizes.
       fontSize: {
+        micro: "10px",    // counters, avatar initials, tiny tags
+        caption: "11px",  // meta lines, timestamps, column counts
+        small: "12px",    // secondary text, chips, buttons in toolbars
+        ui: "13px",       // default text in dense UI: rows, cards, menus
+        body: "14px",     // reading text, form fields
+        large: "16px",    // emphasised body, small section titles
+        title: "18px",    // panel and dialog titles
+        heading: "20px",  // section headings
+        display: "24px",  // page titles
+        hero: "30px",     // big numbers, welcome headings
         "headline-md": ["20px", { lineHeight: "28px", fontWeight: "500" }],
         "headline-xl": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "600" }],
         "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }],

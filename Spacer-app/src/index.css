@@ -14,14 +14,27 @@
   --c-line: 45 49 57;          /* borders, dividers */
   --c-line-strong: 61 66 77;   /* hovered borders */
   --c-fg: 255 255 255;         /* primary text */
-  --c-soft: 196 201 184;       /* secondary text, labels */
-  --c-muted: 140 148 123;      /* muted text */
-  --c-faint: 90 95 82;         /* disabled, decorative */
+  --c-soft: 200 204 212;       /* secondary text, labels */
+  --c-muted: 141 147 158;      /* muted text (5.7:1 on panels) */
+  --c-faint: 92 97 107;        /* disabled, decorative */
   --c-accent: 175 248 42;      /* lime fills */
   --c-accent-hover: 157 224 34;
   --c-accent-ink: 175 248 42;  /* lime as text, icons, borders */
   --c-on-accent: 28 31 38;     /* text on lime */
   --c-error-ink: 255 180 171;  /* #FFB4AB — text-error */
+
+  /* Status roles (text-danger, bg-warning/10, border-success/30, …) */
+  --c-danger: 248 113 113;
+  --c-danger-fill: 220 38 38;  /* solid: destructive buttons, count badges */
+  --c-warning: 251 191 36;
+  --c-success: 74 222 128;
+  --c-info: 96 165 250;
+
+  /* Depth: only floating things get a shadow */
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-md: 0 2px 8px -2px rgb(0 0 0 / 0.45), 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-overlay: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.35);
+  --shadow-dialog: 0 24px 64px -12px rgb(0 0 0 / 0.7), 0 4px 12px rgb(0 0 0 / 0.4);
 
   /* Older names, still used by Tailwind tokens and CSS below */
   --bg-base: rgb(var(--c-canvas));
@@ -77,6 +90,18 @@ html.light {
   --c-on-accent: 255 255 255;   /* white text on green */
   --c-error-ink: 185 28 28;     /* #B91C1C — text-error */
 
+  /* Status roles: deep inks that read at 4.5:1 or better on white */
+  --c-danger: 185 28 28;
+  --c-danger-fill: 185 28 28;
+  --c-warning: 146 84 6;
+  --c-success: 22 110 52;
+  --c-info: 29 78 216;
+
+  --shadow-sm: 0 1px 2px rgb(23 27 20 / 0.06);
+  --shadow-md: 0 1px 2px rgb(23 27 20 / 0.06), 0 4px 12px -4px rgb(23 27 20 / 0.12);
+  --shadow-overlay: 0 1px 3px rgb(23 27 20 / 0.08), 0 12px 32px -8px rgb(23 27 20 / 0.2);
+  --shadow-dialog: 0 2px 6px rgb(23 27 20 / 0.08), 0 24px 64px -12px rgb(23 27 20 / 0.28);
+
   /* Older alias names */
   --bg-base: rgb(var(--c-canvas));
   --bg-surface: rgb(var(--c-raised));
@@ -120,35 +145,15 @@ html.light .bg-surface-container-low[class*="rounded"] {
   box-shadow: 0 1px 2px rgb(var(--c-fg) / 0.05), 0 2px 8px -2px rgb(var(--c-fg) / 0.06);
 }
 
-/* ── Light Mode: fixed Tailwind colours ──
-   These classes were picked for a dark page (pale 200–400 text, near-black
-   fills). On light they wash out, so the same hues switch to deep inks and
-   the dark fills to light ones. */
-html.light .text-red-200, html.light .text-red-300, html.light .text-red-400 { color: rgb(185 28 28); }
-html.light .text-amber-300, html.light .text-amber-400, html.light .text-yellow-300 { color: rgb(146 84 6); }
-html.light .text-amber-400\/80 { color: rgb(146 84 6 / 0.8); }
-html.light .text-green-400, html.light .text-emerald-200, html.light .text-emerald-400 { color: rgb(22 110 52); }
-html.light .text-green-400\/80 { color: rgb(22 110 52 / 0.8); }
-html.light .text-blue-300, html.light .text-blue-400 { color: rgb(29 78 216); }
+/* ── Light Mode: category colours ──
+   Status and grey text use tokens (text-danger, text-muted, …) that switch
+   with the mode. The category hues below (tags, people, charts) were picked
+   for a dark page, so on light they switch to deep inks. */
 html.light .text-purple-300, html.light .text-purple-400 { color: rgb(109 40 217); }
 html.light .text-pink-300, html.light .text-pink-400 { color: rgb(190 24 93); }
 html.light .text-orange-300, html.light .text-orange-400 { color: rgb(180 65 10); }
 html.light .text-teal-400 { color: rgb(15 110 110); }
-html.light .text-zinc-100 { color: rgb(var(--c-fg)); }
-html.light .text-zinc-200, html.light .text-gray-200 { color: rgb(var(--c-soft)); }
-html.light .text-gray-300, html.light .text-zinc-300, html.light .text-neutral-300,
-html.light .text-gray-400, html.light .text-zinc-400, html.light .text-neutral-400,
-html.light .text-gray-500, html.light .text-zinc-500, html.light .text-secondary { color: rgb(var(--c-muted)); }
-html.light .text-gray-600, html.light .text-zinc-600 { color: rgb(var(--c-faint)); }
-html.light .bg-neutral-900, html.light .bg-neutral-900\/80 { background-color: rgb(var(--c-field)); }
-html.light .bg-zinc-800 { background-color: rgb(var(--c-surface)); }
-html.light .bg-zinc-800\/40 { background-color: rgb(var(--c-surface) / 0.6); }
-html.light .hover\:bg-zinc-700:hover { background-color: rgb(var(--c-surface-2)); }
-html.light .bg-red-950\/20, html.light .hover\:bg-red-950\/20:hover { background-color: rgb(254 226 226 / 0.6); }
-html.light .bg-red-950\/40, html.light .hover\:bg-red-950\/40:hover { background-color: rgb(254 226 226); }
-html.light .hover\:bg-red-950\/60:hover { background-color: rgb(254 202 202); }
-html.light .bg-red-950\/80 { background-color: rgb(254 226 226); }
-html.light .bg-emerald-950\/80 { background-color: rgb(220 243 213); }
+html.light .text-violet-300 { color: rgb(109 40 217); }
 
 
 body {
@@ -162,14 +167,26 @@ body {
   font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
 
+/* Cards: a solid panel with a hairline border (Settings > Appearance > Card
+   style: Solid is the default, Frosted lets the background show through,
+   Flat drops the hover). */
 .glass-card {
-  background: rgb(var(--c-surface));
+  background: rgb(var(--c-panel));
   border: 1px solid rgb(var(--c-line));
-  transition: all 0.2s ease;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .glass-card:hover {
   border-color: rgb(var(--c-line-strong));
+}
+
+:root.glass-frosted .glass-card {
+  background: rgb(var(--c-panel) / 0.6);
+  backdrop-filter: blur(16px);
+}
+
+:root.flat-theme .glass-card:hover {
+  border-color: rgb(var(--c-line));
 }
 
 ::-webkit-scrollbar {
@@ -201,12 +218,6 @@ body {
   animation: pulse-glow 4s ease-in-out infinite;
 }
 
-.glass-card {
-  background: rgb(var(--c-surface) / 0.4);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(var(--primary-color-rgb), 0.1);
-}
-
 .inner-glow {
   box-shadow: inset 0 1px 1px 0 rgb(var(--c-fg) / 0.05);
 }
@@ -227,13 +238,6 @@ body {
   width: 16px;
   height: 1px;
   background: rgb(var(--c-fg) / 0.1);
-}
-
-/* Glassmorphism card */
-.glass-card {
-  background: rgb(var(--c-fg) / 0.03);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgb(var(--c-fg) / 0.08);
 }
 
 /* Launch Organization page (used there but never defined before) */
@@ -501,19 +505,6 @@ body {
 }
 :root.spacious-ui .space-y-md > :not([hidden]) ~ :not([hidden]) {
   margin-top: 20px !important;
-}
-
-/* Glassmorphism strength overrides */
-.glass-card {
-  backdrop-filter: blur(var(--glass-blur, 8px)) !important;
-  background: rgb(var(--c-fg) / var(--glass-opacity, 0.03)) !important;
-}
-
-:root.flat-theme .glass-card {
-  backdrop-filter: none !important;
-  background: var(--bg-surface) !important;
-  border-color: var(--bg-border) !important;
-  box-shadow: none !important;
 }
 
 /* Transitions and animations overrides */

@@ -11,13 +11,13 @@ import QuickAddTask from "./QuickAddTask"
 // Every on… handler resolves to a message to show, or null.
 
 const PRIORITIES = [
-    { value: "urgent", label: "Urgent", tone: "text-red-400" },
-    { value: "high", label: "High", tone: "text-amber-400" },
-    { value: "medium", label: "Medium", tone: "text-sky-400" },
+    { value: "urgent", label: "Urgent", tone: "text-danger" },
+    { value: "high", label: "High", tone: "text-warning" },
+    { value: "medium", label: "Medium", tone: "text-info" },
     { value: "low", label: "Low", tone: "text-soft" },
 ]
 const NO_PRIORITY = ""
-const cellSelect = "w-full min-h-[30px] bg-transparent hover:bg-surface2/70 border border-transparent hover:border-line rounded-md px-1.5 py-0.5 text-[12px] text-left transition-colors focus:outline-none focus-visible:border-accent-ink/60 disabled:hover:bg-transparent disabled:hover:border-transparent disabled:cursor-default"
+const cellSelect = "w-full min-h-[30px] bg-transparent hover:bg-surface2/70 border border-transparent hover:border-line rounded-md px-1.5 py-0.5 text-small text-left transition-colors focus:outline-none focus-visible:border-accent-ink/60 disabled:hover:bg-transparent disabled:hover:border-transparent disabled:cursor-default"
 
 const dayKey = (value) => String(value || "").slice(0, 10)
 const todayKey = () => {
@@ -61,8 +61,8 @@ function TaskRow({ task, ctx }) {
             <td className="hidden lg:table-cell w-24 px-2 py-1.5 align-middle whitespace-nowrap"><TaskKeyText task={task} /></td>
             <td className="px-2 py-1.5 align-middle min-w-[12rem]">
                 <button type="button" onClick={() => handlers.onOpen(task)} className="block max-w-full text-left cursor-pointer group/title">
-                    <span className={`block text-[13px] font-medium truncate group-hover/title:underline ${isDone ? "text-muted line-through" : "text-white"}`}>{task.title}</span>
-                    {parent && <span className="block text-[11px] text-muted truncate">↳ {parent.title}</span>}
+                    <span className={`block text-ui font-medium truncate group-hover/title:underline ${isDone ? "text-muted line-through" : "text-white"}`}>{task.title}</span>
+                    {parent && <span className="block text-caption text-muted truncate">↳ {parent.title}</span>}
                 </button>
             </td>
             <td className="w-36 px-1 py-1.5 align-middle">
@@ -82,7 +82,7 @@ function TaskRow({ task, ctx }) {
             <td className="w-44 px-1 py-1.5 align-middle">
                 <div className="flex items-center gap-1.5">
                     {task.assignee_id && (
-                        <span className="w-5 h-5 rounded-full overflow-hidden bg-surface2 border border-line flex items-center justify-center text-[9px] font-bold text-muted uppercase shrink-0 ml-1">
+                        <span className="w-5 h-5 rounded-full overflow-hidden bg-surface2 border border-line flex items-center justify-center text-micro font-semibold text-muted uppercase shrink-0 ml-1">
                             <PersonPhoto userId={task.assignee_id} fallback={(assignee?.name || "?").charAt(0)} />
                         </span>
                     )}
@@ -107,7 +107,7 @@ function TaskRow({ task, ctx }) {
                     disabled={!can.editDeadline(task)}
                     aria-label={`Due date of ${task.title}`}
                     onChange={(e) => run(() => handlers.onDeadline(task, e.target.value || null))}
-                    className={`w-full min-h-[30px] bg-transparent hover:bg-surface2/70 border border-transparent hover:border-line rounded-md px-1.5 py-0.5 text-[12px] focus:outline-none focus:border-accent-ink/60 disabled:hover:bg-transparent disabled:hover:border-transparent ${isOverdue ? "text-red-400 font-semibold" : due ? "text-soft" : "text-muted"}`}
+                    className={`w-full min-h-[30px] bg-transparent hover:bg-surface2/70 border border-transparent hover:border-line rounded-md px-1.5 py-0.5 text-small focus:outline-none focus:border-accent-ink/60 disabled:hover:bg-transparent disabled:hover:border-transparent ${isOverdue ? "text-danger font-semibold" : due ? "text-soft" : "text-muted"}`}
                 />
             </td>
             <td className="hidden md:table-cell w-28 px-1 py-1.5 align-middle">
@@ -123,7 +123,7 @@ function TaskRow({ task, ctx }) {
                 </Select>
             </td>
             {isCrossDepartment && (
-                <td className="hidden xl:table-cell w-36 px-2 py-1.5 align-middle text-[12px] text-muted truncate">{departmentName(task)}</td>
+                <td className="hidden xl:table-cell w-36 px-2 py-1.5 align-middle text-small text-muted truncate">{departmentName(task)}</td>
             )}
         </tr>
     )
@@ -147,7 +147,7 @@ export default function TaskListView({ groups, isGrouped, selectedIds, canQuickA
         <div className="mt-md rounded-xl border border-line bg-panel overflow-x-auto">
             <table className="w-full min-w-[640px] text-left border-collapse">
                 <thead className="sticky top-0 z-10 bg-panel">
-                    <tr className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                    <tr className="text-caption font-semibold uppercase tracking-wider text-muted">
                         <th scope="col" className="w-9 pl-3 pr-1 py-2"><span className="sr-only">Selected</span></th>
                         <th scope="col" className="hidden lg:table-cell px-2 py-2">Key</th>
                         <th scope="col" className="px-2 py-2">Task</th>
@@ -177,7 +177,7 @@ export default function TaskListView({ groups, isGrouped, selectedIds, canQuickA
                                         )}
                                     </td>
                                     <td colSpan={columnCount - 1} className="px-2 py-1.5">
-                                        <button type="button" aria-expanded={!isCollapsed} onClick={() => toggleGroup(group.key)} className="flex items-center gap-1.5 text-[12px] font-semibold text-white cursor-pointer">
+                                        <button type="button" aria-expanded={!isCollapsed} onClick={() => toggleGroup(group.key)} className="flex items-center gap-1.5 text-small font-semibold text-white cursor-pointer">
                                             <span className={`material-symbols-outlined text-[18px] text-muted transition-transform ${isCollapsed ? "-rotate-90" : ""}`} aria-hidden="true">expand_more</span>
                                             {group.label}
                                             <span className="text-muted font-medium tabular-nums">{group.tasks.length}</span>

@@ -71,7 +71,7 @@ export function Chip({ isActive, onClick, children }) {
 export function CategoryTag({ categories, value }) {
     const category = categoryOf(categories, value)
     return (
-        <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-medium whitespace-nowrap ${TONE_CLASSES[category.tone]}`}>
+        <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-caption font-medium whitespace-nowrap ${TONE_CLASSES[category.tone]}`}>
             {category.label}
         </span>
     )
@@ -79,14 +79,14 @@ export function CategoryTag({ categories, value }) {
 
 export function PinnedTag() {
     return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-accent/10 text-accent-ink border border-accent-ink/30 text-[11px] font-medium">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-accent/10 text-accent-ink border border-accent-ink/30 text-caption font-medium">
             <span className="material-symbols-outlined text-[12px]">push_pin</span>
             Pinned
         </span>
     )
 }
 
-const AVATAR_SIZES = { xs: "w-5 h-5 text-[8px]", sm:"w-7 h-7 text-[10px]", md: "w-10 h-10 text-xs", lg: "w-16 h-16 text-lg" }
+const AVATAR_SIZES = { xs: "w-5 h-5 text-micro", sm:"w-7 h-7 text-micro", md: "w-10 h-10 text-xs", lg: "w-16 h-16 text-lg" }
 
 // Pass `url` when the list already has the photo's link, or `userId` to look
 // it up in the organization's photos (avatars/peoplePhotos.js)
@@ -108,7 +108,7 @@ export function DateBadge({ event }) {
     const start = eventStart(event)
     return (
         <div className="w-12 shrink-0 rounded-lg border border-line bg-raised py-1 text-center">
-            <p className="text-[10px] font-semibold uppercase text-accent-ink">{start.toLocaleDateString([], { month: "short" })}</p>
+            <p className="text-micro font-semibold uppercase text-accent-ink">{start.toLocaleDateString([], { month: "short" })}</p>
             <p className="text-lg font-semibold text-white leading-tight">{start.getDate()}</p>
         </div>
     )
@@ -116,7 +116,7 @@ export function DateBadge({ event }) {
 
 export function ErrorNote({ children, onRetry = null }) {
     return (
-        <p role="alert" className="text-red-400 text-xs flex items-center gap-1.5">
+        <p role="alert" className="text-danger text-xs flex items-center gap-1.5">
             <span className="material-symbols-outlined text-[14px]">error</span>
             {children}
             {onRetry && <button type="button" onClick={onRetry} className="underline hover:no-underline cursor-pointer">Try again</button>}
@@ -162,7 +162,7 @@ export function Field({ label, children, hint = null }) {
         <label className="block space-y-1.5">
             <span className="text-xs font-medium text-soft">{label}</span>
             {children}
-            {hint && <span className="block text-[11px] text-muted">{hint}</span>}
+            {hint && <span className="block text-caption text-muted">{hint}</span>}
         </label>
     )
 }

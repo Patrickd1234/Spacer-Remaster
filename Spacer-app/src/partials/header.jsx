@@ -276,7 +276,7 @@ function Header({ breadcrumb = null, insetLeft = 0 }) {
                     >
                         <span className="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
                         <span className="hidden sm:inline flex-1 text-left text-xs">Search or jump to…</span>
-                        <kbd className="hidden sm:inline-flex items-center h-5 px-1.5 rounded border border-line text-[10px] font-semibold font-sans">Ctrl K</kbd>
+                        <kbd className="hidden sm:inline-flex items-center h-5 px-1.5 rounded border border-line text-micro font-semibold font-sans">Ctrl K</kbd>
                     </button>
                     <CommandPalette canCreateProject={isSuperAdmin || canAnywhere("project.create")} />
 
@@ -288,7 +288,7 @@ function Header({ breadcrumb = null, insetLeft = 0 }) {
                         >
                             <span className="material-symbols-outlined">notifications</span>
                             {unreadCount > 0 && (
-                                <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-[10px] font-bold text-[#ffffff] flex items-center justify-center border border-canvas">
+                                <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-danger-fill text-micro font-semibold text-[#ffffff] flex items-center justify-center border border-canvas">
                                     {unreadCount}
                                 </span>
                             )}
@@ -297,7 +297,7 @@ function Header({ breadcrumb = null, insetLeft = 0 }) {
                             <div className="font-body-md absolute right-0 mt-2 w-80 rounded-xl border border-line bg-raised shadow-xl p-3 z-50">
                                 <div className="flex items-center justify-between mb-3">
                                     <div>
-                                        <p className="text-sm font-bold text-white">In-app notifications</p>
+                                        <p className="text-sm font-semibold text-white">In-app notifications</p>
                                         <p className="text-xs text-muted">{unreadCount > 0 ? `${unreadCount} unread` : "All caught up"}</p>
                                     </div>
                                     <div className="flex items-center gap-2">
@@ -331,7 +331,7 @@ function Header({ breadcrumb = null, insetLeft = 0 }) {
                                                 aria-label={notification.unread ? `Mark as read: ${notification.title}` : notification.title}
                                                 className={`w-full text-left rounded-lg p-3 border flex gap-2 transition-colors cursor-pointer ${notification.unread ? "bg-surface2 border-line hover:border-line-strong" : "bg-surface1 border-line/60 opacity-75 hover:opacity-100"}`}
                                             >
-                                                <span className={`material-symbols-outlined mt-0.5 text-sm ${notification.type === "success" || notification.type === "personal" ? "text-accent-ink" : notification.type === "deadline" ? "text-amber-400" : "text-muted"}`}>
+                                                <span className={`material-symbols-outlined mt-0.5 text-sm ${notification.type === "success" || notification.type === "personal" ? "text-accent-ink" : notification.type === "deadline" ? "text-warning" : "text-muted"}`}>
                                                     {notification.icon || (notification.type === "success" ? "check_circle" : notification.type === "deadline" ? "schedule" : notification.type === "reminder" ? "assignment" : "notifications_active")}
                                                 </span>
                                                 <div className="flex-1">
@@ -340,7 +340,7 @@ function Header({ breadcrumb = null, insetLeft = 0 }) {
                                                         {notification.unread && <span className="w-2 h-2 rounded-full bg-[var(--primary-color)] mt-1.5 flex-shrink-0" />}
                                                     </div>
                                                     <p className="text-xs text-muted mt-1">{notification.message}</p>
-                                                    <p className="text-[11px] text-muted mt-2">{notification.time}</p>
+                                                    <p className="text-caption text-muted mt-2">{notification.time}</p>
                                                 </div>
                                             </button>
                                         ))}

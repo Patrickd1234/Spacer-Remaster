@@ -4,10 +4,10 @@ import { openBlockers, blockerEdges, dependencyState, isHoldingUp } from "../cro
 // `departments`: { team_space_id, name }[], lead department first.
 
 const chipClass = (isActive, tone = "accent") => {
-    if (isActive && tone === "amber") return "bg-[#f59e0b]/15 border-[#f59e0b] text-[#f59e0b]"
+    if (isActive && tone === "amber") return "bg-warning/15 border-warning text-warning"
     if (isActive) return "bg-accent border-accent text-on-accent"
     return tone === "amber"
-        ? "border-[#f59e0b]/50 text-[#f59e0b] hover:bg-[#f59e0b]/10"
+        ? "border-warning/50 text-warning hover:bg-warning/10"
         : "border-line text-soft hover:text-white hover:bg-line/50"
 }
 
@@ -63,13 +63,13 @@ export function TaskDependencyNote({ task, tasks, departments }) {
     return (
         <div className="space-y-0.5 mb-xs">
             {blockers.slice(0, MAX_LINES).map(({ blocker, state }) => (
-                <p key={blocker.id} className={`text-[11px] font-medium leading-snug ${isHoldingUp(state) ? "text-[#f59e0b]" : "text-muted"}`}>
+                <p key={blocker.id} className={`text-caption font-medium leading-snug ${isHoldingUp(state) ? "text-warning" : "text-muted"}`}>
                     Waiting on {hasDepartments ? `${nameOf(blocker.team_space_id)}: ` : ""}{blocker.title} · {STATE_WORDS[state] || "on schedule"}
                 </p>
             ))}
-            {blockers.length > MAX_LINES && <p className="text-[11px] text-muted leading-snug">and {blockers.length - MAX_LINES} more</p>}
+            {blockers.length > MAX_LINES && <p className="text-caption text-muted leading-snug">and {blockers.length - MAX_LINES} more</p>}
             {[...waitingByDept].map(([name, { count, holding }]) => (
-                <p key={name || "all"} className={`text-[11px] font-medium leading-snug ${holding > 0 ? "text-red-400" : "text-muted"}`}>
+                <p key={name || "all"} className={`text-caption font-medium leading-snug ${holding > 0 ? "text-danger" : "text-muted"}`}>
                     {holding > 0 ? `Holding up ${label(name, holding)}` : `${label(name, count)} wait${count === 1 ? "s" : ""} on this`}
                 </p>
             ))}

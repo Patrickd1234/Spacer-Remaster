@@ -9,7 +9,7 @@ import { statusGroup } from "../taskStatuses"
 const STATUS_STYLES = {
     planned: "bg-line text-soft border-line-strong",
     active: "bg-accent/10 text-accent-ink border-accent-ink/30",
-    completed: "bg-green-500/10 text-green-400 border-green-500/30",
+    completed: "bg-success/10 text-success border-success/30",
 }
 const STATUS_LABELS = { planned: "Planned", active: "Active", completed: "Completed" }
 const TASK_GROUPS = [
@@ -19,7 +19,7 @@ const TASK_GROUPS = [
 ]
 
 export function StatusPill({ status }) {
-    return <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-medium ${STATUS_STYLES[status]}`}>{STATUS_LABELS[status]}</span>
+    return <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-caption font-medium ${STATUS_STYLES[status]}`}>{STATUS_LABELS[status]}</span>
 }
 
 export function PointsSelect({ value, disabled, onChange }) {
@@ -44,7 +44,7 @@ export function TaskLine({ task, assignee, canEstimate, onPoints, onOpen, action
         <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-raised border border-line hover:border-line-strong transition-colors">
             <button type="button" onClick={() => onOpen(task)} className="min-w-0 flex-1 text-left cursor-pointer">
                 <p className={`text-sm truncate ${isDone ? "text-muted line-through" : "text-white"}`}>{task.title}</p>
-                {assignee && <p className="text-[11px] text-muted truncate">{assignee}</p>}
+                {assignee && <p className="text-caption text-muted truncate">{assignee}</p>}
             </button>
             <PointsSelect value={task.story_points} disabled={!canEstimate} onChange={(p) => onPoints(task, p)} />
             {action}
@@ -167,9 +167,9 @@ export function CompleteSprintDialog({ sprint, tasks, plannedSprints, onSubmit, 
 export function Figure({ label, value, sub = null }) {
     return (
         <div className="rounded-lg border border-line bg-raised px-3 py-2.5">
-            <p className="text-[11px] text-muted">{label}</p>
+            <p className="text-caption text-muted">{label}</p>
             <p className="text-lg font-semibold text-white">{value}</p>
-            {sub && <p className="text-[11px] text-muted">{sub}</p>}
+            {sub && <p className="text-caption text-muted">{sub}</p>}
         </div>
     )
 }
@@ -178,7 +178,7 @@ function RetroNote({ title, text }) {
     if (!text) return null
     return (
         <div>
-            <p className="text-[11px] font-medium text-muted">{title}</p>
+            <p className="text-caption font-medium text-muted">{title}</p>
             <p className="text-sm text-soft whitespace-pre-line">{text}</p>
         </div>
     )
@@ -193,7 +193,7 @@ export function HistoryItem({ sprint }) {
                 <span className="material-symbols-outlined text-[16px] text-muted transition-transform group-open:rotate-90">chevron_right</span>
                 <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium text-white truncate">{sprint.name}</span>
-                    <span className="block text-[11px] text-muted">{dateRange(sprint)}</span>
+                    <span className="block text-caption text-muted">{dateRange(sprint)}</span>
                 </span>
                 <span className="text-xs text-soft tabular-nums whitespace-nowrap">
                     {sprint.completed_points ?? 0} / {sprint.committed_points ?? 0} pts · {sprint.completed_tasks ?? 0} task{sprint.completed_tasks === 1 ? "" : "s"} done

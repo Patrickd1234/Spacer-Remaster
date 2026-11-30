@@ -60,8 +60,8 @@ function AcceptInvite() {
 
                 {status === "invalid" && (
                     <div className="text-center py-6 space-y-3">
-                        <span className="material-symbols-outlined text-4xl text-red-400">link_off</span>
-                        <h2 className="text-xl font-bold text-white">This invite link isn't valid</h2>
+                        <span className="material-symbols-outlined text-4xl text-danger">link_off</span>
+                        <h2 className="text-xl font-semibold text-white">This invite link isn't valid</h2>
                         <p className="text-muted text-sm leading-relaxed">
                             It may have already been used, or it's expired. Ask whoever invited you to send a new one,
                             or log in below if you've already set your password.
@@ -74,8 +74,8 @@ function AcceptInvite() {
 
                 {status === "ready" && (
                     <>
-                        <h2 className="text-[28px] font-bold text-white mb-2 tracking-tight text-center">Welcome to Spacer</h2>
-                        <p className="text-muted text-[14px] mb-8 leading-relaxed text-center">
+                        <h2 className="text-hero font-semibold text-white mb-2 tracking-tight text-center">Welcome to Spacer</h2>
+                        <p className="text-muted text-body mb-8 leading-relaxed text-center">
                             You've been added to your team already — just set a password for
                             <span className="text-white font-medium"> {email}</span> to finish signing in.
                         </p>
@@ -87,7 +87,7 @@ function AcceptInvite() {
                 {status === "success" && (
                     <div className="text-center py-10 space-y-3">
                         <span className="material-symbols-outlined text-4xl text-accent-ink">check_circle</span>
-                        <h2 className="text-xl font-bold text-white">You're all set!</h2>
+                        <h2 className="text-xl font-semibold text-white">You're all set!</h2>
                         <p className="text-muted text-sm">Taking you into Spacer…</p>
                     </div>
                 )}

@@ -5,7 +5,7 @@ import { searchAttendees, attendeeKey } from "./meetingFormat"
 function AttendeeAvatar({ attendee }) {
     if (attendee.kind === "team") {
         return (
-            <span className="w-5 h-5 rounded-full bg-blue-500/15 text-blue-300 flex items-center justify-center shrink-0" aria-hidden="true">
+            <span className="w-5 h-5 rounded-full bg-info/15 text-info flex items-center justify-center shrink-0" aria-hidden="true">
                 <span className="material-symbols-outlined text-[13px]">groups</span>
             </span>
         )
@@ -109,7 +109,7 @@ export default function AttendeePicker({ people, teams, selfId, value, onChange,
                                 <AttendeeAvatar attendee={option} />
                                 <span className="min-w-0">
                                     <span className="block text-sm text-white truncate">{option.name}</span>
-                                    <span className="block text-[11px] text-muted truncate">{option.detail}</span>
+                                    <span className="block text-caption text-muted truncate">{option.detail}</span>
                                 </span>
                             </li>
                         ))}

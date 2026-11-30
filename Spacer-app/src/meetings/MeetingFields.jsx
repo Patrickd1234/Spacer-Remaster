@@ -1,14 +1,14 @@
 import Select from "../components/Select"
 import { meetingPlatform } from "../general/generalFormat"
 
-export const FIELD_CLASS = "w-full bg-field border border-line hover:border-line-strong focus:border-accent-ink rounded-lg px-3 py-2 text-[13px] text-white placeholder-muted focus:outline-none transition-colors"
+export const FIELD_CLASS = "w-full bg-field border border-line hover:border-line-strong focus:border-accent-ink rounded-lg px-3 py-2 text-ui text-white placeholder-muted focus:outline-none transition-colors"
 
 export function FieldLabel({ htmlFor, children, isRequired = false, icon = null }) {
     return (
         <label htmlFor={htmlFor} className="flex items-center gap-1.5 text-xs font-medium text-white mb-1.5">
             {icon && <span className="material-symbols-outlined text-[15px] text-soft">{icon}</span>}
             {children}
-            {isRequired && <span className="text-red-400" aria-hidden="true">*</span>}
+            {isRequired && <span className="text-danger" aria-hidden="true">*</span>}
         </label>
     )
 }
@@ -33,7 +33,7 @@ export function PickerInput({ id, type, icon, value, display, onChange, isRequir
                 className={`peer ${FIELD_CLASS} pl-9 [color-scheme:dark] cursor-pointer text-transparent focus:text-white [&::-webkit-calendar-picker-indicator]:hidden`}
             />
             <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[16px] text-soft pointer-events-none">{icon}</span>
-            <span className="absolute left-9 right-3 top-1/2 -translate-y-1/2 text-[13px] text-white truncate pointer-events-none peer-focus:hidden" aria-hidden="true">
+            <span className="absolute left-9 right-3 top-1/2 -translate-y-1/2 text-ui text-white truncate pointer-events-none peer-focus:hidden" aria-hidden="true">
                 {display || <span className="text-muted">Pick one</span>}
             </span>
         </div>
@@ -58,8 +58,8 @@ export function MeetingLinkField({ id, url, draft, onDraftChange, onAdd, onRemov
             <div className="flex items-center gap-2.5 bg-field border border-line rounded-lg px-3 py-2">
                 <span className="material-symbols-outlined text-[16px] text-accent-ink">videocam</span>
                 <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] text-white">{meetingPlatform(url)}</span>
-                    <span className="block text-[11px] text-muted truncate">{url}</span>
+                    <span className="block text-ui text-white">{meetingPlatform(url)}</span>
+                    <span className="block text-caption text-muted truncate">{url}</span>
                 </span>
                 <button type="button" onClick={onRemove} aria-label="Remove meeting link" className="text-muted hover:text-white cursor-pointer">
                     <span className="material-symbols-outlined text-[16px]">close</span>
@@ -82,7 +82,7 @@ export function MeetingLinkField({ id, url, draft, onDraftChange, onAdd, onRemov
             <button
                 type="button"
                 onClick={onAdd}
-                className="shrink-0 flex items-center gap-1.5 px-3 rounded-lg border border-line bg-raised hover:border-line-strong text-[13px] text-white transition-colors cursor-pointer"
+                className="shrink-0 flex items-center gap-1.5 px-3 rounded-lg border border-line bg-raised hover:border-line-strong text-ui text-white transition-colors cursor-pointer"
             >
                 <span className="material-symbols-outlined text-[16px]">link</span>
                 Add link

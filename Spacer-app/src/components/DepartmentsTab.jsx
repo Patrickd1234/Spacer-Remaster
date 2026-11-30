@@ -84,8 +84,8 @@ export default function DepartmentsTab({
     return (
         <div className="space-y-lg">
             {headline && (
-                <div className="rounded-xl border border-amber-400/30 bg-amber-500/[0.07] p-md flex items-center gap-md flex-wrap">
-                    <span className="material-symbols-outlined text-[22px] text-amber-400" aria-hidden="true">error</span>
+                <div className="rounded-xl border border-warning/30 bg-warning/[0.07] p-md flex items-center gap-md flex-wrap">
+                    <span className="material-symbols-outlined text-[22px] text-warning" aria-hidden="true">error</span>
                     <div className="flex-1 min-w-[240px]">
                         <p className="text-sm font-semibold text-white">{headline.title}</p>
                         <p className="text-xs text-soft mt-0.5">{headline.detail}</p>
@@ -104,8 +104,8 @@ export default function DepartmentsTab({
                     </button>
                 </div>
             )}
-            {memberError && <p className="text-[11px] text-muted">{memberError} The member counts are left out.</p>}
-            {notice && <p role="status" className={`text-xs ${notice.isError ? "text-red-400" : "text-accent-ink"}`}>{notice.text}</p>}
+            {memberError && <p className="text-caption text-muted">{memberError} The member counts are left out.</p>}
+            {notice && <p role="status" className={`text-xs ${notice.isError ? "text-danger" : "text-accent-ink"}`}>{notice.text}</p>}
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-sm">
                 <StatTile icon="stacks" value={stats.departments} label={stats.departments === 1 ? "Department" : "Departments"} />
@@ -122,7 +122,7 @@ export default function DepartmentsTab({
                             <div key={d.team_space_id} className="rounded-xl border border-dashed border-line-strong bg-panel px-md py-sm flex items-center gap-md flex-wrap">
                                 <div className="flex-1 min-w-[200px]">
                                     <p className="text-sm font-semibold text-white">{d.name}</p>
-                                    <p className="text-[11px] text-muted mt-0.5">
+                                    <p className="text-caption text-muted mt-0.5">
                                         {d.invited_at ? `Invited ${formatDay(d.invited_at)}` : "Invited"}
                                         {d.due_date && ` · proposed due ${formatDay(d.due_date)}`}
                                         . Its leads accept or decline from their Home page.
@@ -142,12 +142,12 @@ export default function DepartmentsTab({
             <section aria-label="Departments">
                 <SectionHeading aside={(
                     <div className="flex items-center gap-sm flex-wrap justify-end">
-                        <span className="flex items-center gap-1.5 flex-wrap text-[11px] text-muted">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${TONES[overall.tone].pill}`}>{overall.label}</span>
+                        <span className="flex items-center gap-1.5 flex-wrap text-caption text-muted">
+                            <span className={`px-2 py-0.5 rounded-full text-micro font-semibold ${TONES[overall.tone].pill}`}>{overall.label}</span>
                             {projectDueDate ? `Due ${formatDay(projectDueDate, true)}` : "No overall deadline"}
                             {daysLeft !== null && ` · ${daysLeft >= 0 ? `${plural(daysLeft, "day")} left` : `${plural(-daysLeft, "day")} past`}`}
                         </span>
-                        <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filter departments by status" className="h-8 bg-transparent border border-line rounded-lg pl-2.5 pr-2 text-[12px] font-semibold text-soft hover:text-white">
+                        <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filter departments by status" className="h-8 bg-transparent border border-line rounded-lg pl-2.5 pr-2 text-small font-semibold text-soft hover:text-white">
                             <option value="">All statuses</option>
                             {presentStatuses.map((key) => <option key={key} value={key}>{DEPARTMENT_STATUS[key].label}</option>)}
                         </Select>
@@ -210,9 +210,9 @@ export default function DepartmentsTab({
                             return (
                                 <button key={task.id} type="button" onClick={() => onOpenTask(task)} className="w-full text-left rounded-xl border border-line bg-panel px-md py-sm grid grid-cols-1 sm:grid-cols-[2fr_1fr_1fr_1fr] gap-xs items-center hover:border-line-strong transition-colors cursor-pointer">
                                     <span className="text-sm font-semibold text-white truncate">{task.title}</span>
-                                    <span className="text-[11px] text-muted truncate">{assignee} · {nameOf(departmentId)}</span>
-                                    <span className="text-[11px] text-red-400">{overdueDays > 0 ? `${plural(overdueDays, "day")} overdue` : "Not overdue"}</span>
-                                    <span className="text-[11px] text-amber-400">
+                                    <span className="text-caption text-muted truncate">{assignee} · {nameOf(departmentId)}</span>
+                                    <span className="text-caption text-danger">{overdueDays > 0 ? `${plural(overdueDays, "day")} overdue` : "Not overdue"}</span>
+                                    <span className="text-caption text-warning">
                                         {blocks.length === 0 ? "Blocks nothing" : blocks.map((b) => `Blocks ${b.count} ${nameOf(b.departmentId)} task${b.count === 1 ? "" : "s"}`).join(", ")}
                                     </span>
                                 </button>

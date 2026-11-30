@@ -3,7 +3,7 @@ import OrgExitDialog from "./OrgExitDialog"
 import { ErrorNote } from "../general/GeneralParts"
 import { fetchMyOrganizationName, leaveOrganization, removeFromOrganization } from "../orgExit"
 
-const DANGER_BUTTON = "flex items-center gap-2 border border-red-500/40 text-red-400 hover:bg-red-500/10 text-sm px-3 py-2 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+const DANGER_BUTTON = "flex items-center gap-2 border border-danger/40 text-danger hover:bg-danger/10 text-sm px-3 py-2 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
 
 // Opens the dialog once the organization's name (typed to confirm) has loaded
 function useExitDialog() {

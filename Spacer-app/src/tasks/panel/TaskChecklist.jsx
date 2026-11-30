@@ -24,13 +24,13 @@ export default function TaskChecklist({ raw, canEdit, onChange }) {
                                 label={`${item.done ? "Untick" : "Tick"} ${itemText(item)}`}
                                 onToggle={() => onChange(items.map((i) => (i === item ? { ...i, done: !i.done } : i)))}
                             />
-                            <span className={`flex-1 min-w-0 text-[13px] break-words ${item.done ? "text-muted line-through" : "text-soft"}`}>{itemText(item)}</span>
+                            <span className={`flex-1 min-w-0 text-ui break-words ${item.done ? "text-muted line-through" : "text-soft"}`}>{itemText(item)}</span>
                             {canEdit && (
                                 <button
                                     type="button"
                                     onClick={() => onChange(items.filter((i) => i !== item))}
                                     aria-label={`Remove ${itemText(item)}`}
-                                    className="material-symbols-outlined text-[16px] text-muted hover:text-red-400 opacity-0 group-hover/item:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
+                                    className="material-symbols-outlined text-[16px] text-muted hover:text-danger opacity-0 group-hover/item:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
                                 >
                                     close
                                 </button>

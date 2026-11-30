@@ -111,15 +111,15 @@ export default function ResolveTab({
     return (
         <div className="space-y-lg">
             {headline && (
-                <div className="rounded-xl border border-amber-400/30 bg-amber-500/[0.07] p-md flex items-center gap-md">
-                    <span className="material-symbols-outlined text-[22px] text-amber-400" aria-hidden="true">error</span>
+                <div className="rounded-xl border border-warning/30 bg-warning/[0.07] p-md flex items-center gap-md">
+                    <span className="material-symbols-outlined text-[22px] text-warning" aria-hidden="true">error</span>
                     <div>
                         <p className="text-sm font-semibold text-white">{headline.title}</p>
                         <p className="text-xs text-soft mt-0.5">{headline.detail}</p>
                     </div>
                 </div>
             )}
-            {notice && <p role="status" className={`text-xs ${notice.isError ? "text-red-400" : "text-accent-ink"}`}>{notice.text}</p>}
+            {notice && <p role="status" className={`text-xs ${notice.isError ? "text-danger" : "text-accent-ink"}`}>{notice.text}</p>}
 
             <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-lg items-start">
                 <div className="space-y-lg min-w-0">
@@ -172,7 +172,7 @@ export default function ResolveTab({
                     onOpenTask={openTaskById}
                     onAddNote={addNote}
                     departmentsHint={isSplit && onGoToDepartments && (
-                        <button type="button" onClick={onGoToDepartments} className="text-[11px] text-muted hover:text-white underline cursor-pointer">
+                        <button type="button" onClick={onGoToDepartments} className="text-caption text-muted hover:text-white underline cursor-pointer">
                             A department&apos;s due date is changed on the Departments tab.
                         </button>
                     )}

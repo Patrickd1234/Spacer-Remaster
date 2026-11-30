@@ -10,9 +10,9 @@ const STATUS_LABEL = { todo: "To do", in_progress: "In progress", waiting: "Wait
 const STATUS_STYLE = {
     todo: "bg-muted/15 text-soft border-muted/30",
     in_progress: "bg-[var(--primary-color)]/15 text-accent-ink border-accent-ink/30",
-    waiting: "bg-amber-500/10 text-amber-300 border-amber-400/30",
+    waiting: "bg-warning/10 text-warning border-warning/30",
     in_review: "bg-violet-500/10 text-violet-300 border-violet-400/30",
-    done: "bg-green-500/15 text-green-400 border-green-500/30",
+    done: "bg-success/15 text-success border-success/30",
 }
 
 function TaskRow({ task, onClick }) {
@@ -28,12 +28,12 @@ function TaskRow({ task, onClick }) {
                 {task.title || task.name || "Untitled"}
             </span>
             {task.due_date && (
-                <span className={`shrink-0 flex items-center gap-1 text-[11px] ${isOverdue ? "text-red-400" : "text-muted"}`}>
+                <span className={`shrink-0 flex items-center gap-1 text-caption ${isOverdue ? "text-danger" : "text-muted"}`}>
                     <span className="material-symbols-outlined text-[13px]">calendar_today</span>
                     {new Date(task.due_date).toLocaleDateString("en-GB")}
                 </span>
             )}
-            <span className={`shrink-0 px-2 py-0.5 rounded border text-[10px] font-bold uppercase tracking-wider ${STATUS_STYLE[status]}`}>
+            <span className={`shrink-0 px-2 py-0.5 rounded border text-micro font-semibold uppercase tracking-wider ${STATUS_STYLE[status]}`}>
                 {STATUS_LABEL[status]}
             </span>
         </button>
@@ -87,7 +87,7 @@ export default function DepartmentTaskGroups({ tasks, departments, onSelectTask 
                                         <span className="material-symbols-outlined text-[16px] text-muted">folder</span>
                                         <span className="font-semibold text-sm text-white truncate">{project.name}</span>
                                     </span>
-                                    <span className="text-xs text-muted font-bold shrink-0">{project.tasks.length}</span>
+                                    <span className="text-xs text-muted font-semibold shrink-0">{project.tasks.length}</span>
                                 </div>
                                 <div className="p-1.5">
                                     {project.tasks.map((task) => (

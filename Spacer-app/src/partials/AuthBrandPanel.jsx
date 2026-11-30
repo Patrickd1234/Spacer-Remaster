@@ -16,7 +16,7 @@ export default function AuthBrandPanel({ tagline, quote, showThirdGlow = false, 
             <div className="relative z-10 mb-12">
                 <div className="flex items-center gap-2 mb-8">
                     {logo || <RocketLogo size={28} />}
-                    <h1 className="text-[16px] font-bold tracking-widest text-white">Spacer</h1>
+                    <h1 className="text-large font-semibold tracking-widest text-white">Spacer</h1>
                 </div>
                 {tagline}
             </div>

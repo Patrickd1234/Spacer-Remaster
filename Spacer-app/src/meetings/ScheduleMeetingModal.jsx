@@ -126,7 +126,7 @@ export default function ScheduleMeetingModal({ organizer, event = null, defaultD
                     </span>
                     <div className="min-w-0 flex-1">
                         <h2 id="schedule-meeting-title" className="text-xl font-semibold text-white tracking-tight">{isNew ? "Schedule a Meeting" : "Edit Meeting"}</h2>
-                        <p className="text-[13px] text-soft mt-0.5">Create a meeting, invite teammates, and add an agenda.</p>
+                        <p className="text-ui text-soft mt-0.5">Create a meeting, invite teammates, and add an agenda.</p>
                     </div>
                     <button type="button" onClick={onClose} disabled={isSaving} aria-label="Close" className="text-muted hover:text-white transition-colors cursor-pointer">
                         <span className="material-symbols-outlined">close</span>
@@ -179,7 +179,7 @@ function MeetingForm({ form, invitees, organizerId, attendeeInputRef, linkDraft,
                             maxLength={DESCRIPTION_MAX}
                             placeholder="Add a brief description, context, or key topics…"
                         />
-                        <p className="text-right text-[11px] text-muted mt-1" aria-live="polite">{form.description.length}/{DESCRIPTION_MAX}</p>
+                        <p className="text-right text-caption text-muted mt-1" aria-live="polite">{form.description.length}/{DESCRIPTION_MAX}</p>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
@@ -210,7 +210,7 @@ function MeetingForm({ form, invitees, organizerId, attendeeInputRef, linkDraft,
                         <FieldLabel htmlFor="meeting-repeat">Repeat</FieldLabel>
                         <IconSelect id="meeting-repeat" label="Repeat" value={form.repeat} onChange={change("repeat")} options={repeatOptions(form.date)} />
                     </div>
-                    <label className="inline-flex items-center gap-2 text-[13px] text-white cursor-pointer pt-1">
+                    <label className="inline-flex items-center gap-2 text-ui text-white cursor-pointer pt-1">
                         <input type="checkbox" checked={form.addToMyCalendar} onChange={change("addToMyCalendar")} className="w-4 h-4 rounded accent-[rgb(var(--c-accent))] cursor-pointer" />
                         <span className="material-symbols-outlined text-[16px] text-accent-ink">event_available</span>
                         Add to my calendar
@@ -248,10 +248,10 @@ function MeetingForm({ form, invitees, organizerId, attendeeInputRef, linkDraft,
 
             <footer className="flex flex-wrap items-center justify-end gap-3 px-6 py-4 border-t border-line">
                 {errorMsg && <div className="mr-auto"><ErrorNote>{errorMsg}</ErrorNote></div>}
-                <button type="button" onClick={onCancel} disabled={isSaving} className="px-4 py-2 rounded-lg border border-line hover:border-line-strong bg-raised text-[13px] font-medium text-white transition-colors cursor-pointer disabled:opacity-50">
+                <button type="button" onClick={onCancel} disabled={isSaving} className="px-4 py-2 rounded-lg border border-line hover:border-line-strong bg-raised text-ui font-medium text-white transition-colors cursor-pointer disabled:opacity-50">
                     Cancel
                 </button>
-                <button type="submit" disabled={isSaving} className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-on-accent text-[13px] font-semibold shadow-[0_0_0_1px_rgb(var(--c-accent)/0.4),0_8px_24px_-8px_rgb(var(--c-accent)/0.6)] transition-colors cursor-pointer disabled:opacity-60">
+                <button type="submit" disabled={isSaving} className="px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-on-accent text-ui font-semibold shadow-[0_0_0_1px_rgb(var(--c-accent)/0.4),0_8px_24px_-8px_rgb(var(--c-accent)/0.6)] transition-colors cursor-pointer disabled:opacity-60">
                     {isSaving ? (isNew ? "Scheduling…" : "Saving…") : (isNew ? "Schedule meeting" : "Save changes")}
                 </button>
             </footer>

@@ -109,7 +109,7 @@ export default function ChatMessage({ message, currentUserId, onReply }) {
                 </div>
 
                 {/* Meta */}
-                <div className={`text-[10px] mt-1 ${isMine ? 'text-white/70 text-right' : 'text-white/50 text-right'}`}>
+                <div className={`text-micro mt-1 ${isMine ? 'text-white/70 text-right' : 'text-white/50 text-right'}`}>
                     {new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </div>
 

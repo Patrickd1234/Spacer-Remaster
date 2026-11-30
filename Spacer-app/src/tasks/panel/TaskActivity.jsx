@@ -36,7 +36,7 @@ function TaskHistoryList({ taskId, version, names }) {
             </ul>
         )
     }
-    if (state.error) return <p role="alert" className="text-xs text-red-400">{state.error}</p>
+    if (state.error) return <p role="alert" className="text-xs text-danger">{state.error}</p>
     const entries = buildTaskHistory(state.rows, names)
     if (entries.length === 0) return <p className="text-xs text-muted">No changes yet.</p>
 
@@ -49,16 +49,16 @@ function TaskHistoryList({ taskId, version, names }) {
                             <span className="material-symbols-outlined text-[15px]" aria-hidden="true">{KIND_ICONS[entry.kind].icon}</span>
                         </span>
                     ) : (
-                        <span className="relative z-10 w-6 h-6 rounded-full overflow-hidden bg-surface2 border border-line flex items-center justify-center text-[10px] font-bold text-muted uppercase shrink-0">
+                        <span className="relative z-10 w-6 h-6 rounded-full overflow-hidden bg-surface2 border border-line flex items-center justify-center text-micro font-semibold text-muted uppercase shrink-0">
                             <PersonPhoto userId={entry.actorId} fallback={entry.actorName.charAt(0)} />
                         </span>
                     )}
                     <div className="min-w-0 pt-0.5">
-                        <p className="text-[13px] text-soft leading-snug">
+                        <p className="text-ui text-soft leading-snug">
                             <span className="font-semibold text-white">{entry.actorName}</span>{" "}
                             {entry.lines.join(", ")}
                         </p>
-                        <time dateTime={entry.at} title={new Date(entry.at).toLocaleString()} className="text-[11px] text-muted">{timeAgo(entry.at)}</time>
+                        <time dateTime={entry.at} title={new Date(entry.at).toLocaleString()} className="text-caption text-muted">{timeAgo(entry.at)}</time>
                     </div>
                 </li>
             ))}
@@ -80,7 +80,7 @@ export default function TaskActivity({ taskId, version, names }) {
                         aria-selected={tab === t.key}
                         aria-controls={`task-activity-${t.key}-panel`}
                         onClick={() => setTab(t.key)}
-                        className={`px-3 py-2 -mb-px text-[13px] font-semibold border-b-2 transition-colors cursor-pointer ${tab === t.key ? "border-accent-ink text-white" : "border-transparent text-muted hover:text-white"}`}
+                        className={`px-3 py-2 -mb-px text-ui font-semibold border-b-2 transition-colors cursor-pointer ${tab === t.key ? "border-accent-ink text-white" : "border-transparent text-muted hover:text-white"}`}
                     >
                         {t.label}
                     </button>

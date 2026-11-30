@@ -28,7 +28,7 @@ export default function QuickAddTask({ onAdd, label = "Add task", className = ""
             <button
                 type="button"
                 onClick={() => setIsOpen(true)}
-                className={`flex items-center gap-1.5 w-full rounded-lg px-2 py-1.5 text-[12px] font-medium text-muted hover:text-white hover:bg-surface2/60 transition-colors cursor-pointer ${className}`}
+                className={`flex items-center gap-1.5 w-full rounded-lg px-2 py-1.5 text-small font-medium text-muted hover:text-white hover:bg-surface2/60 transition-colors cursor-pointer ${className}`}
             >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
                 {label}
@@ -47,9 +47,9 @@ export default function QuickAddTask({ onAdd, label = "Add task", className = ""
                 onChange={(e) => setTitle(e.target.value)}
                 onBlur={() => { if (!title.trim() && !isSaving) close() }}
                 onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); close() } }}
-                className="w-full bg-field border border-accent-ink/50 rounded-lg px-2.5 py-1.5 text-[13px] text-white placeholder-muted focus:outline-none disabled:opacity-60"
+                className="w-full bg-field border border-accent-ink/50 rounded-lg px-2.5 py-1.5 text-ui text-white placeholder-muted focus:outline-none disabled:opacity-60"
             />
-            {error && <p role="alert" className="text-[11px] text-red-400 mt-1 px-1">{error}</p>}
+            {error && <p role="alert" className="text-caption text-danger mt-1 px-1">{error}</p>}
         </form>
     )
 }

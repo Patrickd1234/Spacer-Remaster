@@ -57,7 +57,7 @@ export default function DepartmentPicker({ choices, isInvite, onPick }) {
                 onClick={() => setIsOpen(true)}
                 disabled={choices.length === 0}
                 title={choices.length === 0 ? "Every department is already on it" : "Add a department that will work on this project"}
-                className="w-full py-2.5 rounded-xl border border-line text-accent-ink text-[12px] font-semibold hover:bg-accent/5 hover:border-accent-ink/40 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-1"
+                className="w-full py-2.5 rounded-xl border border-line text-accent-ink text-small font-semibold hover:bg-accent/5 hover:border-accent-ink/40 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-1"
             >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
                 Add department
@@ -83,14 +83,14 @@ export default function DepartmentPicker({ choices, isInvite, onPick }) {
                     onChange={(e) => { setQuery(e.target.value); setActiveIndex(0) }}
                     onKeyDown={onKeyDown}
                     placeholder="Search departments…"
-                    className="w-full bg-transparent pl-9 pr-9 py-2.5 text-[13px] text-white placeholder:text-muted/60 focus:outline-none"
+                    className="w-full bg-transparent pl-9 pr-9 py-2.5 text-ui text-white placeholder:text-muted/60 focus:outline-none"
                 />
                 <button type="button" onClick={close} aria-label="Close the department list" className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md flex items-center justify-center text-muted hover:text-white cursor-pointer">
                     <span className="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
                 </button>
             </div>
             <ul id={listId} role="listbox" aria-label="Departments" className="max-h-[220px] overflow-y-auto py-1">
-                {shown.length === 0 && <li className="px-3 py-2.5 text-[12px] text-muted">No department matches &ldquo;{query}&rdquo;.</li>}
+                {shown.length === 0 && <li className="px-3 py-2.5 text-small text-muted">No department matches &ldquo;{query}&rdquo;.</li>}
                 {shown.map((department, index) => {
                     const invite = isInvite(department.id)
                     return (
@@ -107,9 +107,9 @@ export default function DepartmentPicker({ choices, isInvite, onPick }) {
                             <span className="w-7 h-7 rounded-md bg-surface2 border border-line flex items-center justify-center shrink-0">
                                 <span className="material-symbols-outlined text-[15px] text-soft" aria-hidden="true">workspaces</span>
                             </span>
-                            <span className="flex-1 min-w-0 text-[13px] text-white truncate">{department.name}</span>
+                            <span className="flex-1 min-w-0 text-ui text-white truncate">{department.name}</span>
                             {invite && (
-                                <span className="shrink-0 px-2 py-0.5 rounded-full border border-line-strong text-[10px] font-bold tracking-wider text-soft" title="You can't create projects here, so this department will be invited">
+                                <span className="shrink-0 px-2 py-0.5 rounded-full border border-line-strong text-micro font-semibold tracking-wider text-soft" title="You can't create projects here, so this department will be invited">
                                     INVITE
                                 </span>
                             )}

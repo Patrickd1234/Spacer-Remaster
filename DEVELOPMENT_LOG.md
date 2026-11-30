@@ -530,3 +530,14 @@ Working through the launch list one item at a time; the user reviews each before
 ## 2026-11-29
 
 - P7 applied by the user (`npx supabase db push --remote`; CLI 3.4 pushes to a local database unless `--remote` is given, so the first push didn't reach live). Checked on live: migration recorded; signed-in users and anon can only select `notifications`, and signed-in users can update only `read_at`; both deadline triggers exist and their functions can't be called directly; index `notifications_user_created_idx` exists; the type check includes `deadline_changed`; 0 unread notices older than 7 days.
+
+## 2026-11-30
+
+- Design system, step 1 of the "look more high end" plan (the user's go-ahead after a design review). Purely visual; details in `Spacer-app/docs/DESIGN_SYSTEM.md`.
+  - Tokens: a 10-step type scale (`text-micro` 10px … `text-hero` 30px, font size only), three corner sizes (6px controls, 8px cards, 12px dialogs, 4px tags), status colours `danger`, `danger-fill`, `warning`, `success`, `info` with deep inks in light mode, and shadows per mode for floating things only.
+  - A one-off codemod moved 606 pixel text sizes onto the scale (icons keep pixel sizes), 207 bold/extra-bold weights to semibold, 446 Tailwind red/amber/green/blue/grey classes and 57 hex colours onto the tokens, in 111 files. Lossy steps: 8–9px → 10px, 15px → 14px, 17px → 18px, 22px → 24px, 26–36px → 30px.
+  - Dark-mode greys (soft, muted, faint) are neutral instead of olive. The light-mode overrides for raw Tailwind status/grey classes are gone (the tokens switch by themselves); the category hues keep theirs.
+  - Cards: the four competing `.glass-card` rules are one solid panel with a hairline border. Settings > Appearance "Card style": Solid (default, was "Soft Glow"), Frosted (was "Intense Frost"), Flat. Stored values unchanged.
+  - Selected sidebar items, project tabs and Settings sections use a lime tint instead of a solid lime fill, so solid lime marks the main action.
+  - New guard `src/designTokens.test.js`: `npm test` fails on pixel text sizes (outside icon lines), bold weights or Tailwind status/grey colours.
+  - Checked: `npm test` 362/362, ESLint 0 errors (9 old warnings), `vite build` passes. Screenshots before and after (dark and light, desktop and phone) from the app running against a mocked backend in the browser (no live requests): Home, project board/summary/timeline, Tasks, Notifications, Settings, Reports, Calendar, Directory.

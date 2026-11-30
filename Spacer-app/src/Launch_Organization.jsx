@@ -73,9 +73,9 @@ export default function LaunchOrganization({ onOrganizationChanged }) {
                         <div className="w-6 h-6 bg-brand rounded-sm flex items-center justify-center">
                             <svg className="w-4 h-4 text-black" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
                         </div>
-                        <span className="font-bold text-lg tracking-widest">Spacer</span>
+                        <span className="font-semibold text-lg tracking-widest">Spacer</span>
                     </div>
-                    <p className="text-gray-400 max-w-sm text-sm leading-relaxed">
+                    <p className="text-muted max-w-sm text-sm leading-relaxed">
                         One workspace for every company. HR, Design, Dev and Marketing — each in their own space, all in one place.
                     </p>
                 </div>
@@ -83,11 +83,11 @@ export default function LaunchOrganization({ onOrganizationChanged }) {
                 <div className="relative z-10 flex flex-col items-start space-y-4">
                     {/* Organization Level */}
                     <div className="flex items-center gap-3 bg-surface-bright/20 border border-white/10 p-3 rounded-custom w-80 glass-panel">
-                        <div className="w-8 h-8 bg-blue-500/20 rounded flex items-center justify-center border border-blue-500/30">
-                            <svg className="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
+                        <div className="w-8 h-8 bg-info/20 rounded flex items-center justify-center border border-info/30">
+                            <svg className="w-4 h-4 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path></svg>
                         </div>
                         <span className="font-medium text-sm">{orgName.trim() || "Your Organization"}</span>
-                        <div className="ml-auto text-gray-500">
+                        <div className="ml-auto text-muted">
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg>
                         </div>
                     </div>
@@ -98,13 +98,13 @@ export default function LaunchOrganization({ onOrganizationChanged }) {
                             <div className="absolute -left-8 top-4 w-8 h-px bg-white/10"></div>
                             <div className="flex items-center gap-2 mb-4">
                                 <span className="text-sm font-semibold">{teamName.trim() || "Development Team"}</span>
-                                <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"></path></svg>
+                                <svg className="w-4 h-4 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"></path></svg>
                             </div>
                             {/* Project Items */}
                             <div className="space-y-3 ml-4">
                                 <div className="flex items-center gap-3 bg-white/5 border border-white/5 p-2 px-4 rounded-custom w-64">
-                                    <span className="text-gray-400 text-xs">✨ Project Launch</span>
-                                    <svg className="ml-auto w-3 h-3 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"></path></svg>
+                                    <span className="text-muted text-xs">✨ Project Launch</span>
+                                    <svg className="ml-auto w-3 h-3 text-faint" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"></path></svg>
                                 </div>
                                 <div className="flex items-center gap-3 bg-white/10 border border-white/10 p-2 px-4 rounded-custom w-64 neon-glow">
                                     <span className="text-white text-xs">💻 App Redesign</span>
@@ -116,14 +116,14 @@ export default function LaunchOrganization({ onOrganizationChanged }) {
                         <div className="relative pt-4">
                             <div className="absolute -left-8 top-8 w-8 h-px bg-white/10"></div>
                             <div className="flex items-center gap-2 mb-4">
-                                <span className="text-sm font-semibold">My Space <span className="text-gray-500 font-normal">(personal workspace)</span></span>
+                                <span className="text-sm font-semibold">My Space <span className="text-muted font-normal">(personal workspace)</span></span>
                             </div>
                             {/* Task Card */}
                             <div className="ml-4 p-4 bg-surface-container border border-white/5 rounded-custom w-72 shadow-2xl">
-                                <p className="text-[10px] text-gray-500 mb-2 font-medium">My Task</p>
+                                <p className="text-micro text-muted mb-2 font-medium">My Task</p>
                                 <div className="p-3 bg-white/5 rounded-md border border-white/5">
                                     <p className="text-xs font-medium mb-1">Fix auth token expiry bug</p>
-                                    <p className="text-[10px] text-gray-500">Sessions dropping before timeout period ends — users getting logged...</p>
+                                    <p className="text-micro text-muted">Sessions dropping before timeout period ends — users getting logged...</p>
                                 </div>
                             </div>
                         </div>
@@ -139,29 +139,29 @@ export default function LaunchOrganization({ onOrganizationChanged }) {
             <section className="flex-1 flex flex-col justify-center items-center px-8 lg:px-20 bg-surface overflow-y-auto py-12" data-purpose="onboarding-form">
                 <div className="max-w-md w-full">
                     {/* Step Indicator */}
-                    <span className="text-xs font-medium text-gray-500 mb-4 block">Step 1 of 3</span>
+                    <span className="text-xs font-medium text-muted mb-4 block">Step 1 of 3</span>
                     {/* Header */}
                     <header className="mb-8">
-                        <h1 className="text-3xl lg:text-4xl font-bold text-white mb-3 tracking-tight">Create Your Organization</h1>
-                        <p className="text-gray-400 text-sm leading-relaxed">
+                        <h1 className="text-3xl lg:text-4xl font-semibold text-white mb-3 tracking-tight">Create Your Organization</h1>
+                        <p className="text-muted text-sm leading-relaxed">
                             Set up your organization workspace and kickstart your first team space.
                         </p>
                     </header>
 
                     {/* Error / Alert Message */}
                     {errorMsg && (
-                        <div className="mb-6 p-3 rounded-custom bg-red-500/10 border border-red-500/20 text-red-400 text-xs">
+                        <div className="mb-6 p-3 rounded-custom bg-danger/10 border border-danger/20 text-danger text-xs">
                             {errorMsg}
                         </div>
                     )}
 
                     {inviteProblems && (
-                        <div className="mb-6 p-4 rounded-custom bg-yellow-500/10 border border-yellow-500/20 text-yellow-300 text-xs space-y-3" role="status">
+                        <div className="mb-6 p-4 rounded-custom bg-warning/10 border border-warning/20 text-warning text-xs space-y-3" role="status">
                             <p>Your organization is ready, but some invites didn't go out. {inviteProblems}</p>
                             <button
                                 type="button"
                                 onClick={() => navigate("/onboarding", { replace: true })}
-                                className="py-2 px-4 bg-brand text-black font-bold rounded-custom hover:opacity-90"
+                                className="py-2 px-4 bg-brand text-black font-semibold rounded-custom hover:opacity-90"
                             >
                                 Continue
                             </button>
@@ -172,7 +172,7 @@ export default function LaunchOrganization({ onOrganizationChanged }) {
                     <form onSubmit={handleSubmit} className="space-y-5">
                         {/* Field: Organization Name */}
                         <div data-purpose="input-group">
-                            <label className="block text-sm font-medium text-gray-300 mb-2" htmlFor="org-name">
+                            <label className="block text-sm font-medium text-soft mb-2" htmlFor="org-name">
                                 Organization / Company Name <span className="text-brand">*</span>
                             </label>
                             <input
@@ -182,13 +182,13 @@ export default function LaunchOrganization({ onOrganizationChanged }) {
                                 onChange={(e) => setOrgName(e.target.value)}
                                 placeholder="e.g. Acme Corporation"
                                 required
-                                className="w-full bg-surface-dim border border-white/10 rounded-custom px-4 py-3 text-sm text-white focus:border-brand focus:ring-1 focus:ring-brand transition-all outline-none placeholder:text-gray-600"
+                                className="w-full bg-surface-dim border border-white/10 rounded-custom px-4 py-3 text-sm text-white focus:border-brand focus:ring-1 focus:ring-brand transition-all outline-none placeholder:text-faint"
                             />
                         </div>
 
                         {/* Field: First Team Space */}
                         <div data-purpose="input-group">
-                            <label className="block text-sm font-medium text-gray-300 mb-2" htmlFor="team-name">
+                            <label className="block text-sm font-medium text-soft mb-2" htmlFor="team-name">
                                 First Team Space Name <span className="text-brand">*</span>
                             </label>
                             <input
@@ -198,14 +198,14 @@ export default function LaunchOrganization({ onOrganizationChanged }) {
                                 onChange={(e) => setTeamName(e.target.value)}
                                 placeholder="e.g. Development Team"
                                 required
-                                className="w-full bg-surface-dim border border-white/10 rounded-custom px-4 py-3 text-sm text-white focus:border-brand focus:ring-1 focus:ring-brand transition-all outline-none placeholder:text-gray-600"
+                                className="w-full bg-surface-dim border border-white/10 rounded-custom px-4 py-3 text-sm text-white focus:border-brand focus:ring-1 focus:ring-brand transition-all outline-none placeholder:text-faint"
                             />
                         </div>
 
                         {/* Field: Department / Team Lead Email */}
                         <div data-purpose="input-group">
-                            <label className="block text-sm font-medium text-gray-300 mb-2" htmlFor="lead-email">
-                                Team Lead Email <span className="text-xs text-gray-500 font-normal">(optional — they join when they sign up with this email)</span>
+                            <label className="block text-sm font-medium text-soft mb-2" htmlFor="lead-email">
+                                Team Lead Email <span className="text-xs text-muted font-normal">(optional — they join when they sign up with this email)</span>
                             </label>
                             <input
                                 id="lead-email"
@@ -213,17 +213,17 @@ export default function LaunchOrganization({ onOrganizationChanged }) {
                                 value={deptHeadEmail}
                                 onChange={(e) => setDeptHeadEmail(e.target.value)}
                                 placeholder="lead@company.com"
-                                className="w-full bg-surface-dim border border-white/10 rounded-custom px-4 py-3 text-sm text-white focus:border-brand focus:ring-1 focus:ring-brand transition-all outline-none placeholder:text-gray-600"
+                                className="w-full bg-surface-dim border border-white/10 rounded-custom px-4 py-3 text-sm text-white focus:border-brand focus:ring-1 focus:ring-brand transition-all outline-none placeholder:text-faint"
                             />
                         </div>
 
                         {/* Field: Member Emails */}
                         <div data-purpose="input-group">
                             <div className="flex justify-between items-center mb-2">
-                                <label className="block text-sm font-medium text-gray-300" htmlFor="member-emails">
+                                <label className="block text-sm font-medium text-soft" htmlFor="member-emails">
                                     Team Member Emails
                                 </label>
-                                <span className="text-xs text-gray-500">Optional</span>
+                                <span className="text-xs text-muted">Optional</span>
                             </div>
                             <textarea
                                 id="member-emails"
@@ -231,7 +231,7 @@ export default function LaunchOrganization({ onOrganizationChanged }) {
                                 value={teamMemberEmails}
                                 onChange={(e) => setTeamMemberEmails(e.target.value)}
                                 placeholder="Enter emails separated by commas or new lines..."
-                                className="w-full bg-surface-dim border border-white/10 rounded-custom px-4 py-3 text-sm text-white focus:border-brand focus:ring-1 focus:ring-brand transition-all outline-none placeholder:text-gray-600 resize-none"
+                                className="w-full bg-surface-dim border border-white/10 rounded-custom px-4 py-3 text-sm text-white focus:border-brand focus:ring-1 focus:ring-brand transition-all outline-none placeholder:text-faint resize-none"
                             />
                         </div>
 
@@ -239,16 +239,16 @@ export default function LaunchOrganization({ onOrganizationChanged }) {
                         <button
                             type="submit"
                             disabled={status === "submitting" || status === "success"}
-                            className={`w-full py-4 px-6 font-bold rounded-custom transition-all mt-4 flex items-center justify-center gap-2 ${
+                            className={`w-full py-4 px-6 font-semibold rounded-custom transition-all mt-4 flex items-center justify-center gap-2 ${
                                 status === "submitting"
-                                    ? "bg-surface-bright text-gray-400 cursor-wait"
+                                    ? "bg-surface-bright text-muted cursor-wait"
                                     : status === "success"
-                                    ? "bg-green-500 text-black font-semibold"
+                                    ? "bg-success text-on-accent font-semibold"
                                     : "bg-brand text-black hover:opacity-90 cursor-pointer shadow-[0_0_15px_rgba(182,255,51,0.25)]"
                             }`}
                         >
                             {status === "submitting" && (
-                                <PlanetLoader className="text-[16px] text-gray-400" />
+                                <PlanetLoader className="text-[16px] text-muted" />
                             )}
                             <span>
                                 {status === "submitting"

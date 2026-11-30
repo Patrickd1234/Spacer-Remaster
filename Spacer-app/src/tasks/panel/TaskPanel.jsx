@@ -106,7 +106,7 @@ export default function TaskPanel({
             >
                 {/* Where the task sits, and what you can do with it */}
                 <header className="flex items-center gap-2 px-4 md:px-6 h-14 border-b border-line shrink-0">
-                    <nav aria-label="Task location" className="flex items-center gap-1.5 min-w-0 text-[12px] text-muted">
+                    <nav aria-label="Task location" className="flex items-center gap-1.5 min-w-0 text-small text-muted">
                         <span className="truncate max-w-[10rem]">{projectName}</span>
                         {parent && (
                             <>
@@ -120,7 +120,7 @@ export default function TaskPanel({
                     </nav>
                     <div className="ml-auto flex items-center gap-0.5">
                         <CopyLinkButton url={linkUrl} />
-                        {can.delete && <IconButton icon="delete" label="Delete this task" tone="hover:text-red-400" onClick={() => onDelete(task)} />}
+                        {can.delete && <IconButton icon="delete" label="Delete this task" tone="hover:text-danger" onClick={() => onDelete(task)} />}
                         <IconButton icon="close" label="Close" onClick={onClose} />
                     </div>
                 </header>

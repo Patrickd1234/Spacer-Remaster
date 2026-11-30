@@ -9,7 +9,7 @@ import { TASK_STATUSES } from "../../taskStatuses"
 
 const PRIORITY_LABELS = { urgent: "Urgent", high: "High", medium: "Medium", low: "Low" }
 
-const selectClass = "h-8 bg-transparent border border-line hover:border-line-strong rounded-lg pl-2.5 pr-2 text-[12px] font-semibold text-soft hover:text-white transition-colors focus:outline-none focus-visible:border-accent-ink/60"
+const selectClass = "h-8 bg-transparent border border-line hover:border-line-strong rounded-lg pl-2.5 pr-2 text-small font-semibold text-soft hover:text-white transition-colors focus:outline-none focus-visible:border-accent-ink/60"
 
 function ModeSwitch({ mode, onChange }) {
     const modes = [
@@ -25,7 +25,7 @@ function ModeSwitch({ mode, onChange }) {
                     role="radio"
                     aria-checked={mode === m.key}
                     onClick={() => onChange({ mode: m.key })}
-                    className={`flex items-center gap-1 h-7 px-2.5 rounded-md text-[12px] font-semibold transition-colors cursor-pointer ${mode === m.key ? "bg-surface2 text-white shadow-sm" : "text-muted hover:text-white"}`}
+                    className={`flex items-center gap-1 h-7 px-2.5 rounded-md text-small font-semibold transition-colors cursor-pointer ${mode === m.key ? "bg-surface2 text-white shadow-sm" : "text-muted hover:text-white"}`}
                 >
                     <span className="material-symbols-outlined text-[16px]" aria-hidden="true">{m.icon}</span>
                     {m.label}
@@ -59,7 +59,7 @@ export default function TaskViewToolbar({ view, onChange, views, shownCount, tot
                         onChange={(e) => onChange({ search: e.target.value })}
                         placeholder="Filter by title or key (F)"
                         aria-label="Filter tasks by title or key"
-                        className="w-full h-8 bg-field border border-line rounded-lg pl-8 pr-2.5 text-[13px] text-white placeholder-muted focus:outline-none focus:border-accent-ink/60"
+                        className="w-full h-8 bg-field border border-line rounded-lg pl-8 pr-2.5 text-ui text-white placeholder-muted focus:outline-none focus:border-accent-ink/60"
                     />
                 </div>
                 <Select value={view.assignee} onChange={(e) => onChange({ assignee: e.target.value })} aria-label="Filter by assignee" className={filterClass(view.assignee !== "")}>
@@ -96,7 +96,7 @@ export default function TaskViewToolbar({ view, onChange, views, shownCount, tot
                             type="button"
                             aria-pressed={isOn}
                             onClick={() => toggleQuick(f.key)}
-                            className={`h-7 px-2.5 rounded-full border text-[12px] font-medium transition-colors cursor-pointer ${isOn ? "border-accent-ink/60 bg-accent/15 text-white" : "border-line text-muted hover:text-white hover:border-line-strong"}`}
+                            className={`h-7 px-2.5 rounded-full border text-small font-medium transition-colors cursor-pointer ${isOn ? "border-accent-ink/60 bg-accent/15 text-white" : "border-line text-muted hover:text-white hover:border-line-strong"}`}
                         >
                             {f.label}
                         </button>
@@ -104,8 +104,8 @@ export default function TaskViewToolbar({ view, onChange, views, shownCount, tot
                 })}
                 {isFiltered && (
                     <>
-                        <span className="text-[12px] text-muted tabular-nums ml-1" aria-live="polite">{shownCount} of {totalCount}</span>
-                        <button type="button" onClick={() => onChange(CLEARED_FILTERS)} className="h-7 px-2 rounded-md text-[12px] text-muted hover:text-white cursor-pointer">
+                        <span className="text-small text-muted tabular-nums ml-1" aria-live="polite">{shownCount} of {totalCount}</span>
+                        <button type="button" onClick={() => onChange(CLEARED_FILTERS)} className="h-7 px-2 rounded-md text-small text-muted hover:text-white cursor-pointer">
                             Clear
                         </button>
                     </>

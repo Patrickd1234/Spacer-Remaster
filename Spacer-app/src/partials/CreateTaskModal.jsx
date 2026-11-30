@@ -25,7 +25,7 @@ const fieldClass = "w-full bg-panel border border-line rounded-lg px-3 py-2.5 te
 
 const Label = ({ htmlFor, children, isRequired = false }) => (
     <label htmlFor={htmlFor} className="block text-xs font-medium text-white mb-2">
-        {children}{isRequired && <span className="text-red-400"> *</span>}
+        {children}{isRequired && <span className="text-danger"> *</span>}
     </label>
 );
 
@@ -377,13 +377,13 @@ export default function CreateTaskModal({ projectId, organizationId: organizatio
 
                 {/* A heads-up only: the task can still be assigned */}
                 {awayWarning && (
-                    <p role="status" className="text-xs text-amber-300 flex items-center gap-1.5">
+                    <p role="status" className="text-xs text-warning flex items-center gap-1.5">
                         <span className="material-symbols-outlined text-[14px]" aria-hidden="true">event_busy</span>{awayWarning}
                     </p>
                 )}
 
                 {error && (
-                    <p className="text-xs text-red-400 flex items-center gap-1.5">
+                    <p className="text-xs text-danger flex items-center gap-1.5">
                         <span className="material-symbols-outlined text-[14px]">error</span>{error}
                     </p>
                 )}

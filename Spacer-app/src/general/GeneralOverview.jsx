@@ -43,9 +43,9 @@ function UpdateRow({ row }) {
             </span>
             <div className="min-w-0 flex-1">
                 <p className="text-sm text-white truncate">{title}</p>
-                <p className="text-[11px] text-muted truncate">{row.actor?.name || "Someone"}</p>
+                <p className="text-caption text-muted truncate">{row.actor?.name || "Someone"}</p>
             </div>
-            <span className="text-[11px] text-muted whitespace-nowrap">{timeAgo(row.created_at)}</span>
+            <span className="text-caption text-muted whitespace-nowrap">{timeAgo(row.created_at)}</span>
         </li>
     )
 }
@@ -109,7 +109,7 @@ export default function GeneralOverview() {
                                     <DateBadge event={e} />
                                     <div className="min-w-0 flex-1">
                                         <p className="text-sm font-medium text-white truncate">{e.title}</p>
-                                        <p className="text-[11px] text-muted">{formatEventTime(e)}{meetingPlatform(e.external_url) ? ` · ${meetingPlatform(e.external_url)}` : ""}</p>
+                                        <p className="text-caption text-muted">{formatEventTime(e)}{meetingPlatform(e.external_url) ? ` · ${meetingPlatform(e.external_url)}` : ""}</p>
                                     </div>
                                     <CategoryTag categories={EVENT_CATEGORIES} value={e.category} />
                                 </Link>
@@ -128,9 +128,9 @@ export default function GeneralOverview() {
                                 <Avatar name={p.name} url={p.avatarUrl} />
                                 <div className="min-w-0 flex-1">
                                     <p className="text-sm font-medium text-white truncate">{p.name}</p>
-                                    <p className="text-[11px] text-muted truncate">{p.job_title || "No title yet"}</p>
+                                    <p className="text-caption text-muted truncate">{p.job_title || "No title yet"}</p>
                                 </div>
-                                {p.teams[0] && <span className="px-2 py-0.5 rounded-md border border-line text-[11px] text-soft">{p.teams[0].name}</span>}
+                                {p.teams[0] && <span className="px-2 py-0.5 rounded-md border border-line text-caption text-soft">{p.teams[0].name}</span>}
                             </Link>
                         ))}
                     </Panel>
