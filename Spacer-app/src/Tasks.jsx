@@ -8,6 +8,7 @@ import CreateTaskModal from "./partials/CreateTaskModal"
 import DepartmentTaskGroups from "./components/DepartmentTaskGroups"
 import Select from "./components/Select"
 import PlanetLoader from "./components/PlanetLoader"
+import { Button, PageHeader, Tabs } from "./components/ui"
 import TaskKeyBar from "./tasks/TaskKeyBar"
 import TaskComments from "./tasks/TaskComments"
 import { statusGroup, statusLabel } from "./taskStatuses"
@@ -237,55 +238,21 @@ export default function Tasks() {
                 <main className={`${sidebarCollapsed ? "md:ml-[72px]" : "md:ml-[260px]"} flex-1 flex flex-col transition-all duration-300 ease-out`}>
                     <div className="p-8 space-y-8 max-w-[1400px] w-full mx-auto">
 
-                        {/* Page Header */}
-                        <section className="flex items-start justify-between">
-                            <div className="flex flex-col">
-                                <div className="flex items-center gap-4">
-                                    <h1 className="text-2xl font-semibold text-white flex items-center gap-2">
-                                        All Tasks
-                                    </h1>
-                                    <button
-                                        onClick={() => setIsCreateTaskModalOpen(true)}
-                                        className="px-3 py-1.5 btn-primary-accent rounded-lg text-xs font-semibold hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1"
-                                    >
-                                        <span className="material-symbols-outlined text-[14px]">add</span>
-                                        <span>Add Task</span>
-                                    </button>
-                                </div>
-                                <p className="text-muted text-sm mt-1">
-                                    View all tasks across the organization.
-                                </p>
-                            </div>
-                            <div className="flex items-center gap-2 text-muted text-xs">
-                                <span className="material-symbols-outlined text-[16px]">task</span>
-                                <span>/</span>
-                                <span className="text-white font-medium">All Tasks</span>
-                            </div>
-                        </section>
-
-                        {/* Tab Switcher */}
-                        <div className="flex items-center gap-2 border-b border-line pb-1">
-                            <button
-                                onClick={() => setActiveTab("board")}
-                                className={`px-4 py-2 text-sm font-semibold transition-all border-b-2 cursor-pointer ${
-                                    activeTab === "board"
-                                        ? "border-accent-ink text-white"
-                                        : "border-transparent text-muted hover:text-white"
-                                }`}
-                            >
-                                Orbit Board
-                            </button>
-                            <button
-                                onClick={() => setActiveTab("standup")}
-                                className={`px-4 py-2 text-sm font-semibold transition-all border-b-2 cursor-pointer ${
-                                    activeTab === "standup"
-                                        ? "border-accent-ink text-white"
-                                        : "border-transparent text-muted hover:text-white"
-                                }`}
-                            >
-                                Daily Standup Sheet
-                            </button>
-                        </div>
+                        <PageHeader
+                            title="All Tasks"
+                            description="View all tasks across the organization."
+                            actions={<Button variant="primary" icon="add" onClick={() => setIsCreateTaskModalOpen(true)}>Add Task</Button>}
+                        >
+                            <Tabs
+                                label="Task views"
+                                value={activeTab}
+                                onChange={setActiveTab}
+                                items={[
+                                    { id: "board", label: "Orbit Board", icon: "view_kanban" },
+                                    { id: "standup", label: "Daily Standup Sheet", icon: "summarize" },
+                                ]}
+                            />
+                        </PageHeader>
 
                         {activeTab === "board" && (
                             <>

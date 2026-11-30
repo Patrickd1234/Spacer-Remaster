@@ -63,6 +63,7 @@ import useTaskWaiting from "./tasks/panel/useTaskWaiting"
 import { waitingLabel, newlyUnblocked } from "./tasks/waiting"
 import PersonPhoto from "./avatars/PersonPhoto"
 import { ACCEPTED, MAX_FILE_SIZE_MB, validateFile, getFileStyle, formatBytes } from "./fileUploads"
+import { Button, Dialog, PageHeader, Tabs } from "./components/ui"
 
 
 // How long a Kanban board message stays visible
@@ -539,7 +540,7 @@ function ProjectPage() {
     const boardTasksByColumn = groupTasksByColumn(visibleTasks, boardColumns)
     // Cards edged red when holding another department up, amber when held up
     const holdupRoles = isCrossDepartment ? taskHoldupRoles(linkedTasks) : new Map()
-    const HOLDUP_EDGE = { holding: "border-l-4 border-l-red-400", held: "border-l-4 border-l-amber-400" }
+    const HOLDUP_EDGE = { holding: "border-l-4 border-l-danger", held: "border-l-4 border-l-warning" }
     // New tasks go to the department being viewed, else yours, else the lead department
     const myProjectDepartmentId = projectDepartments.find((d) => myDepartments.some((m) => String(m.team_space_id) === String(d.team_space_id)))?.team_space_id
     const newTaskDepartmentId = departmentFilter.departmentId || myProjectDepartmentId || leadDepartmentId
@@ -1278,9 +1279,7 @@ function ProjectPage() {
         || null
 
     // Name and deadline: shown at once when saved, otherwise placeholder bars until the fetch returns
-    const projectHeading = project_name || isProjectLoaded
-        ? <h2 className="font-headline-xl text-2xl text-primary leading-tight shrink-0">{project_name || "Project not found"}</h2>
-        : <div className="h-8 w-56 rounded-md bg-line animate-pulse" aria-label="Loading project" />
+    const isProjectTitleLoading = !project_name && !isProjectLoaded
     const isDeadlinePending = !project_due_date && (!isProjectLoaded || canDeleteProject === null)
     const projectDeadline = isDeadlinePending
         ? <div className="h-7 w-32 rounded-full bg-line animate-pulse" aria-label="Loading deadline" />
@@ -1293,88 +1292,84 @@ function ProjectPage() {
             <main className={`${sidebarCollapsed ? "md:ml-[72px]" : "md:ml-[260px]"} p-4 md:p-lg h-[calc(100vh-64px)] overflow-y-auto scroll-hide transition-all duration-300 ease-out`}>
                 {/* Project Header */}
                 <div className="mb-lg">
-                    <div className="flex items-center gap-md flex-wrap">
-                        {projectHeading}
-                        {projectDeadline}
-                        {projectState.status === "closed" && (
-                            <span className="px-2.5 py-1 rounded-full border border-line text-caption font-semibold text-soft flex items-center gap-1" title="Closed from the Resolve tab; its managers can reopen it there">
-                                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">lock</span>
-                                Closed
-                            </span>
+                    <PageHeader
+                        title={project_name || "Project not found"}
+                        isTitleLoading={isProjectTitleLoading}
+                        meta={(
+                            <>
+                                {projectDeadline}
+                                {projectState.status === "closed" && (
+                                    <span className="px-2.5 py-1 rounded-full border border-line text-caption font-semibold text-soft flex items-center gap-1" title="Closed from the Resolve tab; its managers can reopen it there">
+                                        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">lock</span>
+                                        Closed
+                                    </span>
+                                )}
+                                {isCrossDepartment && (
+                                    <ProjectHealthPill
+                                        health={projectHealth({ departments: projectDepartments, tasks: linkedTasks, projectDueDate: project_due_date })}
+                                        onOpen={() => setActiveTab("departments")}
+                                    />
+                                )}
+                            </>
                         )}
-                        {isCrossDepartment && (
-                            <ProjectHealthPill
-                                health={projectHealth({ departments: projectDepartments, tasks: linkedTasks, projectDueDate: project_due_date })}
-                                onOpen={() => setActiveTab("departments")}
-                            />
-                        )}
-                    </div>
-                    {/* Sub-Tabs Navigation */}
-                    {/* Tabs scroll sideways on a phone */}
-                    <div role="tablist" aria-label="Project sections" className="flex items-center gap-sm mt-lg md:mt-xl mb-lg overflow-x-auto scroll-hide -mx-4 px-4 md:mx-0 md:px-0">
-                        {[
-                            { id: "summary", label: "Summary", icon: "dashboard" },
-                            { id: "tasks", label: "Orbit", icon: "view_kanban" },
-                            // Only projects shared by more than one department
-                            ...(hasDepartmentsTab ? [{ id: "departments", label: "Departments", icon: "lan" }] : []),
-                            { id: "timeline", label: "Timeline", icon: "view_timeline" },
-                            { id: "resolve", label: "Resolve", icon: "bolt" },
-                            { id: "files", label: "Public Files", icon: "folder" },
-                            { id: "members", label: "Members", icon: "group" },
-                            { id: "sprint", label: "Sprint", icon: "directions_run" },
-                            { id: "messages", label: "Messages", icon: "chat" }
-                        ].map(tab => (
-                            <button
-                                key={tab.id}
-                                type="button"
-                                role="tab"
-                                aria-selected={activeTab === tab.id}
-                                onClick={() => setActiveTab(tab.id)}
-                                className={`shrink-0 whitespace-nowrap flex items-center gap-2 px-3 md:px-4 py-2 rounded-md font-label-md text-xs transition-colors cursor-pointer ${activeTab === tab.id
-                                    ? "bg-accent/10 text-accent-ink font-semibold"
-                                    : "text-muted hover:text-white hover:bg-line/50"
-                                    }`}
-                            >
-                                <span className="material-symbols-outlined text-[18px]">{tab.icon}</span>
-                                {tab.label}
-                            </button>
-                        ))}
-
-                        {/* Trash — only when the server allows deleting this project */}
-                        {canDeleteProject === true && (
-                            <button
-                                type="button"
-                                title="Delete this project"
-                                onClick={() => setShowDeleteConfirm(true)}
-                                aria-label="Delete this project"
-                                className="ml-auto shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-md text-muted hover:text-danger hover:bg-danger/10 transition-colors cursor-pointer text-ui font-medium"
-                            >
-                                <span className="material-symbols-outlined text-[18px]">delete</span>
-                                <span className="hidden lg:inline">Delete project</span>
-                            </button>
-                        )}
-                        {canDeleteProject === false && (
-                            // Compact pill; the full reason shows in a tooltip on hover or focus
-                            <span
-                                tabIndex={0}
-                                aria-describedby="delete-locked-reason"
-                                className="group relative ml-auto shrink-0 flex items-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-panel px-2.5 py-1.5 text-small font-medium text-muted cursor-help outline-none hover:text-danger hover:border-danger/40 hover:bg-danger/10 focus-visible:text-danger focus-visible:border-danger/40 focus-visible:bg-danger/10 focus-visible:ring-2 focus-visible:ring-danger/30 transition-colors"
-                            >
-                                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">lock</span>
-                                Delete locked
-                                <span
-                                    id="delete-locked-reason"
-                                    role="tooltip"
-                                    className="pointer-events-none absolute right-0 top-full z-50 mt-2 w-64 whitespace-normal rounded-lg border border-line bg-surface1 px-3 py-2 text-left text-small font-normal leading-relaxed text-soft shadow-xl opacity-0 translate-y-1 transition-all duration-150 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0"
-                                >
-                                    {/* Every project has a department; its name may just not be readable here */}
-                                    Only an admin or team lead of {lockedDepartmentName
-                                        ? <span className="text-white font-semibold">{lockedDepartmentName}</span>
-                                        : "this project's department"} can delete this project.
-                                </span>
-                            </span>
-                        )}
-                    </div>
+                    >
+                        {/* Tabs scroll sideways on a phone */}
+                        <Tabs
+                            label="Project sections"
+                            value={activeTab}
+                            onChange={setActiveTab}
+                            items={[
+                                { id: "summary", label: "Summary", icon: "dashboard" },
+                                { id: "tasks", label: "Orbit", icon: "view_kanban" },
+                                // Only projects shared by more than one department
+                                ...(hasDepartmentsTab ? [{ id: "departments", label: "Departments", icon: "lan" }] : []),
+                                { id: "timeline", label: "Timeline", icon: "view_timeline" },
+                                { id: "resolve", label: "Resolve", icon: "bolt" },
+                                { id: "files", label: "Public Files", icon: "folder" },
+                                { id: "members", label: "Members", icon: "group" },
+                                { id: "sprint", label: "Sprint", icon: "directions_run" },
+                                { id: "messages", label: "Messages", icon: "chat" },
+                            ]}
+                            end={canDeleteProject === null ? null : (
+                                <>
+                                    {/* Trash — only when the server allows deleting this project */}
+                                    {canDeleteProject === true && (
+                                        <button
+                                            type="button"
+                                            title="Delete this project"
+                                            onClick={() => setShowDeleteConfirm(true)}
+                                            aria-label="Delete this project"
+                                            className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-md text-muted hover:text-danger hover:bg-danger/10 transition-colors cursor-pointer text-ui font-medium"
+                                        >
+                                            <span className="material-symbols-outlined text-[18px]">delete</span>
+                                            <span className="hidden lg:inline">Delete project</span>
+                                        </button>
+                                    )}
+                                    {canDeleteProject === false && (
+                                        // Compact pill; the full reason shows in a tooltip on hover or focus
+                                        <span
+                                            tabIndex={0}
+                                            aria-describedby="delete-locked-reason"
+                                            className="group relative shrink-0 flex items-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-panel px-2.5 py-1.5 text-small font-medium text-muted cursor-help outline-none hover:text-danger hover:border-danger/40 hover:bg-danger/10 focus-visible:text-danger focus-visible:border-danger/40 focus-visible:bg-danger/10 focus-visible:ring-2 focus-visible:ring-danger/30 transition-colors"
+                                        >
+                                            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">lock</span>
+                                            Delete locked
+                                            <span
+                                                id="delete-locked-reason"
+                                                role="tooltip"
+                                                className="pointer-events-none absolute right-0 top-full z-50 mt-2 w-64 whitespace-normal rounded-lg border border-line bg-surface1 px-3 py-2 text-left text-small font-normal leading-relaxed text-soft shadow-xl opacity-0 translate-y-1 transition-all duration-150 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0"
+                                            >
+                                                {/* Every project has a department; its name may just not be readable here */}
+                                                Only an admin or team lead of {lockedDepartmentName
+                                                    ? <span className="text-white font-semibold">{lockedDepartmentName}</span>
+                                                    : "this project's department"} can delete this project.
+                                            </span>
+                                        </span>
+                                    )}
+                                </>
+                            )}
+                        />
+                    </PageHeader>
                 </div>
                 {/* Tab Contents */}
                 <div id="content-area">
@@ -2121,58 +2116,31 @@ function ProjectPage() {
                 />
             )}
 
-            {/* ── Delete project confirmation modal ── */}
+            {/* ── Delete project confirmation ── */}
             {showDeleteConfirm && (
-                <div
-                    className="fixed inset-0 z-[150] flex items-center justify-center p-4"
-                    style={{ background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)" }}
-                    onClick={() => !deletingProject && setShowDeleteConfirm(false)}
-                >
-                    <div
-                        className="bg-surface1 border border-line rounded-2xl shadow-2xl w-full max-w-sm p-6"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        {/* Icon */}
-                        <div className="flex items-center justify-center w-14 h-14 rounded-full bg-danger/10 border border-danger/20 mx-auto mb-4">
-                            <span className="material-symbols-outlined text-danger text-[32px]">delete_forever</span>
-                        </div>
-
-                        {/* Text */}
-                        <h2 className="text-white font-semibold text-title text-center mb-2">Delete this project?</h2>
-                        <p className="text-muted text-ui text-center mb-1">You are about to permanently delete</p>
-                        <p className="text-white font-semibold text-body text-center mb-3">"{project_name}"</p>
-                        <p className="text-muted text-small text-center mb-6">
-                            All tasks, files, and chat channels in this project will also be removed. This cannot be undone.
-                        </p>
-                        {deleteProjectError && (
-                            <p role="alert" className="text-danger text-small text-center -mt-3 mb-4">{deleteProjectError}</p>
-                        )}
-
-                        {/* Buttons */}
-                        <div className="flex gap-3">
-                            <button
-                                type="button"
-                                onClick={() => { setShowDeleteConfirm(false); setDeleteProjectError("") }}
-                                disabled={deletingProject}
-                                className="flex-1 py-2.5 rounded-xl border border-line text-muted hover:bg-line hover:text-white text-ui font-semibold transition-colors cursor-pointer disabled:opacity-50"
-                            >
+                <Dialog
+                    size="sm"
+                    title="Delete this project?"
+                    isDismissable={!deletingProject}
+                    onClose={() => { setShowDeleteConfirm(false); setDeleteProjectError("") }}
+                    footer={(
+                        <>
+                            <Button onClick={() => { setShowDeleteConfirm(false); setDeleteProjectError("") }} disabled={deletingProject}>
                                 No, keep it
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleDeleteProject}
-                                disabled={deletingProject}
-                                className="flex-1 py-2.5 rounded-xl bg-danger-fill hover:bg-danger-fill/90 text-[#ffffff] text-ui font-semibold transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
-                            >
-                                {deletingProject ? (
-                                    <><PlanetLoader className="text-[16px]" />Deleting…</>
-                                ) : (
-                                    <><span className="material-symbols-outlined text-[16px]">delete</span>Yes, delete</>
-                                )}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                            </Button>
+                            <Button variant="danger" icon="delete" isLoading={deletingProject} onClick={handleDeleteProject}>
+                                {deletingProject ? "Deleting…" : "Yes, delete"}
+                            </Button>
+                        </>
+                    )}
+                >
+                    <p className="text-ui text-muted">
+                        You are about to permanently delete <span className="text-white font-semibold">"{project_name}"</span>. All tasks, files, and chat channels in this project will also be removed. This cannot be undone.
+                    </p>
+                    {deleteProjectError && (
+                        <p role="alert" className="text-danger text-small mt-3">{deleteProjectError}</p>
+                    )}
+                </Dialog>
             )}
 
             {/* ── Add Member modal ── */}

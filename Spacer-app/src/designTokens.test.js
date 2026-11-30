@@ -21,7 +21,7 @@ const CLASS_START = String.raw`(?<=^|[\s"'\x60:{(])`
 const RULES = [
     { name: "pixel text size (use text-micro … text-hero)", pattern: new RegExp(`${CLASS_START}text-\\[\\d+px\\]`), skipIcons: true },
     { name: "heavy weight (use font-semibold)", pattern: new RegExp(`${CLASS_START}font-(bold|extrabold|black)\\b`) },
-    { name: "Tailwind status/grey colour (use danger, warning, success, info, soft, muted, faint)", pattern: new RegExp(`${CLASS_START}(text|bg|border|ring|stroke|fill|from|to|via)-(red|rose|amber|yellow|green|emerald|blue|sky|gray|zinc|neutral|slate|stone)-\\d{2,3}\\b`) },
+    { name: "Tailwind status/grey colour (use danger, warning, success, info, soft, muted, faint)", pattern: new RegExp(`${CLASS_START}(text|bg|border(?:-[lrtbxy])?|ring|stroke|fill|from|to|via)-(red|rose|amber|yellow|green|emerald|blue|sky|gray|zinc|neutral|slate|stone)-\\d{2,3}\\b`) },
 ]
 
 test("components use the design tokens", () => {

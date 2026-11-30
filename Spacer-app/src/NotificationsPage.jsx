@@ -11,7 +11,8 @@ import {
     NOTIFICATIONS_READ_EVENT,
 } from "./notifications"
 import { NOTIFICATION_CATEGORIES, filterByCategory, unreadCounts, groupByDay, withReadState, withAllRead, mergeNewest, isUnread } from "./notificationsView"
-import { CategoryChips, OverflowMenu, NotificationRow, DayGroup } from "./components/NotificationsParts"
+import { CategoryChips, NotificationRow, DayGroup } from "./components/NotificationsParts"
+import { Button, EmptyState, Menu, PageHeader } from "./components/ui"
 
 const EMPTY_LIST = { rows: [], unread: [], hasMore: false, countError: null }
 
@@ -152,9 +153,11 @@ export default function NotificationsPage() {
         { label: "Refresh", icon: "refresh", onClick: reload },
         { label: "Notification settings", icon: "settings", onClick: () => navigate("/settings") },
     ]
-    const emptyText = isUnreadOnly
-        ? (category === "all" ? "You're all caught up." : `No unread notifications in ${categoryLabel}.`)
-        : (category === "all" ? "No notifications yet. Updates, blockers and assignments will show up here." : `Nothing in ${categoryLabel} yet.`)
+    const empty = isUnreadOnly
+        ? { title: category === "all" ? "You're all caught up." : `No unread notifications in ${categoryLabel}.`, description: null }
+        : category === "all"
+            ? { title: "No notifications yet.", description: "Updates, blockers and assignments will show up here." }
+            : { title: `Nothing in ${categoryLabel} yet.`, description: null }
 
     return (
         <div className="bg-canvas text-soft min-h-screen font-sans flex antialiased">
@@ -163,22 +166,21 @@ export default function NotificationsPage() {
                 <Header />
                 <main className={`${sidebarCollapsed ? "md:ml-[72px]" : "md:ml-[260px]"} flex-1 flex flex-col transition-all duration-300 ease-out`}>
                     <div className="p-4 md:p-8 space-y-6 max-w-[1100px] w-full mx-auto">
-                        <div className="flex items-start justify-between gap-4">
-                            <div>
-                                <h1 className="text-xl font-semibold text-white">Notifications</h1>
-                                <p className="text-ui text-muted mt-1">Project updates, blockers, and dependency changes.</p>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                                <button type="button" onClick={markAll} disabled={!userId || !hasUnread} className="flex items-center gap-1.5 h-9 px-3 rounded-lg border border-line text-small font-semibold text-soft hover:text-white hover:bg-line disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
-                                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">done_all</span>
-                                    <span className="hidden sm:inline">Mark all as read</span>
-                                    <span className="sm:hidden">Read all</span>
-                                </button>
-                                <OverflowMenu items={menu} />
-                            </div>
-                        </div>
-
-                        <CategoryChips category={category} counts={counts} onChange={setCategory} />
+                        <PageHeader
+                            title="Notifications"
+                            description="Project updates, blockers, and dependency changes."
+                            actions={(
+                                <>
+                                    <Button icon="done_all" onClick={markAll} disabled={!userId || !hasUnread}>
+                                        <span className="hidden sm:inline">Mark all as read</span>
+                                        <span className="sm:hidden">Read all</span>
+                                    </Button>
+                                    <Menu items={menu} label="More options" />
+                                </>
+                            )}
+                        >
+                            <CategoryChips category={category} counts={counts} onChange={setCategory} />
+                        </PageHeader>
 
                         {isInAppOff && (
                             <p className="text-small text-muted">In-app notifications are off in Settings, so the bell stays quiet. They&apos;re still listed here.</p>
@@ -192,13 +194,10 @@ export default function NotificationsPage() {
                                 Loading notifications…
                             </div>
                         ) : status.error ? (
-                            <div className="rounded-xl border border-line bg-panel p-md text-sm text-muted flex items-center justify-between gap-3">
-                                <span>{status.error}</span>
-                                <button type="button" onClick={reload} className="h-8 px-3 rounded-lg border border-line text-small font-semibold text-soft hover:text-white hover:bg-line cursor-pointer">Try again</button>
-                            </div>
+                            <EmptyState isFramed isError icon="error" title={status.error} action={<Button size="sm" icon="refresh" onClick={reload}>Try again</Button>} />
                         ) : (
                             <div className="space-y-6">
-                                {groups.length === 0 && <p className="rounded-xl border border-line bg-panel p-md text-sm text-muted">{emptyText}</p>}
+                                {groups.length === 0 && <EmptyState isFramed icon={isUnreadOnly ? "done_all" : "notifications"} title={empty.title} description={empty.description} />}
                                 {groups.map((group) => (
                                     <DayGroup key={group.key} heading={group.heading}>
                                         {group.items.map((n) => (

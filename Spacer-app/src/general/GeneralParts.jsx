@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
+import { Button, Chip as UiChip, Dialog, PageHeader } from "../components/ui"
 import Sidebar from "../partials/SidebarRouter"
 import Header from "../partials/header"
 import { TONE_CLASSES, categoryOf, initials, eventStart } from "./generalFormat"
@@ -24,48 +25,22 @@ export function GeneralShell({ page, section = "General Space", icon = "workspac
     )
 }
 
+// Thin wrappers so the General Space pages use the shared building blocks
 export function PageHeading({ title, subtitle, actions = null }) {
-    return (
-        <section className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-                <h1 className="text-2xl font-semibold text-white">{title}</h1>
-                {subtitle && <p className="text-muted text-sm mt-1">{subtitle}</p>}
-            </div>
-            {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-        </section>
-    )
+    return <PageHeader title={title} description={subtitle} actions={actions} />
 }
 
 export function PrimaryButton({ icon, children, ...props }) {
-    return (
-        <button type="button" {...props} className="flex items-center gap-2 bg-accent hover:bg-accent-hover text-on-accent font-semibold text-sm px-4 py-2 rounded-lg transition-colors cursor-pointer disabled:opacity-50">
-            {icon && <span className="material-symbols-outlined text-[18px]">{icon}</span>}
-            {children}
-        </button>
-    )
+    return <Button variant="primary" icon={icon} {...props}>{children}</Button>
 }
 
 export function SecondaryButton({ icon, children, ...props }) {
-    return (
-        <button type="button" {...props} className="flex items-center gap-2 border border-line hover:border-line-strong text-white text-sm px-3 py-2 rounded-lg transition-colors cursor-pointer disabled:opacity-50">
-            {icon && <span className="material-symbols-outlined text-[18px]">{icon}</span>}
-            {children}
-        </button>
-    )
+    return <Button variant="secondary" icon={icon} {...props}>{children}</Button>
 }
 
 // Filter chip; aria-pressed tells screen readers which one is on
 export function Chip({ isActive, onClick, children }) {
-    return (
-        <button
-            type="button"
-            aria-pressed={isActive}
-            onClick={onClick}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${isActive ? "bg-accent text-on-accent border-accent-ink" : "border-line text-soft hover:text-white hover:border-line-strong"}`}
-        >
-            {children}
-        </button>
-    )
+    return <UiChip isActive={isActive} onClick={onClick}>{children}</UiChip>
 }
 
 export function CategoryTag({ categories, value }) {
@@ -126,31 +101,7 @@ export function ErrorNote({ children, onRetry = null }) {
 
 // Centered dialog; Escape or the backdrop closes it
 export function Modal({ title, onClose, children, wide = false }) {
-    useEffect(() => {
-        const onKey = (e) => { if (e.key === "Escape") onClose() }
-        window.addEventListener("keydown", onKey)
-        return () => window.removeEventListener("keydown", onKey)
-    }, [onClose])
-
-    return (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={onClose}>
-            <div
-                role="dialog"
-                aria-modal="true"
-                aria-label={title}
-                onClick={(e) => e.stopPropagation()}
-                className={`w-full ${wide ? "max-w-2xl" : "max-w-lg"} max-h-[90vh] overflow-y-auto bg-panel border border-line rounded-xl p-6`}
-            >
-                <div className="flex items-center justify-between mb-5">
-                    <h2 className="text-lg font-semibold text-white">{title}</h2>
-                    <button type="button" onClick={onClose} aria-label="Close" className="text-muted hover:text-white cursor-pointer">
-                        <span className="material-symbols-outlined">close</span>
-                    </button>
-                </div>
-                {children}
-            </div>
-        </div>
-    )
+    return <Dialog title={title} onClose={onClose} size={wide ? "lg" : "md"}>{children}</Dialog>
 }
 
 export const INPUT_CLASS = "w-full bg-field border border-line focus:border-accent-ink rounded-lg px-3 py-2 text-white text-sm placeholder-muted focus:outline-none transition-colors"

@@ -13,6 +13,7 @@ import { createdToast, failedToast } from "./createDepartment";
 import { DEPARTMENT_CREATED_EVENT } from "./appEvents";
 import Select from "./components/Select";
 import PlanetLoader from "./components/PlanetLoader";
+import { Button, PageHeader, Tabs } from "./components/ui";
 import PersonPhoto from "./avatars/PersonPhoto";
 
 function Department() {
@@ -468,77 +469,51 @@ return (
 
             {/* Main Content Area */}
             <div className="p-8 flex-1 space-y-8">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
-                        <div className="flex items-center gap-2 text-muted text-xs mb-1">
-                            <span className="material-symbols-outlined text-[16px]">groups</span>
-                            <span>/</span>
-                            {isTitleLoading
-                                ? <span className="inline-block h-3 w-24 rounded bg-line animate-pulse" aria-hidden="true" />
-                                : <span className="text-white font-medium">{pageTitle}</span>}
-                        </div>
-                        {isTitleLoading
-                            ? <h1 className="h-8 w-56 rounded-lg bg-line animate-pulse" aria-label="Loading department" />
-                            : <h1 className="text-2xl font-semibold text-white">{pageTitle}</h1>}
-                        {loading ? (
-                            <p role="status" className="text-muted text-sm mt-1 flex items-center gap-2">
-                                <PlanetLoader className="text-[18px] text-accent-ink" />
-                                Loading {isTitleLoading ? "department" : pageTitle}…
-                            </p>
-                        ) : (
-                            <p className="text-muted text-sm mt-1">
-                                {filteredMembers.length} member{filteredMembers.length !== 1 ? "s" : ""} {isSuperAdmin && activeTeam ? `assigned to ${activeTeam.name}` : "in your department team"}
-                            </p>
-                        )}
-                        {!isSuperAdmin && !isAdminAnywhere && (
-                            <div className="mt-3">
-                                <DepartmentSwitcher />
-                            </div>
-                        )}
-                    </div>
-
-                    {(canAddMembers || canCreateDepartment) && (
-                        <div className="flex items-center gap-3">
-                            <button 
-                                onClick={() => { setAddMemberTab("existing"); setInviteError(""); setInviteSuccess(""); setShowAddMemberModal(true); }}
-                                className="px-4 py-2 bg-faint hover:bg-faint text-white text-xs font-semibold rounded-xl flex items-center gap-2 transition-all cursor-pointer"
-                            >
-                                <span className="material-symbols-outlined text-[18px]">person_add</span>
-                                Add Member
-                            </button>
-                            {canCreateDepartment && (
-                                <button
-                                    onClick={() => setShowCreateDeptModal(true)}
-                                    className="px-4 py-2 bg-accent text-on-accent hover:bg-accent-hover text-xs font-semibold rounded-xl flex items-center gap-2 transition-all cursor-pointer"
-                                >
-                                    <span className="material-symbols-outlined text-[18px]">add_circle</span>
-                                    Add Department
-                                </button>
+                <PageHeader
+                    title={pageTitle}
+                    isTitleLoading={isTitleLoading}
+                    description={(
+                        <>
+                            {loading ? (
+                                <p role="status" className="flex items-center gap-2">
+                                    <PlanetLoader className="text-[18px] text-accent-ink" />
+                                    Loading {isTitleLoading ? "department" : pageTitle}…
+                                </p>
+                            ) : (
+                                <p>
+                                    {filteredMembers.length} member{filteredMembers.length !== 1 ? "s" : ""} {isSuperAdmin && activeTeam ? `assigned to ${activeTeam.name}` : "in your department team"}
+                                </p>
                             )}
-                        </div>
+                            {!isSuperAdmin && !isAdminAnywhere && (
+                                <div className="mt-3">
+                                    <DepartmentSwitcher />
+                                </div>
+                            )}
+                        </>
                     )}
-                </div>
-
-                {/* Tab Navigation */}
-                <div className="flex items-center gap-sm mt-xl mb-lg">
-                    {[
-                        { id: "directory", label: "Directory", icon: "groups" },
-                        { id: "messages", label: "Messages", icon: "chat" }
-                    ].map(tab => (
-                        <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => setActiveTab(tab.id)}
-                            className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm transition-colors cursor-pointer ${activeTab === tab.id
-                                ? "bg-accent text-on-accent font-semibold shadow-sm"
-                                : "text-muted hover:text-white hover:bg-line/50"
-                                }`}
-                        >
-                            <span className="material-symbols-outlined text-[18px]">{tab.icon}</span>
-                            {tab.label}
-                        </button>
-                    ))}
-                </div>
+                    actions={(canAddMembers || canCreateDepartment) && (
+                        <>
+                            <Button icon="person_add" onClick={() => { setAddMemberTab("existing"); setInviteError(""); setInviteSuccess(""); setShowAddMemberModal(true); }}>
+                                Add Member
+                            </Button>
+                            {canCreateDepartment && (
+                                <Button variant="primary" icon="add_circle" onClick={() => setShowCreateDeptModal(true)}>
+                                    Add Department
+                                </Button>
+                            )}
+                        </>
+                    )}
+                >
+                    <Tabs
+                        label="Department sections"
+                        value={activeTab}
+                        onChange={setActiveTab}
+                        items={[
+                            { id: "directory", label: "Directory", icon: "groups" },
+                            { id: "messages", label: "Messages", icon: "chat" },
+                        ]}
+                    />
+                </PageHeader>
 
                 {activeTab === "directory" && (
                     <>

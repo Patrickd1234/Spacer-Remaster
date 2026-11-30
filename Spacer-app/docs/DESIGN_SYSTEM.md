@@ -80,6 +80,31 @@ Appearance > Card style: Solid (default; stored as `glassmorphism: "soft"`),
 Frosted (`"intense"`: the background shows through, blurred) or Flat (`"flat"`:
 no hover change).
 
+## Building blocks
+
+Step 2 (2026-11-30). Shared components in `src/components/ui/` (import from
+`./components/ui`); their classes and keyboard rules live in the pure
+`uiClasses.js` (tested in `uiClasses.test.js`).
+
+| Block | Use |
+|---|---|
+| `PageHeader` | The top of every app page: `title` (the page's h1), `meta` beside it, `description`, `actions` on the right, tabs as children. No in-page breadcrumb: the header bar shows where you are. |
+| `Button` | `variant` primary (the one main action, lime), secondary, ghost or danger; `size` sm (32px) or md (36px); `icon`, `isLoading`, `to` for links. |
+| `IconButton` | Square icon-only button; `label` is its accessible name and tooltip. |
+| `Tabs` | The tab row under a page title: lime underline on the selected tab, arrow keys between tabs, `end` slot outside the tab list. |
+| `SegmentedControl` | A few exclusive options side by side (radio group). |
+| `Chip` | On/off filter chip with an optional count. |
+| `Menu` | The ⋯ button with a short list of options (toggles, danger items). |
+| `Dialog` | Centred dialog: Escape/backdrop/close button, focus moves in, stays in, and returns. `footer` for the buttons. |
+| `EmptyState` | Nothing to show (or failed to load with `isError`), with an optional action. |
+
+Using them so far: page headers on Tasks, Notifications, Settings, Reports,
+Department, the project page and the General Space pages; tabs on Tasks,
+Department and the project page; the Reports scope switch; Notifications'
+chips, ⋯ menu and empty/error states; the dashboard panel messages; the delete
+project confirmation and the General Space dialogs. Other screens move over as
+they're touched.
+
 ## Not decided yet
 
 - The space background (stars, moon and planet arc behind every page, and in

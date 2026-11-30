@@ -1,8 +1,10 @@
+import { Button, EmptyState } from "./ui"
+
 // Cards and panel states shared by the organization overview and My Space
 
 const ACCENTS = {
     orange: "border-l-2 border-l-orange-500",
-    red: "border-l-2 border-l-red-500",
+    red: "border-l-2 border-l-danger",
 }
 
 export function StatCard({ value, label, sub, subIcon, accent = null, onRetry = null }) {
@@ -59,15 +61,12 @@ export function PanelLink({ onClick, children }) {
 // Centered empty or error message inside a panel
 export function PanelMessage({ icon, title, text, onRetry = null }) {
     return (
-        <div className="flex-1 flex flex-col items-center justify-center text-center gap-1.5 py-10 px-4" role={onRetry ? "alert" : undefined}>
-            <span className="material-symbols-outlined text-[28px] text-muted mb-1">{icon}</span>
-            <p className="text-sm font-semibold text-white">{title}</p>
-            <p className="text-xs text-muted max-w-xs">{text}</p>
-            {onRetry && (
-                <button type="button" onClick={onRetry} className="mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line text-xs text-muted hover:text-white hover:border-line-strong cursor-pointer">
-                    <span className="material-symbols-outlined text-[14px]">refresh</span> Retry
-                </button>
-            )}
-        </div>
+        <EmptyState
+            icon={icon}
+            title={title}
+            description={text}
+            isError={Boolean(onRetry)}
+            action={onRetry && <Button size="sm" icon="refresh" onClick={onRetry}>Retry</Button>}
+        />
     )
 }

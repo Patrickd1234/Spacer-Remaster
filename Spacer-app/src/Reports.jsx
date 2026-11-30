@@ -10,6 +10,7 @@ import { projectStatus, isInDoingColumn, matchesStatusFilter } from "./projectSt
 import PlanetLoader from "./components/PlanetLoader"
 import DepartmentScorecard from "./components/DepartmentScorecard"
 import { statusGroup } from "./taskStatuses"
+import { IconButton, PageHeader, SegmentedControl } from "./components/ui"
 
 const STATUS_COLORS = {
   todo: "#818cf8",
@@ -498,83 +499,48 @@ export default function Reports() {
         >
           <div className="p-6 md:p-8 space-y-7 max-w-[1400px] w-full mx-auto">
 
-            {/* ══════════════════════════════════════════════════════════════════════
-                1. UNIFIED HEADER & TOP CONTROLS BAR
-                ══════════════════════════════════════════════════════════════════════ */}
-            <div className="reports-rise relative z-20 bg-panel border border-line rounded-2xl p-5 md:p-6 shadow-sm">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                
-                {/* Title & Live Status */}
-                <div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <h1 className="text-2xl md:text-3xl font-semibold text-white tracking-tight">
-                      Reports & Analytics
-                    </h1>
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
-                        isRefreshing
-                          ? "bg-[var(--primary-color)]/10 text-accent-ink border-accent-ink/30 animate-pulse"
-                          : "bg-success/10 text-success border-success/25"
-                      }`}
-                    >
-                      <span
-                        className={`w-2 h-2 rounded-full ${
-                          isRefreshing ? "bg-[var(--primary-color)] animate-spin" : "bg-success"
-                        }`}
-                      />
-                      {isRefreshing ? "Syncing..." : "Live Data"}
-                    </span>
-                  </div>
-                  <p className="text-xs md:text-sm text-muted mt-1.5">
-                    Real-time performance metrics, team workload distribution, and milestone tracking.
-                  </p>
-                </div>
-
-                {/* Filter Controls Toolbar */}
-                <div className="flex flex-wrap lg:flex-nowrap items-center gap-3 shrink-0">
-                  
-                  {/* Scope Switcher Segmented Control (admins and up) */}
-                  {isAdminLevel && (
-                  <div className="bg-canvas p-1 rounded-xl border border-line flex items-center shadow-inner">
-                    <button
-                      type="button"
-                      onClick={() => setScope("workspace")}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                        scope === "workspace"
-                          ? "bg-accent text-on-accent shadow font-semibold"
-                          : "text-muted hover:text-white"
-                      }`}
-                    >
-                      Entire Workspace
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setScope("personal")}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                        scope === "personal"
-                          ? "bg-accent text-on-accent shadow font-semibold"
-                          : "text-muted hover:text-white"
-                      }`}
-                    >
-                      Assigned to Me
-                    </button>
-                  </div>
-                  )}
-
-                  {/* Manual Refresh Button */}
-                  <button
-                    type="button"
-                    onClick={() => fetchReportData(true)}
-                    disabled={isRefreshing}
-                    title="Force refresh data"
-                    className="shrink-0 bg-canvas hover:bg-surface1 border border-line hover:border-line-strong text-muted hover:text-white p-2 rounded-xl transition-all cursor-pointer flex items-center justify-center disabled:opacity-50 shadow-sm"
+            {/* 1. Header: title, live status, scope and refresh */}
+            <div className="reports-rise relative z-20">
+              <PageHeader
+                title="Reports & Analytics"
+                description="Real-time performance metrics, team workload distribution, and milestone tracking."
+                meta={(
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-caption font-semibold border ${
+                      isRefreshing
+                        ? "bg-accent/10 text-accent-ink border-accent-ink/30 animate-pulse"
+                        : "bg-success/10 text-success border-success/25"
+                    }`}
                   >
-                    <span className={`material-symbols-outlined text-[18px] ${isRefreshing ? "animate-spin text-accent-ink" : ""}`}>
-                      refresh
-                    </span>
-                  </button>
-                </div>
-              </div>
+                    <span className={`w-1.5 h-1.5 rounded-full ${isRefreshing ? "bg-accent-ink" : "bg-success"}`} />
+                    {isRefreshing ? "Syncing..." : "Live Data"}
+                  </span>
+                )}
+                actions={(
+                  <>
+                    {/* Scope (admins and up) */}
+                    {isAdminLevel && (
+                      <SegmentedControl
+                        label="Report scope"
+                        value={scope}
+                        onChange={setScope}
+                        items={[
+                          { id: "workspace", label: "Entire Workspace" },
+                          { id: "personal", label: "Assigned to Me" },
+                        ]}
+                      />
+                    )}
+                    <IconButton
+                      icon="refresh"
+                      label="Refresh data"
+                      variant="secondary"
+                      onClick={() => fetchReportData(true)}
+                      disabled={isRefreshing}
+                      className={isRefreshing ? "[&>span]:animate-spin" : ""}
+                    />
+                  </>
+                )}
+              />
             </div>
 
             {/* ══════════════════════════════════════════════════════════════════════

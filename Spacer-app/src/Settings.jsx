@@ -11,6 +11,7 @@ import { changePassword } from "./passwordChange"
 import { passwordStrengthError, PASSWORD_HINT } from "./passwordRules"
 import { LeaveOrganizationButton } from "./components/OrgExitControls"
 import { useMyAvatar } from "./avatars/myAvatar"
+import { PageHeader } from "./components/ui"
 
 export default function Settings() {
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
@@ -187,25 +188,10 @@ export default function Settings() {
             <main className={`${sidebarCollapsed ? "md:ml-[72px]" : "md:ml-[260px]"} flex-1 flex flex-col min-h-screen bg-canvas text-white transition-all duration-300 ease-out`}>
                 <div className="p-lg space-y-lg max-w-7xl w-full mx-auto">
 
-                    {/* Header & Breadcrumb */}
-                    <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-md">
-                        <div>
-                            <div className="flex items-center gap-2 text-muted text-xs mb-1">
-                                <Link to="/" className="hover:text-white transition-colors flex items-center gap-1">
-                                    <span className="material-symbols-outlined text-sm">home</span>
-                                    <span>Home</span>
-                                </Link>
-                                <span>/</span>
-                                <span className="text-white font-medium">Settings</span>
-                            </div>
-                            <h1 className="text-2xl font-semibold text-white flex items-center gap-3">
-                                Workspace Settings
-                            </h1>
-                            <p className="text-muted text-sm mt-1">
-                                Manage workspace configurations, preferences, security, and member access controls.
-                            </p>
-                        </div>
-                    </section>
+                    <PageHeader
+                        title="Workspace Settings"
+                        description="Manage workspace configurations, preferences, security, and member access controls."
+                    />
 
                     {/* Main Settings Layout Grid */}
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-lg items-start">
