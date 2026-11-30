@@ -80,6 +80,16 @@ export async function setTaskSprint(taskId, sprintId) {
     return { data: null, error }
 }
 
+// changes: [{ id, backlog_rank }] from moveInBacklog (migration 20261127090000).
+// Usually two rows; the first reorder of an unranked backlog ranks them all.
+export async function setBacklogRanks(changes) {
+    const results = await Promise.all(changes.map(({ id, backlog_rank }) =>
+        supabase.from("tasks").update({ backlog_rank }).eq("id", id).select("id")))
+    const failed = results.find((r) => r.error || !r.data?.length)
+    if (failed) console.error("Reordering the backlog failed:", failed.error)
+    return { data: null, error: failed ? failed.error || new Error("Task not updated") : null }
+}
+
 export async function setTaskPoints(taskId, points) {
     const { error } = await supabase.from("tasks").update({ story_points: points }).eq("id", taskId)
     if (error) console.error("Estimating task failed:", error)

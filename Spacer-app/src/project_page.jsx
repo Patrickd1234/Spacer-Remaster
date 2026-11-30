@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react"
-import { useParams } from "react-router-dom"
+import { useParams, useSearchParams } from "react-router-dom"
 import { supabase, getSessionUser } from "./supabase"
 import Sidebar from "./partials/SidebarRouter"
 import Header from "./partials/header"
@@ -34,12 +34,31 @@ import { OVERDUE_COLUMN, isTaskOverdue, groupTasksByColumn } from "./boardGroupi
 import { dedupeActivity } from "./projectActivity"
 import PlanetLoader from "./components/PlanetLoader"
 import TaskKeyBar from "./tasks/TaskKeyBar"
+import { useTaskKeyPrefixes } from "./tasks/taskKeyPrefixes"
+import { formatTaskKey } from "./tasks/taskKey"
+import TaskFilterBar from "./tasks/TaskFilterBar"
+import { FILTER_KEYS, filtersFrom, matchesTaskFilters } from "./tasks/taskFilters"
+import TaskListView from "./tasks/TaskListView"
+import { nextSort, parseSort, sortParam, sortTasks } from "./tasks/taskSort"
+import BulkEditBar from "./tasks/BulkEditBar"
+import SavedViewsMenu from "./tasks/SavedViewsMenu"
+import TaskLinksSection from "./tasks/TaskLinksSection"
+import { EpicCardProgress, EpicChip, EpicPicker, EpicTasksSection } from "./tasks/EpicParts"
+import { epicOf, epicsIn } from "./tasks/epics"
+import { createSavedView, deleteSavedView, fetchSavedViews } from "./tasks/savedViewsData"
+import { paramsFromSettings, settingsFromParams } from "./tasks/viewSettings"
+import { csvFileName, tasksToCsv } from "./tasks/taskCsv"
+import { labelsByIds } from "./labels/labelRules"
+import { toDay } from "./sprints/sprintMath"
 import TaskComments from "./tasks/TaskComments"
 import AwayBadge, { AwayDot } from "./availability/AwayBadge"
 import { useAwayPeriods } from "./availability/availabilityData"
 import ScheduleMeetingModal from "./meetings/ScheduleMeetingModal"
 import { MEETING_SAVED_EVENT } from "./appEvents"
 import PersonPhoto from "./avatars/PersonPhoto"
+import { SeverityBadge, SeverityPicker, TaskTypeIcon, TaskTypePicker } from "./tasks/TaskTypeParts"
+import { LabelChips, TaskLabelsSection } from "./labels/TaskLabels"
+import { addLabelToTask, addLabelToTasks, createLabel, fetchOrgLabels, fetchTaskLabels, removeLabelFromTask } from "./labels/labelsData"
 
 const ACCEPTED = [
     "image/*", "application/pdf", "application/msword",
@@ -59,6 +78,10 @@ const SPRINT_TASK_COLUMNS = "sprint_id, story_points, completed_at"
 const DEPARTMENT_TASK_COLUMNS = "team_space_id, blocked_by_task_id, blocked_at"
 // Added by migration 20261119100000_task_keys
 const TASK_KEY_COLUMNS = "task_key_scope, task_number"
+// Added by migration 20261127090000_phase1_quick_wins
+const PHASE1_TASK_COLUMNS = "type, backlog_rank"
+// Added by migration 20261127120000_epics_and_bug_severity
+const TYPE_DETAIL_COLUMNS = "epic_id, severity"
 
 // Wait for a burst of task changes (e.g. a drag that also logs) to settle before reloading the feed
 const ACTIVITY_RELOAD_DELAY_MS = 500
@@ -350,6 +373,60 @@ function ProjectPage() {
         }
     }
 
+    // Change some fields of one task (type, epic, severity); put them back if they don't save.
+    // The database's own messages (e.g. "The epic must be in the same project") are shown as they are.
+    const updateTaskFields = async (taskId, fields, failMessage) => {
+        const task = project_tasks.find(t => String(t.id) === String(taskId))
+        const previous = Object.fromEntries(Object.keys(fields).map(k => [k, task?.[k] ?? null]))
+        const apply = (values) => {
+            setSelectedTask(prev => (prev && String(prev.id) === String(taskId) ? { ...prev, ...values } : prev))
+            setProjectTasks(prevTasks => prevTasks.map(t => (String(t.id) === String(taskId) ? { ...t, ...values } : t)))
+        }
+        apply(fields)
+        const { data, error } = await supabase.from('tasks').update(fields).eq('id', taskId).select('id')
+        if (!error && data?.length) return
+        console.error("Error updating task", error)
+        apply(previous)
+        const readable = error?.code === "P0001" && error.message
+        showBoardNotice(readable || failMessage)
+    }
+    // Work item type (Task, Bug, Story, Epic). An epic that stops being one lets go of its tasks.
+    const updateTaskType = async (taskId, newType) => {
+        const task = project_tasks.find(t => String(t.id) === String(taskId))
+        await updateTaskFields(taskId, { type: newType }, "The task's type couldn't be changed. Please try again.")
+        if (task?.type === "epic" && newType !== "epic") {
+            setProjectTasks(prev => prev.map(t => (String(t.epic_id) === String(taskId) ? { ...t, epic_id: null } : t)))
+        }
+    }
+
+    // Labels: the organization's labels, and which ones each task here carries
+    const [orgLabels, setOrgLabels] = useState([])
+    const [taskLabelIds, setTaskLabelIds] = useState(() => new Map())
+    const loadLabels = async (taskIds) => {
+        const [{ data: labels }, { data: byTask }] = await Promise.all([fetchOrgLabels(), fetchTaskLabels(taskIds)])
+        setOrgLabels(labels)
+        setTaskLabelIds(byTask)
+    }
+    const setLabelsOf = (taskId, update) => setTaskLabelIds(prev => {
+        const next = new Map(prev)
+        next.set(taskId, update(prev.get(taskId) || []))
+        return next
+    })
+    // Resolves to an error message, or null once saved
+    const toggleTaskLabel = async (taskId, label, isOn) => {
+        setLabelsOf(taskId, ids => (isOn ? [...ids, label.id] : ids.filter(id => id !== label.id)))
+        const { error } = isOn ? await addLabelToTask(taskId, label.id) : await removeLabelFromTask(taskId, label.id)
+        if (!error) return null
+        setLabelsOf(taskId, ids => (isOn ? ids.filter(id => id !== label.id) : [...ids, label.id]))
+        return isOn ? "The label couldn't be added." : "The label couldn't be removed."
+    }
+    const createTaskLabel = async (taskId, name, color) => {
+        const { data, error } = await createLabel(organizationId, name, color)
+        if (error) return error.code === "23505" ? `There's already a "${name}" label.` : "The label couldn't be created."
+        setOrgLabels(prev => [...prev, data])
+        return toggleTaskLabel(taskId, data, true)
+    }
+
     const updateTaskSubtasks = async (taskId, newSubtasks) => {
         const task = project_tasks.find(t => String(t.id) === String(taskId))
         if (!task) return
@@ -476,6 +553,8 @@ function ProjectPage() {
     const invitedDepartments = allProjectDepartments.filter((d) => d.status === "invited")
     const [departmentsVersion, setDepartmentsVersion] = useState(0)
     const [departmentFilter, setDepartmentFilter] = useState({ departmentId: null, isBlockedOnly: false })
+    const [searchParams, setSearchParams] = useSearchParams()
+    const taskKeyPrefixes = useTaskKeyPrefixes()
     const [hasLoadedDepartments, setHasLoadedDepartments] = useState(false)
     useEffect(() => {
         if (!project_id) return undefined
@@ -530,9 +609,122 @@ function ProjectPage() {
     const hasDepartmentsTab = isCrossDepartment || invitedDepartments.length > 0
     // The board can show one department, or only blocked tasks; the Summary still counts everything
     const tasksById = new Map(project_tasks.map((t) => [String(t.id), t]))
-    const boardTasks = isCrossDepartment
+    const departmentTasks = isCrossDepartment
         ? project_tasks.filter((t) => matchesDepartmentFilter(t, departmentFilter, leadDepartmentId, tasksById))
         : project_tasks
+    // The filter bar's choices, kept in the address so a filtered board can be shared
+    const taskFilters = filtersFrom(searchParams)
+    const setTaskFilters = (next) => setTaskListParams(Object.fromEntries(FILTER_KEYS.map((key) => [key, next[key]])))
+    const taskKeyOf = (task) => formatTaskKey(taskKeyPrefixes.get(task.task_key_scope), task.task_number)
+    const boardTasks = departmentTasks.filter((t) => matchesTaskFilters(t, taskFilters, {
+        currentUserId,
+        keyOf: taskKeyOf,
+        labelIdsOf: (task) => taskLabelIds.get(task.id) || [],
+    }))
+    // Board or list, and the list's sort, also kept in the address
+    const taskView = searchParams.get("view") === "list" ? "list" : "board"
+    const taskSort = parseSort(searchParams.get("sort"))
+    const setTaskListParams = (changes) => setSearchParams((prev) => {
+        const params = new URLSearchParams(prev)
+        for (const [key, value] of Object.entries(changes)) {
+            if (value) params.set(key, value)
+            else params.delete(key)
+        }
+        return params
+    }, { replace: true })
+    const nameOfUser = (userId) => {
+        const user = orgUsers.find((u) => String(u.id) === String(userId))
+        return user ? user.name || user.email : null
+    }
+    const listTasks = sortTasks(boardTasks, taskSort, { nameOf: nameOfUser })
+
+    // Saved views (hidden until migration 20261127110000 is applied)
+    const [savedViews, setSavedViews] = useState([])
+    const [savedViewsAvailable, setSavedViewsAvailable] = useState(false)
+    useEffect(() => {
+        if (!project_id) return undefined
+        let active = true
+        fetchSavedViews(project_id).then(({ data, available }) => {
+            if (!active) return
+            setSavedViews(data)
+            setSavedViewsAvailable(available)
+        })
+        return () => { active = false }
+    }, [project_id])
+    const applySavedView = (view) => setTaskListParams(paramsFromSettings(view.settings))
+    const saveCurrentView = async ({ name, isShared }) => {
+        const { data, error } = await createSavedView(project_id, { name, isShared, settings: settingsFromParams(searchParams) })
+        if (error) return "The view couldn't be saved. Please try again."
+        setSavedViews((prev) => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)))
+        return null
+    }
+    const removeSavedView = async (view) => {
+        const { error } = await deleteSavedView(view.id)
+        if (error) return "The view couldn't be deleted."
+        setSavedViews((prev) => prev.filter((v) => v.id !== view.id))
+        return null
+    }
+
+    // Bulk changes in the list view: project managers only, on the ticked tasks still shown
+    const canBulkEdit = canDeleteProject === true
+    const [selectedTaskIds, setSelectedTaskIds] = useState(() => new Set())
+    const selectedVisibleIds = listTasks.filter((t) => selectedTaskIds.has(t.id)).map((t) => t.id)
+    const toggleSelectedTask = (taskId) => setSelectedTaskIds((prev) => {
+        const next = new Set(prev)
+        if (next.has(taskId)) next.delete(taskId)
+        else next.add(taskId)
+        return next
+    })
+    const selectAllShown = (isOn) => setSelectedTaskIds(isOn ? new Set(listTasks.map((t) => t.id)) : new Set())
+    // Resolves to an error message, or null once every ticked task is saved
+    const bulkUpdateTasks = async (fields) => {
+        const ids = selectedVisibleIds
+        const before = new Map(project_tasks.filter((t) => ids.includes(t.id)).map((t) => [t.id, t]))
+        setProjectTasks((prev) => prev.map((t) => (before.has(t.id) ? { ...t, ...fields } : t)))
+        const { data, error } = await supabase.from("tasks").update(fields).in("id", ids).select("id")
+        if (!error && data?.length === ids.length) return null
+        console.error("Bulk update failed:", error)
+        // Put back the tasks that didn't save
+        const saved = new Set((data || []).map((row) => row.id))
+        setProjectTasks((prev) => prev.map((t) => (before.has(t.id) && !saved.has(t.id) ? before.get(t.id) : t)))
+        return saved.size > 0 ? `Only ${saved.size} of ${ids.length} tasks were changed.` : "The tasks couldn't be changed. Please try again."
+    }
+    const bulkAddLabel = async (labelId) => {
+        const ids = selectedVisibleIds
+        const { error } = await addLabelToTasks(ids, labelId)
+        if (error) return "The label couldn't be added. Please try again."
+        setTaskLabelIds((prev) => {
+            const next = new Map(prev)
+            for (const id of ids) {
+                const current = next.get(id) || []
+                if (!current.includes(labelId)) next.set(id, [...current, labelId])
+            }
+            return next
+        })
+        return null
+    }
+    const exportTasksCsv = () => {
+        const csv = tasksToCsv(listTasks, {
+            keyOf: taskKeyOf,
+            nameOf: nameOfUser,
+            labelNamesOf: (task) => labelsByIds(taskLabelIds.get(task.id) || [], orgLabels).map((l) => l.name),
+        })
+        // The byte-order mark makes Excel read accented names correctly
+        const url = URL.createObjectURL(new Blob(["﻿", csv], { type: "text/csv;charset=utf-8" }))
+        const link = document.createElement("a")
+        link.href = url
+        link.download = csvFileName(project_name, toDay(new Date()))
+        link.click()
+        URL.revokeObjectURL(url)
+    }
+    // People to filter by: the project's members and anyone with a task here
+    const filterPeople = (() => {
+        const ids = new Set([...projectMembers.map((m) => String(m.user_id)), ...project_tasks.map((t) => String(t.assignee_id))])
+        return orgUsers
+            .filter((u) => ids.has(String(u.id)))
+            .map((u) => ({ id: u.id, name: u.name || u.email }))
+            .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }))
+    })()
     const boardTasksByColumn = groupTasksByColumn(boardTasks, boardColumns)
     // New tasks go to the department being viewed, else yours, else the lead department
     const myProjectDepartmentId = projectDepartments.find((d) => myDepartments.some((m) => String(m.team_space_id) === String(d.team_space_id)))?.team_space_id
@@ -846,6 +1038,8 @@ function ProjectPage() {
             let data = null
             let error = null
             for (const columns of [
+                `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PHASE1_TASK_COLUMNS}, ${TYPE_DETAIL_COLUMNS}`,
+                `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PHASE1_TASK_COLUMNS}`,
                 `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}`,
                 `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}`,
                 `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}`,
@@ -860,6 +1054,7 @@ function ProjectPage() {
                 // Show statuses as stored; they're only derived when subtasks are edited
                 const corrected = data || [];
                 setProjectTasks(corrected);
+                loadLabels(corrected.map(t => t.id));
                 const urlParams = new URLSearchParams(window.location.search);
                 const taskIdParam = urlParams.get("task_id");
                 if (taskIdParam) {
@@ -1357,14 +1552,50 @@ function ProjectPage() {
                         <div className="tab-pane block" id="section-tasks">
                             <div className="flex items-center gap-md flex-wrap">
                                 {isCrossDepartment && <DepartmentFilterBar departments={projectDepartments} filter={departmentFilter} onChange={setDepartmentFilter} />}
+                                <div role="group" aria-label="Show tasks as" className="ml-auto inline-flex rounded-lg border border-line overflow-hidden">
+                                    {[{ value: "board", label: "Board", icon: "view_kanban" }, { value: "list", label: "List", icon: "table_rows" }].map((option) => (
+                                        <button
+                                            key={option.value}
+                                            type="button"
+                                            aria-pressed={taskView === option.value}
+                                            onClick={() => setTaskListParams({ view: option.value === "board" ? "" : option.value })}
+                                            className={`flex items-center gap-1 px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors ${taskView === option.value ? "bg-[var(--primary-color)]/15 text-white" : "text-muted hover:text-white"}`}
+                                        >
+                                            <span className="material-symbols-outlined text-[16px]">{option.icon}</span>
+                                            {option.label}
+                                        </button>
+                                    ))}
+                                </div>
                                 <button
                                     type="button"
                                     onClick={() => { setCreateTaskInitialStatus("todo"); setIsCreateTaskModalOpen(true) }}
-                                    className="ml-auto flex items-center gap-1.5 px-3 py-1.5 btn-primary-accent rounded-lg text-sm font-semibold cursor-pointer"
+                                    className="flex items-center gap-1.5 px-3 py-1.5 btn-primary-accent rounded-lg text-sm font-semibold cursor-pointer"
                                 >
                                     <span className="material-symbols-outlined text-[18px]">add</span>
                                     Add Task
                                 </button>
+                            </div>
+                            <div className="mt-md flex items-start gap-2 flex-wrap">
+                                {savedViewsAvailable && (
+                                    <SavedViewsMenu
+                                        views={savedViews}
+                                        params={searchParams}
+                                        currentUserId={currentUserId}
+                                        canShare={canDeleteProject === true}
+                                        canManage={canDeleteProject === true}
+                                        onApply={applySavedView}
+                                        onSave={saveCurrentView}
+                                        onDelete={removeSavedView}
+                                    />
+                                )}
+                                <TaskFilterBar
+                                    filters={taskFilters}
+                                    onChange={setTaskFilters}
+                                    people={filterPeople}
+                                    labels={orgLabels}
+                                    shownCount={boardTasks.length}
+                                    totalCount={departmentTasks.length}
+                                />
                             </div>
                             {boardNotice && (
                                 <div role="status" className="mt-md px-md py-sm rounded-lg border border-[#f59e0b]/40 bg-[#f59e0b]/10 text-[#f59e0b] text-xs">
@@ -1376,6 +1607,48 @@ function ProjectPage() {
                                     Custom columns need a database update: run the <span className="text-white">20261026100000_project_columns</span> migration in Supabase.
                                 </p>
                             )}
+                            {taskView === "list" ? (
+                                <div className="mt-md space-y-sm">
+                                    <div className="flex items-center justify-end gap-2">
+                                        {canBulkEdit && selectedVisibleIds.length === 0 && listTasks.length > 0 && (
+                                            <p className="mr-auto text-xs text-muted">Tick tasks to change several at once.</p>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={exportTasksCsv}
+                                            disabled={listTasks.length === 0}
+                                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-line text-xs font-semibold text-soft hover:text-white hover:border-accent-ink cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                        >
+                                            <span className="material-symbols-outlined text-[16px]">download</span>
+                                            Export CSV
+                                        </button>
+                                    </div>
+                                    {canBulkEdit && selectedVisibleIds.length > 0 && (
+                                        <BulkEditBar
+                                            count={selectedVisibleIds.length}
+                                            people={filterPeople}
+                                            labels={orgLabels}
+                                            onUpdate={bulkUpdateTasks}
+                                            onAddLabel={bulkAddLabel}
+                                            onClear={() => setSelectedTaskIds(new Set())}
+                                        />
+                                    )}
+                                    <TaskListView
+                                        tasks={listTasks}
+                                        sort={taskSort}
+                                        onSort={(column) => setTaskListParams({ sort: sortParam(nextSort(taskSort, column)) })}
+                                        keyOf={taskKeyOf}
+                                        nameOf={nameOfUser}
+                                        labels={orgLabels}
+                                        labelIdsOf={(task) => taskLabelIds.get(task.id) || []}
+                                        onOpen={setSelectedTask}
+                                        canSelect={canBulkEdit}
+                                        selectedIds={selectedTaskIds}
+                                        onToggle={toggleSelectedTask}
+                                        onToggleAll={selectAllShown}
+                                    />
+                                </div>
+                            ) : (
                             <div className="flex gap-md overflow-x-auto scroll-hide pb-md mt-md" style={{ minHeight: 'calc(100vh - 280px)' }}>
                                 {[...boardColumns, OVERDUE_COLUMN].map((column, columnIndex) => {
                                     const columnTasks = boardTasksByColumn[column.key] ?? [];
@@ -1439,8 +1712,10 @@ function ProjectPage() {
                                                         onClick={() => setSelectedTask(task)}
                                                         className="bg-raised border border-line rounded-lg p-md cursor-grab active:cursor-grabbing hover:border-accent-ink/50 transition-all group"
                                                     >
-                                                        {/* Priority Badge */}
-                                                        <div className="mb-sm">
+                                                        {/* Type and priority */}
+                                                        <div className="mb-sm flex items-center flex-wrap gap-xs">
+                                                            <TaskTypeIcon type={task.type} />
+                                                            {task.type === "bug" && <SeverityBadge severity={task.severity} />}
                                                             <span className={`inline-flex items-center gap-xs px-sm py-[2px] rounded text-[10px] font-bold uppercase ${task.priority === 'urgent' ? 'bg-error/15 text-error' :
                                                                 task.priority === 'high' ? 'bg-[#f59e0b]/15 text-[#f59e0b]' :
                                                                     task.priority === 'medium' ? 'bg-tertiary/15 text-tertiary' :
@@ -1455,7 +1730,7 @@ function ProjectPage() {
                                                             </span>
                                                             {/* In the Overdue column, show the task's real status */}
                                                             {column.key === "overdue" && STATUS_LABELS[task.status] && (
-                                                                <span className="ml-xs inline-flex items-center px-sm py-[2px] rounded text-[10px] font-bold uppercase bg-line text-soft">
+                                                                <span className="inline-flex items-center px-sm py-[2px] rounded text-[10px] font-bold uppercase bg-line text-soft">
                                                                     {STATUS_LABELS[task.status]}
                                                                 </span>
                                                             )}
@@ -1466,6 +1741,10 @@ function ProjectPage() {
 
                                                         {/* Task Title */}
                                                         <h4 className="text-sm text-white font-bold leading-snug mb-xs">{task.title}</h4>
+                                                        <LabelChips labelIds={taskLabelIds.get(task.id) || []} labels={orgLabels} />
+                                                        {task.type === "epic"
+                                                            ? <EpicCardProgress epic={task} tasks={project_tasks} />
+                                                            : epicOf(task, project_tasks) && <div className="mb-xs"><EpicChip epic={epicOf(task, project_tasks)} /></div>}
 
                                                         {/* Waiting on another department / holding others up */}
                                                         {isCrossDepartment && <TaskDependencyNote task={task} tasks={project_tasks} departments={projectDepartments} />}
@@ -1573,6 +1852,7 @@ function ProjectPage() {
                                 })}
                                 {canManageColumns && <AddColumnTile columns={boardColumns} onAdd={handleAddColumn} saving={columnSaving} />}
                             </div>
+                            )}
                         </div>
                     )}
 
@@ -1903,10 +2183,24 @@ function ProjectPage() {
 
                         {/* Content */}
                         <div className="p-lg space-y-xl flex-1">
+                            {/* A change that didn't save (the board's notice, which this panel covers) */}
+                            {boardNotice && (
+                                <div role="status" className="px-md py-sm rounded-lg border border-[#f59e0b]/40 bg-[#f59e0b]/10 text-[#f59e0b] text-xs">
+                                    {boardNotice}
+                                </div>
+                            )}
                             <div>
                                 <h1 className="font-headline-lg text-white font-bold mb-sm leading-tight">{selectedTask.title}</h1>
                                 <TaskKeyBar task={selectedTask} className="mb-md" />
                                 <div className="flex flex-wrap gap-sm">
+                                    <TaskTypePicker type={selectedTask.type} canEdit={canEditTaskDetails} onChange={(type) => updateTaskType(selectedTask.id, type)} />
+                                    {selectedTask.type === "bug" && "severity" in selectedTask && (
+                                        <SeverityPicker
+                                            severity={selectedTask.severity}
+                                            canEdit={canEditTaskDetails}
+                                            onChange={(severity) => updateTaskFields(selectedTask.id, { severity }, "The severity couldn't be saved. Please try again.")}
+                                        />
+                                    )}
                                     {(() => {
                                         const isOverdue = isTaskOverdue(selectedTask);
                                         const displayStatus = isOverdue ? 'overdue' : selectedTask.status;
@@ -1968,10 +2262,43 @@ function ProjectPage() {
                                 )}
                             </div>
 
+                            <TaskLabelsSection
+                                labelIds={taskLabelIds.get(selectedTask.id) || []}
+                                labels={orgLabels}
+                                canEdit={canEditTaskDetails}
+                                onToggle={(label, isOn) => toggleTaskLabel(selectedTask.id, label, isOn)}
+                                onCreate={(name, color) => createTaskLabel(selectedTask.id, name, color)}
+                            />
+
+                            {selectedTask.type === "epic" ? (
+                                <EpicTasksSection epic={selectedTask} tasks={project_tasks} keyOf={taskKeyOf} onOpenTask={setSelectedTask} />
+                            ) : "epic_id" in selectedTask && (
+                                <EpicPicker
+                                    task={selectedTask}
+                                    epics={epicsIn(project_tasks)}
+                                    canEdit={canEditTaskDetails}
+                                    onChange={(epicId) => updateTaskFields(selectedTask.id, { epic_id: epicId }, "The task couldn't be moved to that epic. Please try again.")}
+                                    onOpenEpic={setSelectedTask}
+                                />
+                            )}
+
+                            <TaskLinksSection
+                                key={`links-${selectedTask.id}`}
+                                taskId={selectedTask.id}
+                                candidates={project_tasks}
+                                keyOf={taskKeyOf}
+                                canEdit={canEditTaskDetails}
+                                onOpenTask={(taskId) => {
+                                    const linked = project_tasks.find((t) => String(t.id) === String(taskId))
+                                    if (linked) setSelectedTask(linked)
+                                }}
+                            />
+
                             <div>
                                 <h3 className="font-label-md text-muted uppercase tracking-wider mb-sm flex items-center gap-xs">
-                                    <span className="material-symbols-outlined text-[16px]">format_list_bulleted</span>
-                                    Sub-tasks
+                                    <span className="material-symbols-outlined text-[16px]">{selectedTask.type === "story" ? "fact_check" : "format_list_bulleted"}</span>
+                                    {/* A story's checklist is what must be true for it to count as done */}
+                                    {selectedTask.type === "story" ? "Acceptance criteria" : "Sub-tasks"}
                                 </h3>
                                 {(() => {
                                     const canEditSubtasks = canEditTaskDetails;
@@ -2057,13 +2384,13 @@ function ProjectPage() {
                                                     ))}
                                                 </div>
                                             ) : (
-                                                <p className="text-xs text-muted/60 italic pb-xs">No sub-tasks yet.</p>
+                                                <p className="text-xs text-muted/60 italic pb-xs">{selectedTask.type === "story" ? "No acceptance criteria yet. Add what must be true for this story to be done." : "No sub-tasks yet."}</p>
                                             )}
                                             {canEditSubtasks && (
                                                 <form onSubmit={handleAddSubtask} className="flex items-center gap-xs pt-xs border-t border-line/10">
                                                     <input
                                                         type="text"
-                                                        placeholder="Add a sub-task..."
+                                                        placeholder={selectedTask.type === "story" ? "Add a criterion, e.g. Users can reset their password" : "Add a sub-task..."}
                                                         value={newSubtaskTitle}
                                                         onChange={(e) => setNewSubtaskTitle(e.target.value)}
                                                         className="flex-1 bg-canvas border border-line/20 rounded px-sm py-[5px] text-sm text-white placeholder-muted/40 focus:outline-none focus:border-primary/50"

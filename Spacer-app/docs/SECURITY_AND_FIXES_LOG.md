@@ -311,6 +311,10 @@ All in `supabase/migrations/`; undo scripts in `supabase/rollback/`. Migrations 
 | `20261124090000_pin_org_roles_to_org.sql` | ✅ (24 Nov) | ✅ |
 | `20261126090000_realtime_direct_messages.sql` | ✅ (26 Nov) | ✅ |
 | `20261126100000_delete_channel_message.sql` | ✅ (26 Nov) | ✅ |
+| `20261127090000_phase1_quick_wins.sql` | ✅ (27 Nov) | ✅ |
+| `20261127100000_drop_time_entries.sql` | ✅ (27 Nov) | ✅ |
+| `20261127110000_phase2_find_and_view.sql` | ✅ (27 Nov) | ✅ |
+| `20261127120000_epics_and_bug_severity.sql` | ✅ (27 Nov) | ✅ |
 
 Undo scripts restore the **previous, insecure** state. Use them only to unblock the app while a policy is fixed.
 

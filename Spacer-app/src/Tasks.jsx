@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 import { supabase, getSessionUser } from "./supabase"
 import Sidebar from "./partials/SidebarRouter"
 import Header from "./partials/header"
@@ -10,6 +10,15 @@ import Select from "./components/Select"
 import PlanetLoader from "./components/PlanetLoader"
 import TaskKeyBar from "./tasks/TaskKeyBar"
 import TaskComments from "./tasks/TaskComments"
+import TaskFilterBar from "./tasks/TaskFilterBar"
+import { FILTER_KEYS, filtersFrom, hasFilters, matchesTaskFilters } from "./tasks/taskFilters"
+import { useTaskKeyPrefixes } from "./tasks/taskKeyPrefixes"
+import { formatTaskKey } from "./tasks/taskKey"
+import { TaskTypeIcon } from "./tasks/TaskTypeParts"
+import { LabelChips } from "./labels/TaskLabels"
+import { fetchAllTaskLabels, fetchOrgLabels } from "./labels/labelsData"
+
+const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
 
 const PRIORITY_STYLE = {
     urgent: "bg-red-500/15 text-red-400 border-red-500/30",
@@ -18,7 +27,7 @@ const PRIORITY_STYLE = {
     low: "bg-[var(--primary-color)]/15 text-accent-ink border-accent-ink/30",
 }
 
-function TaskCard({ task, onClick }) {
+function TaskCard({ task, onClick, labelIds = [], labels = [] }) {
     const isOverdue = task.status !== "done" && task.due_date && new Date(task.due_date) < new Date()
 
     return (
@@ -26,9 +35,11 @@ function TaskCard({ task, onClick }) {
             onClick={onClick}
             className="bg-raised border border-line rounded-xl p-4 cursor-pointer hover:border-accent-ink/50 transition-all duration-200 group flex flex-col gap-1.5"
         >
-            <h4 className={`font-semibold text-sm leading-snug ${task.status === "done" ? "line-through text-muted" : "text-white"}`}>
-                {task.title || task.name || "Untitled"}
+            <h4 className={`font-semibold text-sm leading-snug flex items-start gap-1.5 ${task.status === "done" ? "line-through text-muted" : "text-white"}`}>
+                <TaskTypeIcon type={task.type} className="text-[16px] shrink-0" />
+                <span>{task.title || task.name || "Untitled"}</span>
             </h4>
+            <LabelChips labelIds={labelIds} labels={labels} />
 
             {(task.project_name || task.description) && (
                 <p className="text-[11px] text-muted truncate">
@@ -56,6 +67,11 @@ export default function Tasks() {
     // Super admins see tasks grouped by department → project
     const [departments, setDepartments] = useState([])
     const [isCreateTaskModalOpen, setIsCreateTaskModalOpen] = useState(false)
+    // Filters, kept in the address like on a project's board
+    const [searchParams, setSearchParams] = useSearchParams()
+    const [orgLabels, setOrgLabels] = useState([])
+    const [taskLabelIds, setTaskLabelIds] = useState(() => new Map())
+    const taskKeyPrefixes = useTaskKeyPrefixes()
 
     // Standup Tab states
     const [activeTab, setActiveTab] = useState("board")
@@ -95,7 +111,7 @@ export default function Tasks() {
 
                 let query = supabase
                     .from("tasks")
-                    .select("*, project:project_spaces(name, team_space_id)")
+                    .select("*, project:project_spaces(name, team_space_id), assignee:users!tasks_assignee_id_fkey(name, email)")
 
                 if (currentOrgId) {
                     query = query.eq("organization_id", currentOrgId)
@@ -124,6 +140,10 @@ export default function Tasks() {
                     project_name: t.project?.name || null,
                     project_team_space_id: t.project?.team_space_id ?? null,
                 })))
+                // Labels for the cards and the label filter (empty before migration 20261127090000)
+                const [{ data: labels }, { data: byTask }] = await Promise.all([fetchOrgLabels(), fetchAllTaskLabels()])
+                setOrgLabels(labels)
+                setTaskLabelIds(byTask)
             } catch (err) {
                 console.error("Error fetching tasks:", err)
             } finally {
@@ -221,10 +241,30 @@ export default function Tasks() {
         }
     }
 
-    const todoTasks = tasks.filter(t => t.status === "todo")
-    const inProgressTasks = tasks.filter(t => t.status === "in_progress")
-    const doneTasks = tasks.filter(t => t.status === "done")
-    const overdueTasks = tasks.filter(t => t.status !== "done" && t.due_date && new Date(t.due_date) < new Date())
+    const taskFilters = filtersFrom(searchParams)
+    const isFiltered = hasFilters(taskFilters)
+    const setTaskFilters = (next) => setSearchParams((prev) => {
+        const params = new URLSearchParams(prev)
+        for (const key of FILTER_KEYS) {
+            if (next[key]) params.set(key, next[key])
+            else params.delete(key)
+        }
+        return params
+    }, { replace: true })
+    const labelIdsOf = (task) => taskLabelIds.get(task.id) || []
+    const shownTasks = tasks.filter((t) => matchesTaskFilters(t, taskFilters, {
+        currentUserId: currentUserProfile?.id,
+        keyOf: (task) => formatTaskKey(taskKeyPrefixes.get(task.task_key_scope), task.task_number),
+        labelIdsOf,
+    }))
+    // Filter choices from the tasks themselves: the people and projects that have tasks
+    const filterPeople = [...new Map(tasks.filter((t) => t.assignee_id).map((t) => [t.assignee_id, { id: t.assignee_id, name: t.assignee?.name || t.assignee?.email || "Someone" }])).values()].sort(byName)
+    const filterProjects = [...new Map(tasks.filter((t) => t.project_id).map((t) => [t.project_id, { id: t.project_id, name: t.project_name || "Project" }])).values()].sort(byName)
+
+    const todoTasks = shownTasks.filter(t => t.status === "todo")
+    const inProgressTasks = shownTasks.filter(t => t.status === "in_progress")
+    const doneTasks = shownTasks.filter(t => t.status === "done")
+    const overdueTasks = shownTasks.filter(t => t.status !== "done" && t.due_date && new Date(t.due_date) < new Date())
     const openCount = todoTasks.length + inProgressTasks.length
 
     return (
@@ -309,6 +349,18 @@ export default function Tasks() {
                                     </section>
                                 )}
 
+                                {!loading && tasks.length > 0 && (
+                                    <TaskFilterBar
+                                        filters={taskFilters}
+                                        onChange={setTaskFilters}
+                                        people={filterPeople}
+                                        labels={orgLabels}
+                                        projects={filterProjects}
+                                        shownCount={shownTasks.length}
+                                        totalCount={tasks.length}
+                                    />
+                                )}
+
                                 {/* Orbit Board Section Header */}
                                 <section className="space-y-4">
                                     <div className="flex items-center justify-between">
@@ -327,6 +379,12 @@ export default function Tasks() {
                                                 </div>
                                             ))}
                                         </div>
+                                    ) : isFiltered && shownTasks.length === 0 ? (
+                                        <div className="bg-raised border border-line rounded-xl flex flex-col items-center justify-center p-8 text-center">
+                                            <span className="material-symbols-outlined text-muted text-4xl mb-2">filter_alt_off</span>
+                                            <h4 className="text-base font-semibold text-white">No tasks match these filters</h4>
+                                            <button type="button" onClick={() => setTaskFilters({})} className="mt-2 text-sm text-accent-ink hover:underline cursor-pointer">Clear filters</button>
+                                        </div>
                                     ) : openCount === 0 && doneTasks.length === 0 ? (
                                         <div className="bg-raised border border-line rounded-xl flex flex-col items-center justify-center p-8 text-center flex-1">
                                             <div className="text-5xl mb-4">🎉</div>
@@ -334,7 +392,7 @@ export default function Tasks() {
                                             <p className="text-muted text-sm max-w-xs mt-2">There are no open tasks in the organization right now.</p>
                                         </div>
                                     ) : isSuperAdmin ? (
-                                        <DepartmentTaskGroups tasks={tasks} departments={departments} onSelectTask={setSelectedTask} />
+                                        <DepartmentTaskGroups tasks={shownTasks} departments={departments} onSelectTask={setSelectedTask} />
                                     ) : (
                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
                                             {/* TO-DO Column */}
@@ -354,6 +412,8 @@ export default function Tasks() {
                                                             key={task.id}
                                                             task={task}
                                                             onClick={() => setSelectedTask(task)}
+                                                            labelIds={labelIdsOf(task)}
+                                                            labels={orgLabels}
                                                         />
                                                     ))}
                                                 </div>
@@ -376,6 +436,8 @@ export default function Tasks() {
                                                             key={task.id}
                                                             task={task}
                                                             onClick={() => setSelectedTask(task)}
+                                                            labelIds={labelIdsOf(task)}
+                                                            labels={orgLabels}
                                                         />
                                                     ))}
                                                 </div>
@@ -398,6 +460,8 @@ export default function Tasks() {
                                                             key={task.id}
                                                             task={task}
                                                             onClick={() => setSelectedTask(task)}
+                                                            labelIds={labelIdsOf(task)}
+                                                            labels={orgLabels}
                                                         />
                                                     ))}
                                                 </div>

@@ -5,8 +5,9 @@ import { PrimaryButton, SecondaryButton, ErrorNote } from "../general/GeneralPar
 import { sprintTotals, daysLeft, burndownSeries, velocityHistory, nextSprintDefaults, parseDay, dateRange, pointsLabel } from "./sprintMath"
 import {
     fetchSprints, fetchCanEditProject, createSprint, updateSprint, deleteSprint,
-    startSprint, completeSprint, setTaskSprint, setTaskPoints, sprintErrorMessage,
+    startSprint, completeSprint, setTaskSprint, setTaskPoints, setBacklogRanks, sprintErrorMessage,
 } from "./sprintData"
+import { moveInBacklog, sortBacklog } from "./backlogOrder"
 import { BurndownChart, VelocityChart } from "./SprintCharts"
 import {
     StatusPill, TaskLine, TasksByStatus, SprintFormModal,
@@ -146,7 +147,10 @@ export default function SprintTab({ projectId, tasks, onTasksChange, canManage, 
     const velocity = useMemo(() => velocityHistory(sprints), [sprints])
     const nameOf = useMemo(() => new Map((members || []).map((m) => [m.user_id, m.user?.name || m.user?.email])), [members])
     const tasksIn = (sprintId) => tasks.filter((t) => t.sprint_id === sprintId)
-    const backlog = tasks.filter((t) => !t.sprint_id && t.status !== "done")
+    // In the order the team set (backlog_rank); tasks never ordered follow, newest first
+    const backlog = sortBacklog(tasks.filter((t) => !t.sprint_id && t.status !== "done"))
+    // The order can only be saved once migration 20261127090000 adds backlog_rank
+    const canReorder = canManage && backlog.length > 1 && tasks.some((t) => "backlog_rank" in t)
 
     const patchTask = (taskId, fields) => onTasksChange((prev) => prev.map((t) => (t.id === taskId ? { ...t, ...fields } : t)))
 
@@ -167,6 +171,21 @@ export default function SprintTab({ projectId, tasks, onTasksChange, canManage, 
         if (error) {
             patchTask(task.id, { sprint_id: task.sprint_id })
             setActionError(sprintErrorMessage(error, "Couldn't move the task."))
+        }
+    }
+
+    // Move a backlog task up or down one place; put the old order back if it doesn't save
+    const moveInBacklogBy = async (index, step) => {
+        const { changes } = moveInBacklog(backlog, index, index + step)
+        if (changes.length === 0) return
+        setActionError("")
+        const previous = new Map(changes.map((c) => [c.id, tasks.find((t) => t.id === c.id)?.backlog_rank ?? null]))
+        const ranks = new Map(changes.map((c) => [c.id, c.backlog_rank]))
+        onTasksChange((prev) => prev.map((t) => (ranks.has(t.id) ? { ...t, backlog_rank: ranks.get(t.id) } : t)))
+        const { error } = await setBacklogRanks(changes)
+        if (error) {
+            onTasksChange((prev) => prev.map((t) => (previous.has(t.id) ? { ...t, backlog_rank: previous.get(t.id) } : t)))
+            setActionError("Couldn't save the new order.")
         }
     }
 
@@ -217,7 +236,7 @@ export default function SprintTab({ projectId, tasks, onTasksChange, canManage, 
         />
     )
 
-    const backlogTask = (task) => (
+    const backlogTask = (task, index) => (
         <TaskLine
             key={task.id}
             task={task}
@@ -225,6 +244,16 @@ export default function SprintTab({ projectId, tasks, onTasksChange, canManage, 
             canEstimate={canEstimate}
             onPoints={handlePoints}
             onOpen={onOpenTask}
+            order={canReorder ? (
+                <div className="flex flex-col -my-1">
+                    <button type="button" onClick={() => moveInBacklogBy(index, -1)} disabled={index === 0} aria-label={`Move ${task.title} up`} title="Move up" className="h-4 flex items-center text-muted hover:text-white disabled:opacity-30 cursor-pointer disabled:cursor-default">
+                        <span className="material-symbols-outlined text-[16px]">keyboard_arrow_up</span>
+                    </button>
+                    <button type="button" onClick={() => moveInBacklogBy(index, 1)} disabled={index === backlog.length - 1} aria-label={`Move ${task.title} down`} title="Move down" className="h-4 flex items-center text-muted hover:text-white disabled:opacity-30 cursor-pointer disabled:cursor-default">
+                        <span className="material-symbols-outlined text-[16px]">keyboard_arrow_down</span>
+                    </button>
+                </div>
+            ) : null}
             action={canManage && openSprints.length > 0 ? (
                 <Select
                     aria-label={`Add ${task.title} to a sprint`}
@@ -271,7 +300,7 @@ export default function SprintTab({ projectId, tasks, onTasksChange, canManage, 
 
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
                 <Panel title={`Backlog (${backlog.length})`}>
-                    <p className="text-xs text-muted -mt-2">Open tasks not in a sprint. {canEstimate ? "Estimate them in story points." : ""}</p>
+                    <p className="text-xs text-muted -mt-2">Open tasks not in a sprint, most important first. {canReorder ? "Use the arrows to set the order. " : ""}{canEstimate ? "Estimate them in story points." : ""}</p>
                     <div className="space-y-1.5 max-h-[460px] overflow-y-auto pr-1">
                         {backlog.length === 0 ? <p className="text-xs text-faint py-3">The backlog is empty.</p> : backlog.map(backlogTask)}
                     </div>

@@ -3,6 +3,8 @@ import { supabase, getSessionUser } from "../supabase";
 import Select from "../components/Select";
 import { useAwayPeriods } from "../availability/availabilityData";
 import { assignWarning, assigneeOptionLabel, dayKeyOf, withAvailability } from "../availability/availability";
+import { BUG_SEVERITIES, DEFAULT_TASK_TYPE, TASK_TYPES, canReplaceDescription, descriptionTemplate } from "../tasks/taskTypes";
+import { TaskTypeIcon } from "../tasks/TaskTypeParts";
 
 const byName = (a, b) => (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" });
 
@@ -88,6 +90,13 @@ export default function CreateTaskModal({ projectId, organizationId: organizatio
     const [dueDate, setDueDate] = useState(String(initialDate || "").slice(0, 10));
     const [status, setStatus] = useState(STATUS_OPTIONS.some(o => o.value === initialStatus) ? initialStatus : "todo");
     const [priority, setPriority] = useState("medium");
+    const [type, setType] = useState(DEFAULT_TASK_TYPE);
+    const [severity, setSeverity] = useState("");
+    // Bugs and stories start from a template, unless something is already written
+    const chooseType = (nextType) => {
+        if (canReplaceDescription(description)) setDescription(descriptionTemplate(nextType));
+        setType(nextType);
+    };
     const [assigneeId, setAssigneeId] = useState("");
     const [teamSpaces, setTeamSpaces] = useState([]);
     const [selectedTeamSpaceId, setSelectedTeamSpaceId] = useState(teamSpaceId || initialTeamSpaceId || "");
@@ -257,6 +266,9 @@ export default function CreateTaskModal({ projectId, organizationId: organizatio
                 assignee_id: assigneeId || null,
                 created_by: userData?.user?.id || null,
                 status,
+                // Sent only when it isn't the default, so tasks can still be created before migration 20261127090000
+                ...(type !== DEFAULT_TASK_TYPE ? { type } : {}),
+                ...(type === "bug" && severity ? { severity } : {}),
                 // Only cross-department projects send it (the column comes with that migration)
                 ...(hasDepartments ? { team_space_id: taskDepartmentId } : {}),
             })
@@ -294,6 +306,45 @@ export default function CreateTaskModal({ projectId, organizationId: organizatio
                 <div>
                     <Label htmlFor="task-title" isRequired>Task Name</Label>
                     <input id="task-title" className={fieldClass} placeholder="Enter the task name" type="text" value={title} onChange={(e) => setTitle(e.target.value)} />
+                </div>
+
+                <div>
+                    <Label>Type</Label>
+                    <div role="radiogroup" aria-label="Type" className="flex flex-wrap gap-2">
+                        {TASK_TYPES.map((t) => (
+                            <button
+                                key={t.value}
+                                type="button"
+                                role="radio"
+                                aria-checked={type === t.value}
+                                onClick={() => chooseType(t.value)}
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${type === t.value ? "border-accent-ink bg-[var(--primary-color)]/10 text-white" : "border-line bg-panel text-muted hover:text-white"}`}
+                            >
+                                <TaskTypeIcon type={t.value} className="text-[16px]" />
+                                {t.label}
+                            </button>
+                        ))}
+                    </div>
+                    {type === "bug" && (
+                        <div className="mt-3">
+                            <Label>Severity <span className="text-muted">(how bad is it?)</span></Label>
+                            <div role="radiogroup" aria-label="Severity" className="flex flex-wrap gap-2">
+                                {BUG_SEVERITIES.map((s) => (
+                                    <button
+                                        key={s.value}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={severity === s.value}
+                                        title={s.hint}
+                                        onClick={() => setSeverity(severity === s.value ? "" : s.value)}
+                                        className={`px-3 py-1 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${severity === s.value ? s.tone : "border-line bg-panel text-muted hover:text-white"}`}
+                                    >
+                                        {s.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 <div>
