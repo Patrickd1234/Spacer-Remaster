@@ -13,6 +13,8 @@ import { visibleProjects } from "../projectVisibility"
 import { PROJECT_CREATED_EVENT, TOGGLE_NAV_EVENT } from "../appEvents"
 import { useHoldups } from "../holdupsData"
 import { heldUpProjects } from "../holdups"
+import OrgMark from "../components/OrgMark"
+import useOrgLogo from "../useOrgLogo"
 
 // Projects (among `projectIds`) the signed-in user was added to or has a task in.
 // On a failed lookup that part counts as none, so nothing extra is shown.
@@ -180,6 +182,8 @@ export default function WorkspaceSidebar({ userEmail = "", userData = null, onCo
 
     // Super admins: every department in the organization
     const orgId = dbUser?.organization_id
+    // The logo shown instead of the initial (Settings > General & Workspace)
+    const orgLogo = useOrgLogo(orgId)
     useEffect(() => {
         if (!isSuperAdmin || !orgId) return
         let active = true
@@ -228,9 +232,7 @@ export default function WorkspaceSidebar({ userEmail = "", userData = null, onCo
                 <div className={`px-4 pb-4 mb-3 border-b border-line flex items-center ${isExpanded ? "justify-between" : "justify-center"}`}>
                     {isExpanded && (
                         <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-7 h-7 rounded-md bg-primary-accent-dim text-primary-accent flex items-center justify-center font-semibold text-ui shrink-0">
-                                {orgName.charAt(0).toUpperCase()}
-                            </div>
+                            <OrgMark name={orgName} logoUrl={orgLogo.url} onError={orgLogo.onError} />
                             {orgName
                                 ? <span className="font-semibold text-body text-white truncate">{orgName}</span>
                                 : <span className="h-3.5 w-24 rounded bg-line animate-pulse" aria-label="Loading organization" />}

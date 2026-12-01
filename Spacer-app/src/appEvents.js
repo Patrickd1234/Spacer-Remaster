@@ -25,3 +25,6 @@ export const requestCreate = (action) => window.dispatchEvent(new CustomEvent(OP
 export const OPEN_PALETTE_EVENT = "open_command_palette";
 // Open or close the sidebar on a phone (the header's menu button); no detail
 export const TOGGLE_NAV_EVENT = "toggle_nav";
+// The organization's logo was uploaded, changed or removed (orgLogoData.js);
+// detail is { organizationId, path }, path null when removed
+export const ORG_LOGO_CHANGED_EVENT = "org_logo_changed";

@@ -150,7 +150,7 @@ export default function NotificationsPage() {
     const menu = [
         { label: "Show unread only", icon: "filter_list", isChecked: isUnreadOnly, onClick: () => setIsUnreadOnly((v) => !v) },
         { label: "Refresh", icon: "refresh", onClick: reload },
-        { label: "Notification settings", icon: "settings", onClick: () => navigate("/settings") },
+        { label: "Notification settings", icon: "settings", onClick: () => navigate("/settings?section=notifications") },
     ]
     const empty = isUnreadOnly
         ? { title: category === "all" ? "You're all caught up." : `No unread notifications in ${categoryLabel}.`, description: null }

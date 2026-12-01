@@ -50,9 +50,9 @@ export default function AvailabilityCard({ userId, period }) {
     }
 
     return (
-        <div className="p-6 rounded-2xl bg-surface-container border border-white/10 space-y-4">
+        <div className="px-5 py-4 rounded-xl bg-panel border border-line space-y-4">
             <div className="flex items-center justify-between gap-3">
-                <h3 className="text-base font-semibold text-white flex items-center gap-2">
+                <h3 className="text-large font-semibold text-white flex items-center gap-2">
                     <span className="material-symbols-outlined text-warning" aria-hidden="true">event_busy</span>
                     Availability
                 </h3>

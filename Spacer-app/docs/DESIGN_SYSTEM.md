@@ -150,6 +150,24 @@ has the choice too; if saving fails, the theme switches back and a notice says
 so. Its label says what it will do ("Switch to light mode"); the rule is in the
 pure `partials/themeChoice.js` (tested).
 
+## Organization logo
+
+2026-12-01 (migrations `20261201140000_organization_logo` and `20261201150000_organization_logo_path_check`, both applied).
+Settings > General & Workspace > Workspace Logo: upload, change or remove the
+organization's logo (PNG, JPG, WebP or GIF up to 2 MB; no SVG). It saves at
+once and shows at the top of the sidebar instead of the initial, on a white
+tile so logos made for light backgrounds stay readable in dark mode
+(`components/OrgMark.jsx`). Whoever may rename the workspace
+(`organization.update`) can change it; everyone in the organization sees it.
+
+- Stored in the private `general-media` bucket under `logos/<organization id>/`
+  with a new name per upload; `organizations.logo_path` points at it (a check
+  keeps it to exactly `logos/<own id>/<one file name>`). Rules: `src/orgLogo.js`
+  (tested); uploads: `src/orgLogoData.js`; the sidebar's link, re-signed when it
+  expires: `src/useOrgLogo.js`.
+- Uploading replaces the old file; if saving the path fails, the new file is
+  deleted again. Settings tells the sidebar through `ORG_LOGO_CHANGED_EVENT`.
+
 ## Space background
 
 The space background (stars, moon, planet arc, see-through starry sidebar) shows
@@ -166,3 +184,35 @@ canvas background, like Jira.
 - Every space rule in `index.css` is scoped to `body.orbit-app`, including the
   board-column backdrop (`.orbit-column`), so boards and Home's My Orbit panel
   are plain too.
+
+## Settings and Profile
+
+2026-12-01, in the style of Jira and monday.com (user request): quiet, text
+first, one level of panel, no gradients or glow.
+
+- **Settings** (`Settings.jsx`, parts in `src/settings/`): a side menu grouped
+  Personal (Account, Notifications, Appearance, Security) and Organization
+  (General, Connected apps), one section at a time. The open section is in the
+  URL (`/settings?section=notifications`; old names such as `team` and
+  `integrations` still work, see `settings/settingsSections.js`, tested). On
+  phones the menu is a scrolling row.
+- Each setting is a `SettingRow`: label and one-line description on the left,
+  its control on the right (a `Switch`, a `SegmentedControl`, a button), rows
+  divided by hairlines inside one bordered `SettingsGroup`. Wide controls (the
+  password form, the logo picker) go under the label (`isStacked`). A red-edged
+  "Danger zone" group holds Leave organization.
+- Switches and segmented controls save as soon as they change (the preference
+  is put back if saving fails). The organization name has Save / Cancel that
+  show once it's changed.
+- Members (count and Open Directory) moved into General; the old Account
+  Overview's user id and "Active & Verified" tiles are gone.
+- **Profile** (`Profile.jsx`, parts in `src/profile/`): the photo (camera menu:
+  upload, change, remove), name, "job title · location", role and time away at
+  the top; About on the left; numbers and recent activity on the right.
+- About fields edit where they are (`profile/InlineField.jsx`): click the
+  text, change it, Enter saves (Ctrl + Enter in About), Escape cancels; the time
+  zone saves when one is picked. Each field saves on its own to `users` (name,
+  job title, location, time zone, About), the same row the Directory shows.
+  Limits in `profile/profileFields.js` (tested) match the database. The email
+  changes through sign-in: links go to the old and new address, and the field
+  says it's waiting until they're clicked.
