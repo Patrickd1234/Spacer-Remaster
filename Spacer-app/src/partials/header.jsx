@@ -23,6 +23,7 @@ import { usePreferences } from "../PreferencesContext";
 import { useRole } from "../RoleContext";
 import CreateMenu from "./CreateMenu";
 import { SkeletonRows } from "../components/ui";
+import ThemeToggle from "./ThemeToggle";
 
 // `breadcrumb` ({ icon, label }) is optional; pages that show their own keep it off.
 // The header sits under the fixed sidebar, so `insetLeft` (px) moves the breadcrumb clear of it.
@@ -279,6 +280,8 @@ function Header({ breadcrumb = null, insetLeft = 0 }) {
                         <kbd className="hidden sm:inline-flex items-center h-5 px-1.5 rounded border border-line text-micro font-semibold font-sans">Ctrl K</kbd>
                     </button>
                     <CommandPalette canCreateProject={isSuperAdmin || canAnywhere("project.create")} />
+
+                    <ThemeToggle />
 
                     <div className="relative" ref={notificationRef}>
                         <button

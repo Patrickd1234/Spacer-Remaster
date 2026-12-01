@@ -141,19 +141,28 @@ Step 4 (2026-11-30).
   the list view, and Ctrl K actions (create a task, project or meeting; go to
   any page).
 
+## Theme switch
+
+2026-12-01. A sun / moon button in the header bar (`partials/ThemeToggle.jsx`,
+between search and the bell) switches between dark and light on every app page.
+It saves to the account like Settings > Appearance > Colour Theme, which still
+has the choice too; if saving fails, the theme switches back and a notice says
+so. Its label says what it will do ("Switch to light mode"); the rule is in the
+pure `partials/themeChoice.js` (tested).
+
 ## Space background
 
 The space background (stars, moon, planet arc, see-through starry sidebar) shows
-only on Home and the sign-in / getting-started pages: `/`, `/login`, `/signup`,
+only on the sign-in / getting-started pages: `/login`, `/signup`,
 `/forgot-password`, `/reset-password`, `/accept-invite`, `/welcome`, `/launch`,
 `/onboarding`, plus the loading and two-factor screens shown before the router.
-Work pages (boards, lists, timeline, calendar, reports, settings, directory and
-the rest) get the plain canvas background, like Jira.
+Every app page, Home included (since 2026-12-01, the user's call), gets the plain
+canvas background, like Jira.
 
 - `src/spaceBackdrop.js` lists the pages (`showsSpaceBackdrop`, tested in
   `spaceBackdrop.test.js`). To give another page the backdrop, add its path there.
 - `SpaceBackdropSync` in `App.jsx` sets or clears `orbit-app` on `<body>` when
   the route changes; `main.jsx` sets it at startup.
 - Every space rule in `index.css` is scoped to `body.orbit-app`, including the
-  board-column backdrop (`.orbit-column`), so boards on work pages are plain and
-  the My Orbit panel on Home keeps it.
+  board-column backdrop (`.orbit-column`), so boards and Home's My Orbit panel
+  are plain too.

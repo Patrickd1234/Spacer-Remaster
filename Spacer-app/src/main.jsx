@@ -12,7 +12,7 @@ localStorage.removeItem("mock_session")
 
 // The Orbit space backdrop (body.orbit-app in index.css). On at startup so the
 // loading and two-factor screens show it; once the router mounts, App.jsx keeps
-// it only on Home and the sign-in pages (see spaceBackdrop.js).
+// it only on the sign-in pages (see spaceBackdrop.js).
 document.body.classList.add("orbit-app")
 
 createRoot(document.getElementById('root'), rootErrorHandlers).render(

@@ -66,7 +66,7 @@ function ProjectPageRoute() {
   return <ProjectPage key={project_id} />
 }
 
-// Space backdrop on Home and the sign-in pages only; work pages stay plain.
+// Space backdrop on the sign-in pages only; app pages (Home too) stay plain.
 // main.jsx turns it on at startup so the screens shown before the router
 // (loading, two-factor) keep it.
 function SpaceBackdropSync() {

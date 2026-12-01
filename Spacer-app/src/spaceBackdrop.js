@@ -1,12 +1,11 @@
 // Which pages show the Orbit space backdrop (body.orbit-app in index.css).
-// Home and the sign-in / getting-started pages keep it; work pages (boards,
-// lists, calendar, settings and the rest) get a plain background so the
+// Only the sign-in / getting-started pages keep it; every app page, Home
+// included (the user's call, 2026-12-01), gets a plain background so the
 // content is easier to scan.
 
 export const SPACE_BACKDROP_CLASS = "orbit-app";
 
 const SPACE_PATHS = new Set([
-    "/",
     "/login",
     "/signup",
     "/forgot-password",

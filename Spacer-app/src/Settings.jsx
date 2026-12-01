@@ -383,7 +383,7 @@ export default function Settings() {
                                     {/* Theme Mode Picker */}
                                     <div className="space-y-2">
                                         <label className="block text-xs font-medium text-soft">Colour Theme</label>
-                                        <p className="text-xs text-muted">Switch between Dark and Light interface themes.</p>
+                                        <p className="text-xs text-muted">Switch between Dark and Light interface themes. The sun / moon button in the top bar switches it too.</p>
                                         <div className="flex gap-sm">
                                             {[
                                                 { id: "dark",  label: "Dark",  icon: "dark_mode" },

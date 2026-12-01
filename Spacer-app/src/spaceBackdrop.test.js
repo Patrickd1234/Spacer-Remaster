@@ -3,8 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { showsSpaceBackdrop } from "./spaceBackdrop.js";
 
-test("Home shows the space backdrop", () => {
-    assert.equal(showsSpaceBackdrop("/"), true);
+test("Home has a plain background like the rest of the app", () => {
+    assert.equal(showsSpaceBackdrop("/"), false);
 });
 
 test("sign-in and getting-started pages show the space backdrop", () => {
