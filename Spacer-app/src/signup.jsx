@@ -142,15 +142,15 @@ function Signup() {
         return (
             <div className="min-h-screen bg-panel flex items-center justify-center px-8">
                 {errorMsg && (
-                    <div className="fixed top-8 right-8 z-50 flex items-center gap-4 bg-[#8C2A32]/90 backdrop-blur-md border border-[#C53F4A] rounded-xl p-4 shadow-2xl max-w-sm">
+                    <div className="fixed top-8 right-8 z-50 flex items-center gap-4 bg-danger-fill/90 backdrop-blur-md border border-danger rounded-xl p-4 shadow-2xl max-w-sm">
                         <span className="material-symbols-outlined text-[#ffffff] text-[18px]">error</span>
-                        <div className="text-[#ffffff] text-[14px] leading-tight">{errorMsg}</div>
+                        <div className="text-[#ffffff] text-body leading-tight">{errorMsg}</div>
                     </div>
                 )}
                 <div className="w-full max-w-[420px] text-center">
                     <span className="material-symbols-outlined text-accent-ink text-[48px] mb-4">mark_email_unread</span>
-                    <h2 className="text-[32px] font-bold text-white mb-3 tracking-tight">Check your inbox</h2>
-                    <p className="text-muted text-[15px] mb-8 leading-relaxed">
+                    <h2 className="text-hero font-semibold text-white mb-3 tracking-tight">Check your inbox</h2>
+                    <p className="text-muted text-body mb-8 leading-relaxed">
                         We sent a confirmation link to <span className="text-white font-semibold">{email}</span>.
                         Click it to activate your account, then sign in.
                     </p>
@@ -165,10 +165,10 @@ function Signup() {
                     >
                         {resendState === "sending" ? "Sending..." : resendState === "sent" ? "Email sent — check your inbox" : "Resend confirmation email"}
                     </button>
-                    <p className="text-muted text-[13px] mt-4">
+                    <p className="text-muted text-ui mt-4">
                         Didn't get it? Check your spam folder.
                     </p>
-                    <p className="text-muted text-[14px] mt-6">
+                    <p className="text-muted text-body mt-6">
                         Already confirmed? <Link to="/login" className="text-accent-ink font-semibold hover:underline">Sign In</Link>
                     </p>
                 </div>
@@ -183,11 +183,11 @@ function Signup() {
         <div className="min-h-screen bg-[var(--bg-surface)] flex overflow-hidden">
             {/* Top Error Toast */}
             {errorMsg && (
-                <div className="fixed top-8 right-8 z-50 flex items-center gap-4 bg-[#8C2A32]/90 backdrop-blur-md border border-[#C53F4A] rounded-xl p-4 shadow-2xl max-w-sm animate-in fade-in slide-in-from-top-10">
+                <div className="fixed top-8 right-8 z-50 flex items-center gap-4 bg-danger-fill/90 backdrop-blur-md border border-danger rounded-xl p-4 shadow-2xl max-w-sm animate-in fade-in slide-in-from-top-10">
                     <div className="w-8 h-8 rounded border border-white/20 flex items-center justify-center shrink-0">
                         <span className="material-symbols-outlined text-[#ffffff] text-[18px]">error</span>
                     </div>
-                    <div className="text-[#ffffff] text-[14px] leading-tight">
+                    <div className="text-[#ffffff] text-body leading-tight">
                         {errorMsg}
                     </div>
                 </div>
@@ -198,7 +198,7 @@ function Signup() {
                 quote="Set up your organization in minutes and invite team leads seamlessly."
                 tagline={
                     <>
-                        <h2 className="text-4xl font-bold leading-tight mb-4 text-white">
+                        <h2 className="text-4xl font-semibold leading-tight mb-4 text-white">
                             One workspace for <br />
                             <span className="text-accent-ink">every team.</span>
                         </h2>
@@ -216,8 +216,8 @@ function Signup() {
                         <RocketLogo size={40} />
                     </div>
 
-                    <h2 className="text-[36px] font-bold text-white mb-2 tracking-tight">Create Account</h2>
-                    <p className="text-muted text-[15px] mb-8 leading-relaxed">
+                    <h2 className="text-hero font-semibold text-white mb-2 tracking-tight">Create Account</h2>
+                    <p className="text-muted text-body mb-8 leading-relaxed">
                         Join your team and start collaborating on Spacer.
                     </p>
 
@@ -228,7 +228,7 @@ function Signup() {
                                 type="text" 
                                 id="fullname"
                                 placeholder="Full Name" 
-                                className="w-full bg-[var(--bg-surface-low)] border border-[var(--bg-border)] focus:border-accent-ink rounded-xl px-4 py-3.5 text-white text-[14px] placeholder-muted focus:outline-none transition-colors"
+                                className="w-full bg-[var(--bg-surface-low)] border border-[var(--bg-border)] focus:border-accent-ink rounded-xl px-4 py-3.5 text-white text-body placeholder-muted focus:outline-none transition-colors"
                                 value={fullName} 
                                 onChange={(e) => setFullName(e.target.value)} 
                                 required 
@@ -241,7 +241,7 @@ function Signup() {
                                 type="email" 
                                 id="email"
                                 placeholder="Email address" 
-                                className={`w-full bg-[var(--bg-surface-low)] border ${isEmailError ? 'border-red-500 focus:border-red-500' : 'border-[var(--bg-border)] focus:border-accent-ink'} rounded-xl px-4 py-3.5 text-white text-[14px] placeholder-muted focus:outline-none transition-colors`}
+                                className={`w-full bg-[var(--bg-surface-low)] border ${isEmailError ? 'border-danger focus:border-danger' : 'border-[var(--bg-border)] focus:border-accent-ink'} rounded-xl px-4 py-3.5 text-white text-body placeholder-muted focus:outline-none transition-colors`}
                                 value={email} 
                                 onChange={(e) => setEmail(e.target.value)} 
                                 required 
@@ -254,7 +254,7 @@ function Signup() {
                                 type={showPassword ? "text" : "password"} 
                                 id="password"
                                 placeholder="Password" 
-                                className={`w-full bg-[var(--bg-surface-low)] border ${isPasswordError ? 'border-red-500 focus:border-red-500' : 'border-[var(--bg-border)] focus:border-accent-ink'} rounded-xl px-4 py-3.5 text-white text-[14px] placeholder-muted focus:outline-none transition-colors`}
+                                className={`w-full bg-[var(--bg-surface-low)] border ${isPasswordError ? 'border-danger focus:border-danger' : 'border-[var(--bg-border)] focus:border-accent-ink'} rounded-xl px-4 py-3.5 text-white text-body placeholder-muted focus:outline-none transition-colors`}
                                 value={password} 
                                 onChange={(e) => setPassword(e.target.value)} 
                                 required 
@@ -268,13 +268,13 @@ function Signup() {
                                     {showPassword ? "visibility_off" : "visibility"}
                                 </span>
                             </button>
-                            <p className="text-muted text-[12px] mt-2">{PASSWORD_HINT}</p>
+                            <p className="text-muted text-small mt-2">{PASSWORD_HINT}</p>
                         </div>
 
                         {/* Terms Checkbox */}
                         <div className="flex items-start gap-3 pt-2">
                             <input id="terms" name="terms" required type="checkbox" className="mt-0.5 rounded border-[var(--bg-border)] bg-[var(--bg-surface-low)] text-accent-ink focus:ring-accent-ink" />
-                            <label htmlFor="terms" className="text-muted text-[13px] leading-normal">
+                            <label htmlFor="terms" className="text-muted text-ui leading-normal">
                                 I agree to the Terms &amp; Conditions and Privacy Policy
                             </label>
                         </div>
@@ -285,7 +285,7 @@ function Signup() {
                         <button 
                             type="submit" 
                             disabled={status === "submitting"}
-                            className="w-full bg-[var(--primary-color)] hover:bg-[var(--primary-color-dim)] text-[var(--bg-base)] font-bold text-[15px] py-3.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                            className="w-full bg-[var(--primary-color)] hover:bg-[var(--primary-color-dim)] text-[var(--bg-base)] font-semibold text-body py-3.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                         >
                             {status === "submitting" ? (
                                 <>
@@ -325,7 +325,7 @@ function Signup() {
                         )}
 
                         <div className="text-center mt-6">
-                            <p className="text-muted text-[14px]">
+                            <p className="text-muted text-body">
                                 Already have an account? <Link to="/login" className="text-accent-ink font-semibold hover:underline">Sign In</Link>
                             </p>
                         </div>

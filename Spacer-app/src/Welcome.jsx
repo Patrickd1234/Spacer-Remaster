@@ -46,8 +46,8 @@ export default function Welcome({ onOrganizationChanged }) {
             />
             <main className="w-full lg:w-[45%] flex flex-col justify-center px-8 sm:px-16 py-12">
                 <div className="w-full max-w-[440px] mx-auto">
-                    <h1 className="text-[34px] font-bold text-white mb-2 tracking-tight">Welcome to Spacer</h1>
-                    <p className="text-muted text-[15px] mb-8 leading-relaxed">
+                    <h1 className="text-hero font-semibold text-white mb-2 tracking-tight">Welcome to Spacer</h1>
+                    <p className="text-muted text-body mb-8 leading-relaxed">
                         Your account is ready. Set up a workspace for your company, or join the one your team already uses.
                     </p>
 
@@ -59,8 +59,8 @@ export default function Welcome({ onOrganizationChanged }) {
                         <div className="flex items-start gap-4">
                             <span className="material-symbols-outlined text-accent-ink text-[28px]">domain_add</span>
                             <div>
-                                <p className="text-white font-bold text-[16px] group-hover:text-accent-ink">Create an organization</p>
-                                <p className="text-muted text-[13px] mt-1 leading-relaxed">
+                                <p className="text-white font-semibold text-large group-hover:text-accent-ink">Create an organization</p>
+                                <p className="text-muted text-ui mt-1 leading-relaxed">
                                     Set up your company's workspace and departments. You'll be its super admin and can invite your team.
                                 </p>
                             </div>
@@ -71,15 +71,15 @@ export default function Welcome({ onOrganizationChanged }) {
                         <div className="flex items-start gap-4">
                             <span className="material-symbols-outlined text-muted text-[28px]">group_add</span>
                             <div className="flex-1">
-                                <p className="text-white font-bold text-[16px]">Join an existing organization</p>
-                                <p className="text-muted text-[13px] mt-1 leading-relaxed">
+                                <p className="text-white font-semibold text-large">Join an existing organization</p>
+                                <p className="text-muted text-ui mt-1 leading-relaxed">
                                     Ask an admin of your organization to invite the email you signed up with, then check again here.
                                 </p>
                                 <button
                                     type="button"
                                     onClick={checkForInvite}
                                     disabled={checking}
-                                    className="mt-3 px-4 py-2 rounded-lg border border-line text-white text-[13px] font-semibold hover:bg-surface1 disabled:opacity-50 cursor-pointer"
+                                    className="mt-3 px-4 py-2 rounded-lg border border-line text-white text-ui font-semibold hover:bg-surface1 disabled:opacity-50 cursor-pointer"
                                 >
                                     {checking ? "Checking..." : "I've been invited — check again"}
                                 </button>
@@ -87,9 +87,9 @@ export default function Welcome({ onOrganizationChanged }) {
                         </div>
                     </div>
 
-                    {message && <p role="status" className="text-muted text-[13px] mt-4">{message}</p>}
+                    {message && <p role="status" className="text-muted text-ui mt-4">{message}</p>}
 
-                    <button type="button" onClick={signOut} className="mt-8 text-muted hover:text-white text-[13px] cursor-pointer">
+                    <button type="button" onClick={signOut} className="mt-8 text-muted hover:text-white text-ui cursor-pointer">
                         Sign out
                     </button>
                 </div>

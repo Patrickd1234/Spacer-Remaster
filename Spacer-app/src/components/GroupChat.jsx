@@ -291,7 +291,7 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
 
     // Delete one of my messages. Its files go first: the storage policy only
     // lets the author remove them while the message still exists. The database
-    // function keeps other people's replies (migration 20261126100000).
+    // function keeps other people's replies (migration 20261126100001).
     const handleDeleteMessage = async (message) => {
         const previousMessages = messages;
         setFileError('');
@@ -584,9 +584,9 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
 
                             {/* File Error Indicator */}
                             {fileError && (
-                                <div className="flex items-center justify-between bg-red-900/30 p-2 rounded-t-lg border-l-2 border-red-500 mb-[-1px]">
-                                    <div className="text-xs text-red-200">{fileError}</div>
-                                    <button onClick={() => setFileError('')} className="text-red-300 hover:text-red-100">
+                                <div className="flex items-center justify-between bg-danger/15 p-2 rounded-t-lg border-l-2 border-danger mb-[-1px]">
+                                    <div className="text-xs text-danger">{fileError}</div>
+                                    <button onClick={() => setFileError('')} className="text-danger hover:text-danger">
                                         <span className="material-symbols-outlined text-sm">close</span>
                                     </button>
                                 </div>
@@ -656,7 +656,7 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
                             <h3 className="text-lg font-semibold text-white/90 mb-4">Create Channel</h3>
                             
                             {createError && (
-                                <div className="mb-4 p-3 bg-red-900/30 border border-red-500/50 rounded-xl text-red-200 text-sm">
+                                <div className="mb-4 p-3 bg-danger/15 border border-danger/50 rounded-xl text-danger text-sm">
                                     {createError}
                                 </div>
                             )}
@@ -758,7 +758,7 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
                                 ) : (
                                     activeChannelMembers.map(member => (
                                         <div key={member.id || member.user_id} className="flex items-center gap-3 text-sm text-white/90 p-2 hover:bg-white/5 rounded-lg transition-colors">
-                                            <div className="w-8 h-8 rounded-full overflow-hidden bg-[var(--primary-color)]/20 text-accent-ink flex items-center justify-center font-bold">
+                                            <div className="w-8 h-8 rounded-full overflow-hidden bg-[var(--primary-color)]/20 text-accent-ink flex items-center justify-center font-semibold">
                                                 <PersonPhoto userId={member.user_id || member.id} fallback={(member.name || member.email || '?').charAt(0).toUpperCase()} />
                                             </div>
                                             <div className="flex flex-col">
@@ -872,7 +872,7 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
                                     )}
                                     <button 
                                         onClick={handleDeleteChannel}
-                                        className="w-full flex items-center justify-between p-3 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors text-sm font-medium"
+                                        className="w-full flex items-center justify-between p-3 rounded-xl bg-danger/10 text-danger hover:bg-danger/20 transition-colors text-sm font-medium"
                                     >
                                         <div className="flex items-center gap-2">
                                             <span className="material-symbols-outlined text-[18px]">delete_forever</span>

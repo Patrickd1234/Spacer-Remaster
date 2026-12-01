@@ -26,7 +26,7 @@ function TeamStat({ icon, label, value }) {
                 <span className="material-symbols-outlined text-[14px] text-muted">{icon}</span>
             </div>
             <div className="min-w-0">
-                <p className="text-[10px] text-muted">{label}</p>
+                <p className="text-micro text-muted">{label}</p>
                 <p className="text-sm text-white truncate">{value}</p>
             </div>
         </div>
@@ -170,10 +170,10 @@ export default function OrgOverview({ userId, orgId }) {
                         {activities.length === 0 && <p className="text-xs text-muted">No activity yet. Create a project or task to get started.</p>}
                         {visibleActivities.map(act => (
                             <div key={act.id} className="flex gap-3 items-start">
-                                <div className="w-7 h-7 rounded-full bg-surface2 flex items-center justify-center shrink-0 font-semibold text-[10px] text-muted">{act.initials}</div>
+                                <div className="w-7 h-7 rounded-full bg-surface2 flex items-center justify-center shrink-0 font-semibold text-micro text-muted">{act.initials}</div>
                                 <div className="flex-1 min-w-0">
                                     <p className="text-xs text-white">{act.title}</p>
-                                    <p className="text-[11px] text-muted mt-0.5">{act.sub}</p>
+                                    <p className="text-caption text-muted mt-0.5">{act.sub}</p>
                                 </div>
                             </div>
                         ))}
@@ -190,7 +190,7 @@ export default function OrgOverview({ userId, orgId }) {
                                     <span className="material-symbols-outlined text-[16px] text-muted mt-0.5">event</span>
                                     <div className="min-w-0">
                                         <p className="text-xs text-white truncate">{event.title}</p>
-                                        <p className="text-[11px] text-muted">
+                                        <p className="text-caption text-muted">
                                             {new Date(`${event.event_date}T00:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}
                                         </p>
                                     </div>

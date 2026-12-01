@@ -35,7 +35,7 @@ export default function RoleEditor({ person, departments, onChanged }) {
                 <span className="flex items-center gap-2">
                     <input
                         type="checkbox"
-                        className="accent-[#aff82a]"
+                        className="accent-accent"
                         checked={isOrgAdmin}
                         disabled={busyKey !== null}
                         onChange={(e) => setOrgAdmin(e.target.checked)}
@@ -44,7 +44,7 @@ export default function RoleEditor({ person, departments, onChanged }) {
                 </span>
                 {busyKey === "organization" && <PlanetLoader className="text-[16px] text-accent-ink" />}
             </label>
-            {isOrgAdmin && <p className="text-[11px] text-muted">Covers every department. Department roles below make no difference while this is on.</p>}
+            {isOrgAdmin && <p className="text-caption text-muted">Covers every department. Department roles below make no difference while this is on.</p>}
 
             {departments.map((d) => (
                 <label key={d.id} className="grid grid-cols-[1fr_auto] items-center gap-2 text-sm text-soft">

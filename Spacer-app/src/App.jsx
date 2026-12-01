@@ -10,6 +10,7 @@ import { hasTrustedDeviceFor, clearTrustedDevice } from './trustedDevice'
 import { mfaSetupState, hasVerifiedFactor } from './mfaSetupGate'
 import PlanetLoader from "./components/PlanetLoader"
 import { clearSavedProjectLists } from "./projectListCache"
+import { showsSpaceBackdrop, SPACE_BACKDROP_CLASS } from "./spaceBackdrop"
 
 // Pages load on first visit instead of all up front
 const Home = lazy(() => import('./home'))
@@ -35,6 +36,9 @@ const CompanyCalendar = lazy(() => import('./general/CompanyCalendar'))
 const Directory = lazy(() => import('./general/Directory'))
 const Privacy = lazy(() => import('./Privacy'))
 const Terms = lazy(() => import('./Terms'))
+const NotificationsPage = lazy(() => import('./NotificationsPage'))
+const TemplatesGallery = lazy(() => import('./templates/TemplatesGallery'))
+const TemplatePreview = lazy(() => import('./templates/TemplatePreview'))
 
 // Pages that set the password themselves, so the gate below leaves them alone
 const SETS_OWN_PASSWORD = new Set(['/accept-invite', '/reset-password'])
@@ -62,6 +66,17 @@ const PageLoader = () => (
 function ProjectPageRoute() {
   const { project_id } = useParams()
   return <ProjectPage key={project_id} />
+}
+
+// Space backdrop on the sign-in pages only; app pages (Home too) stay plain.
+// main.jsx turns it on at startup so the screens shown before the router
+// (loading, two-factor) keep it.
+function SpaceBackdropSync() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    document.body.classList.toggle(SPACE_BACKDROP_CLASS, showsSpaceBackdrop(pathname))
+  }, [pathname])
+  return null
 }
 
 function PageErrorBoundary({ children }) {
@@ -275,6 +290,7 @@ function App() {
     <PreferencesProvider>
       <RoleProvider>
         <Router>
+          <SpaceBackdropSync />
           <PageErrorBoundary>
           <Suspense fallback={<PageLoader />}>
           <PasswordGate
@@ -304,6 +320,9 @@ function App() {
             <Route path="/profile" element={inOrganization(<Profile />)} />
             <Route path="/settings" element={inOrganization(<Settings />)} />
             <Route path="/tasks" element={inOrganization(<Tasks />)} />
+            <Route path="/notifications" element={inOrganization(<NotificationsPage />)} />
+            <Route path="/templates" element={inOrganization(<TemplatesGallery />)} />
+            <Route path="/templates/:key" element={inOrganization(<TemplatePreview />)} />
             <Route path="/general" element={inOrganization(<GeneralOverview />)} />
             <Route path="/general/announcements" element={inOrganization(<Announcements />)} />
             <Route path="/general/calendar" element={inOrganization(<CompanyCalendar />)} />

@@ -13,7 +13,7 @@ const initialsOf = (person) =>
 
 export function Avatar({ person, size = "w-7 h-7" }) {
     return (
-        <div className={`${size} rounded-full overflow-hidden bg-surface2 border border-line flex items-center justify-center shrink-0 text-[10px] font-bold text-primary-fixed`}>
+        <div className={`${size} rounded-full overflow-hidden bg-surface2 border border-line flex items-center justify-center shrink-0 text-micro font-semibold text-primary-fixed`}>
             <PersonPhoto userId={person.id} fallback={initialsOf(person)} />
         </div>
     )
@@ -53,7 +53,7 @@ export function PersonRow({ person, onSelect }) {
             <Avatar person={person} />
             <div className="min-w-0">
                 <p className="text-sm text-white truncate">{person.name || person.email}</p>
-                <p className="text-[11px] text-muted truncate">{person.email}</p>
+                <p className="text-caption text-muted truncate">{person.email}</p>
             </div>
         </button>
     )
@@ -65,7 +65,7 @@ export function SelectedPerson({ person, onClear }) {
             <Avatar person={person} />
             <div className="min-w-0 flex-1">
                 <p className="text-sm text-white truncate">{person.name || person.email}</p>
-                <p className="text-[11px] text-muted truncate">{person.email}</p>
+                <p className="text-caption text-muted truncate">{person.email}</p>
             </div>
             <button type="button" onClick={onClear} aria-label="Remove lead" className="text-muted hover:text-white cursor-pointer">
                 <span className="material-symbols-outlined text-[16px]">close</span>
@@ -85,7 +85,7 @@ export function PersonCheckCard({ person, isChecked, onToggle }) {
             />
             <Avatar person={person} />
             <p className="text-xs text-white truncate max-w-full">{person.name || person.email}</p>
-            <p className="text-[10px] text-muted truncate max-w-full">{person.email}</p>
+            <p className="text-micro text-muted truncate max-w-full">{person.email}</p>
         </label>
     )
 }
@@ -98,7 +98,7 @@ export function Chips({ labels, onRemove }) {
     return (
         <div className="flex flex-wrap items-center gap-1.5">
             {labels.slice(0, VISIBLE_CHIPS).map(({ key, text }) => (
-                <span key={key} className="flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-md bg-surface1 border border-line text-[11px] text-white">
+                <span key={key} className="flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-md bg-surface1 border border-line text-caption text-white">
                     {text}
                     <button type="button" onClick={() => onRemove(key)} aria-label={`Remove ${text}`} className="text-muted hover:text-white cursor-pointer">
                         <span className="material-symbols-outlined text-[13px]">close</span>
@@ -106,7 +106,7 @@ export function Chips({ labels, onRemove }) {
                 </span>
             ))}
             {hidden > 0 && (
-                <span className="px-2 py-1 rounded-md bg-[rgba(var(--primary-color-rgb),0.15)] text-[11px] font-semibold text-primary-fixed">+{hidden}</span>
+                <span className="px-2 py-1 rounded-md bg-[rgba(var(--primary-color-rgb),0.15)] text-caption font-semibold text-primary-fixed">+{hidden}</span>
             )}
         </div>
     )

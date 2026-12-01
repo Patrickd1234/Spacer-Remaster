@@ -4,11 +4,11 @@ import { LABEL_NAME_MAX, labelChipClass, labelNameError, labelNameKey, labelsByI
 // One label as a small coloured chip. onRemove adds an × button.
 export function LabelChip({ label, onRemove }) {
     return (
-        <span className={`inline-flex items-center gap-1 max-w-[160px] px-2 py-[1px] rounded-full border text-[10px] font-semibold ${labelChipClass(label.color)}`}>
+        <span className={`inline-flex items-center gap-1 max-w-[160px] px-2 py-[1px] rounded-full border text-micro font-semibold ${labelChipClass(label.color)}`}>
             <span className="truncate">{label.name}</span>
             {onRemove && (
                 <button type="button" onClick={onRemove} aria-label={`Remove label ${label.name}`} className="hover:opacity-70 cursor-pointer leading-none">
-                    <span className="material-symbols-outlined text-[12px]">close</span>
+                    <span className="material-symbols-outlined text-small">close</span>
                 </button>
             )}
         </span>
@@ -72,9 +72,9 @@ export function TaskLabelsSection({ labelIds, labels, canEdit, onToggle, onCreat
                         type="button"
                         onClick={() => (open ? close() : setOpen(true))}
                         aria-expanded={open}
-                        className="inline-flex items-center gap-1 px-2 py-[1px] rounded-full border border-dashed border-line text-[10px] font-semibold text-muted hover:text-white hover:border-accent-ink cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2 py-[1px] rounded-full border border-dashed border-line text-micro font-semibold text-muted hover:text-white hover:border-accent-ink cursor-pointer"
                     >
-                        <span className="material-symbols-outlined text-[12px]">add</span>
+                        <span className="material-symbols-outlined text-small">add</span>
                         {current.length === 0 ? "Add a label" : "Add"}
                     </button>
                 )}
@@ -106,10 +106,10 @@ export function TaskLabelsSection({ labelIds, labels, canEdit, onToggle, onCreat
                                         className="w-full flex items-center justify-between gap-2 px-2 py-1 rounded hover:bg-line text-left cursor-pointer disabled:opacity-60"
                                     >
                                         <LabelChip label={l} />
-                                        {onTask.has(l.id) && <span className="material-symbols-outlined text-[14px] text-accent-ink">check</span>}
+                                        {onTask.has(l.id) && <span className="material-symbols-outlined text-body text-accent-ink">check</span>}
                                     </button>
                                 ))}
-                                {matches.length === 0 && !canCreate && <p className="text-[11px] text-muted px-2 py-1">No labels yet. Type a name to create one.</p>}
+                                {matches.length === 0 && !canCreate && <p className="text-caption text-muted px-2 py-1">No labels yet. Type a name to create one.</p>}
                             </div>
                             {canCreate && (
                                 <button
@@ -118,7 +118,7 @@ export function TaskLabelsSection({ labelIds, labels, canEdit, onToggle, onCreat
                                     onClick={create}
                                     className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded bg-line/60 hover:bg-line text-xs text-white cursor-pointer disabled:opacity-60"
                                 >
-                                    <span className="material-symbols-outlined text-[14px]">add</span>
+                                    <span className="material-symbols-outlined text-body">add</span>
                                     <span className="truncate">Create “{typed}”</span>
                                 </button>
                             )}
@@ -126,7 +126,7 @@ export function TaskLabelsSection({ labelIds, labels, canEdit, onToggle, onCreat
                     </>
                 )}
             </div>
-            {error && <p role="alert" className="text-[11px] text-error mt-1">{error}</p>}
+            {error && <p role="alert" className="text-caption text-error mt-1">{error}</p>}
         </div>
     )
 }

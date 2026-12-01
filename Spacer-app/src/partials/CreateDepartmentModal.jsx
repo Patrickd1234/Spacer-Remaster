@@ -30,7 +30,7 @@ function InvitePopover({ onInvite, onClose }) {
         <div className="mt-2 bg-raised border border-line rounded-xl p-4 shadow-2xl space-y-3">
             <div>
                 <p className="text-sm font-semibold text-white">Invite Members</p>
-                <p className="text-[11px] text-muted mt-0.5">
+                <p className="text-caption text-muted mt-0.5">
                     Invite someone to join your organization. Once they accept, they can be assigned to departments and projects.
                 </p>
             </div>
@@ -43,7 +43,7 @@ function InvitePopover({ onInvite, onClose }) {
                 className={inputClass}
                 autoFocus
             />
-            {error && <p className="text-[11px] text-red-400">{error}</p>}
+            {error && <p className="text-caption text-danger">{error}</p>}
             <div className="flex justify-end gap-2">
                 <button type="button" onClick={onClose} className="flex items-center gap-1 px-3 py-1.5 text-xs text-muted hover:text-white cursor-pointer">
                     <span className="material-symbols-outlined text-[14px]">close</span> Cancel
@@ -58,7 +58,7 @@ function InvitePopover({ onInvite, onClose }) {
 
 function InviteLink({ onClick }) {
     return (
-        <p className="text-[11px] text-muted mt-2">
+        <p className="text-caption text-muted mt-2">
             Can't find the right person?{" "}
             <button type="button" onClick={onClick} className="text-primary-fixed underline hover:no-underline cursor-pointer">Invite new members</button>
         </p>
@@ -169,13 +169,13 @@ export default function CreateDepartmentModal({ organizationId, canAssignPeople,
                     <p className="text-sm font-semibold text-white">Department Details</p>
 
                     <div>
-                        <label htmlFor="dept-name" className={labelClass}>Department Name <span className="text-red-400">*</span></label>
+                        <label htmlFor="dept-name" className={labelClass}>Department Name <span className="text-danger">*</span></label>
                         <input id="dept-name" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Development" maxLength={80} className={inputClass} />
                     </div>
 
                     <div>
                         <label htmlFor="dept-description" className={labelClass}>
-                            Department Description <span className={wordCount > DESCRIPTION_WORD_LIMIT ? "text-red-400" : "text-muted"}>({wordCount}/{DESCRIPTION_WORD_LIMIT} words)</span>
+                            Department Description <span className={wordCount > DESCRIPTION_WORD_LIMIT ? "text-danger" : "text-muted"}>({wordCount}/{DESCRIPTION_WORD_LIMIT} words)</span>
                         </label>
                         <textarea id="dept-description" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What does this department do?" className={`${inputClass} resize-none`} />
                     </div>
@@ -183,7 +183,7 @@ export default function CreateDepartmentModal({ organizationId, canAssignPeople,
                     {canAssignPeople && (
                         <>
                             <div>
-                                <p className={labelClass}>Department Lead <span className="text-red-400">*</span></p>
+                                <p className={labelClass}>Department Lead <span className="text-danger">*</span></p>
                                 {lead ? (
                                     <SelectedPerson person={lead} onClear={() => setLead(null)} />
                                 ) : (
@@ -242,7 +242,7 @@ export default function CreateDepartmentModal({ organizationId, canAssignPeople,
                     )}
 
                     {formError && (
-                        <p className="text-xs text-red-400 flex items-center gap-1.5">
+                        <p className="text-xs text-danger flex items-center gap-1.5">
                             <span className="material-symbols-outlined text-[14px]">error</span>{formError}
                         </p>
                     )}

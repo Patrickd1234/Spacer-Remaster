@@ -26,7 +26,7 @@ export default function SidebarProfile({ name, email, isExpanded }) {
     }
 
     const avatar = (
-        <div className="w-9 h-9 rounded-full overflow-hidden bg-line-strong text-white flex items-center justify-center font-bold text-[14px] border border-line shrink-0">
+        <div className="w-9 h-9 rounded-full overflow-hidden bg-line-strong text-white flex items-center justify-center font-semibold text-body border border-line shrink-0">
             {avatarUrl
                 ? <img src={avatarUrl} alt="" onError={handleImageError} className="w-full h-full object-cover" />
                 : name.charAt(0).toUpperCase()}
@@ -41,8 +41,8 @@ export default function SidebarProfile({ name, email, isExpanded }) {
                         <div className="flex items-center gap-3 min-w-0 text-left">
                             {avatar}
                             <div className="flex flex-col min-w-0">
-                                <span className="text-white text-[14px] font-medium leading-tight truncate">{name}</span>
-                                <span className="text-muted text-[12px] truncate">{email}</span>
+                                <span className="text-white text-body font-medium leading-tight truncate">{name}</span>
+                                <span className="text-muted text-small truncate">{email}</span>
                             </div>
                         </div>
                         <span className={`material-symbols-outlined text-muted group-hover:text-white transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}>expand_more</span>
@@ -63,7 +63,7 @@ export default function SidebarProfile({ name, email, isExpanded }) {
                         <span className="text-sm font-medium">Settings</span>
                     </Link>
                     <div className="h-[1px] bg-line mx-2" />
-                    <button type="button" onClick={() => { setIsOpen(false); handleLogout() }} className="w-full flex items-center gap-3 px-4 py-3 text-red-400 hover:bg-red-950/20 transition-colors cursor-pointer">
+                    <button type="button" onClick={() => { setIsOpen(false); handleLogout() }} className="w-full flex items-center gap-3 px-4 py-3 text-danger hover:bg-danger/10 transition-colors cursor-pointer">
                         <span className="material-symbols-outlined text-[20px]">logout</span>
                         <span className="text-sm font-medium">Log out</span>
                     </button>

@@ -309,16 +309,22 @@ All in `supabase/migrations/`; undo scripts in `supabase/rollback/`. Migrations 
 | `20261121100000_project_departments_mfa.sql` | ✅ | ✅ |
 | `20261121110000_sync_user_email.sql` | ✅ | ✅ |
 | `20261124090000_pin_org_roles_to_org.sql` | ✅ (24 Nov) | ✅ |
-| `20261126090000_realtime_direct_messages.sql` | ✅ (26 Nov) | ✅ |
-| `20261126100000_delete_channel_message.sql` | ✅ (26 Nov) | ✅ |
-| `20261127090000_phase1_quick_wins.sql` | ✅ (27 Nov) | ✅ |
-| `20261127100000_drop_time_entries.sql` | ✅ (27 Nov) | ✅ |
+| `20261126090001_realtime_direct_messages.sql` | ✅ (26 Nov) | ✅ |
+| `20261126100001_delete_channel_message.sql` | ✅ (26 Nov) | ✅ |
+| `20261127090001_phase1_quick_wins.sql` | ✅ (27 Nov) | ✅ |
+| `20261127100001_drop_time_entries.sql` | ✅ (27 Nov) | ✅ |
 | `20261127110000_phase2_find_and_view.sql` | ✅ (27 Nov) | ✅ |
 | `20261127120000_epics_and_bug_severity.sql` | ✅ (27 Nov) | ✅ |
 
 Undo scripts restore the **previous, insecure** state. Use them only to unblock the app while a policy is fixed.
 
 Since November migrations are applied with `supabase db push` or the SQL Editor; the live list is in `supabase_migrations.schema_migrations`. `Test-phase` and `22's` once used the same numbers for different migrations; `22's` renumbered (`2e4ea8b`) and `Test-phase` took that in (`cd22380`). Since `cf0f14a` the repo has every migration on the live database.
+
+1 Dec: merging `experiment` into `Test-phase` found the same clash again. Live's `schema_migrations` records `experiment`'s four under those numbers (`realtime_project_departments`, `department_holdup_alerts`, `subtasks`, `task_views`), so they keep them, and `Test-phase`'s four moved up one second: `20261126090001_realtime_direct_messages`, `20261126100001_delete_channel_message`, `20261127090001_phase1_quick_wins`, `20261127100001_drop_time_entries` (rollbacks renamed with them).
+
+**Open (1 Dec):** the seven `Test-phase` migrations of 26 and 27 Nov (the four above, `20261127110000_phase2_find_and_view`, `20261127120000_epics_and_bug_severity`, and the older `20261123090000_mfa_optional`) are not recorded in live's `schema_migrations`, although a read-only check on 1 Dec found everything the six 26–27 Nov ones create on live (run from the SQL Editor). Don't `db push` until they are marked applied (`supabase migration repair --status applied <version>`), or it will run them again. `20261123090000_mfa_optional` is an earlier copy of `20261124100000_mfa_optional` (recorded on live) and should be deleted rather than marked. Also on live but not yet in `Test-phase`: `experiment`'s `20261201110000_campaign_planner`, `20261201120000_campaign_files`, `20261201140000_organization_logo` and `20261201150000_organization_logo_path_check` (next pull).
+
+The 27 Nov `saved_views` table is no longer used by the app (`experiment`'s `task_views` replaced it); it stays until a later migration drops it.
 
 ---
 
@@ -362,11 +368,11 @@ Since November migrations are applied with `supabase db push` or the SQL Editor;
 1. P-07: monitoring (no error reporting from the live site yet).
 2. Confirm project files open after a remembered-device sign-in (§7).
 
-**Medium, fixed 26 Nov (frontend, plus migration 20261126090000, applied 26 Nov):**
+**Medium, fixed 26 Nov (frontend, plus migration 20261126090001, applied 26 Nov):**
 - B-06: managers rename a project by clicking its name on the project page (`components/ProjectName.jsx`); the sidebar and its saved list update at once (`PROJECT_RENAMED_EVENT`). Renames and deadline changes now check a row was really saved.
 - B-07: live DMs are mapped like fetched ones (`src/dmThread.js`), so attachments show and nothing appears twice. A slow fetch for a chat you've left is ignored, and switching chats never shows the previous one. A message being sent survives re-fetches. "Read" is never stamped earlier than the newest message's server time (a slow computer clock left threads unread), and an open, un-minimized chat counts as read whenever a message arrives. Read state is still per browser (localStorage).
 - X-08/X-03: the attachment name shown and offered for download drops control characters, right-to-left overrides and folder parts, and is capped at 120 characters (`dmAttachmentName`); old messages are cleaned when shown. The storage name never starts with a dot.
-- P-04: `direct_messages` added to the Realtime publication (`20261126090000`). The open chat's 3-second re-fetch is now every 15 seconds, only while the tab is visible. An open DM and a group channel load their newest 200 messages; the inbox reads the newest 1,000 DMs.
+- P-04: `direct_messages` added to the Realtime publication (`20261126090001`). The open chat's 3-second re-fetch is now every 15 seconds, only while the tab is visible. An open DM and a group channel load their newest 200 messages; the inbox reads the newest 1,000 DMs.
 - B-05: `complete_sprint` already logged `sprint_completed` (since 31 Oct). The project's Recent Activity now reloads when a sprint is completed, instead of only on the next task change.
 
 **Low:** B-08 small bugs, P-05 bundle size, P-06 very large files, P-08 lint, account cleanup, signup activity-log insert.

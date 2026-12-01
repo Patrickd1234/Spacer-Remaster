@@ -19,12 +19,25 @@ export function loadPrefixes() {
     return prefixRequest
 }
 
-// Every task key prefix, for lists that show or search many keys
+// The prefix of the project (or organization) the task counts in
+export function useTaskKeyPrefix(scopeId) {
+    const [prefix, setPrefix] = useState(null)
+    useEffect(() => {
+        if (!scopeId) return
+        let active = true
+        loadPrefixes().then((prefixes) => { if (active) setPrefix(prefixes.get(scopeId) ?? null) })
+        return () => { active = false }
+    }, [scopeId])
+    return prefix
+}
+
+// Every prefix at once, for working out many keys (searching by key).
+// An empty Map until loaded.
 export function useTaskKeyPrefixes() {
     const [prefixes, setPrefixes] = useState(() => new Map())
     useEffect(() => {
         let active = true
-        loadPrefixes().then((map) => { if (active) setPrefixes(map) })
+        loadPrefixes().then((loaded) => { if (active) setPrefixes(loaded) })
         return () => { active = false }
     }, [])
     return prefixes

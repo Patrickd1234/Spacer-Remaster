@@ -80,7 +80,7 @@ export async function setTaskSprint(taskId, sprintId) {
     return { data: null, error }
 }
 
-// changes: [{ id, backlog_rank }] from moveInBacklog (migration 20261127090000).
+// changes: [{ id, backlog_rank }] from moveInBacklog (migration 20261127090001).
 // Usually two rows; the first reorder of an unranked backlog ranks them all.
 export async function setBacklogRanks(changes) {
     const results = await Promise.all(changes.map(({ id, backlog_rank }) =>

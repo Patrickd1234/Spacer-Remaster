@@ -77,8 +77,8 @@ export default function MfaChallenge({ onVerified }) {
         <div className="min-h-screen bg-panel flex items-center justify-center px-8">
             <form onSubmit={handleSubmit} className="w-full max-w-[380px] text-center">
                 <span className="material-symbols-outlined text-accent-ink text-[48px] mb-4">shield_lock</span>
-                <h1 className="text-[28px] font-bold text-white mb-2 tracking-tight">Two-factor verification</h1>
-                <p className="text-muted text-[15px] mb-8 leading-relaxed">
+                <h1 className="text-hero font-semibold text-white mb-2 tracking-tight">Two-factor verification</h1>
+                <p className="text-muted text-body mb-8 leading-relaxed">
                     Open your authenticator app and enter the {CODE_LENGTH}-digit code for Spacer.
                 </p>
 
@@ -93,10 +93,10 @@ export default function MfaChallenge({ onVerified }) {
                     placeholder="123456"
                     value={code}
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                    className="w-full bg-field border border-line focus:border-accent-ink rounded-xl px-4 py-3.5 text-white text-center text-[22px] tracking-[0.5em] placeholder-line-strong focus:outline-none transition-colors"
+                    className="w-full bg-field border border-line focus:border-accent-ink rounded-xl px-4 py-3.5 text-white text-center text-display tracking-[0.5em] placeholder-line-strong focus:outline-none transition-colors"
                 />
 
-                <label className="flex items-center justify-center gap-2 mt-4 text-muted text-[13px] cursor-pointer select-none">
+                <label className="flex items-center justify-center gap-2 mt-4 text-muted text-ui cursor-pointer select-none">
                     <input
                         type="checkbox"
                         checked={rememberDevice}
@@ -106,12 +106,12 @@ export default function MfaChallenge({ onVerified }) {
                     Remember this device for {TRUSTED_DEVICE_DAYS} days
                 </label>
 
-                {error && <p role="alert" className="text-red-400 text-[13px] mt-3">{error}</p>}
+                {error && <p role="alert" className="text-danger text-ui mt-3">{error}</p>}
 
                 <button
                     type="submit"
                     disabled={verifying}
-                    className="w-full mt-6 bg-accent hover:bg-accent-hover text-on-accent font-bold text-[15px] py-3.5 rounded-xl transition-all disabled:opacity-50 cursor-pointer"
+                    className="w-full mt-6 bg-accent hover:bg-accent-hover text-on-accent font-semibold text-body py-3.5 rounded-xl transition-all disabled:opacity-50 cursor-pointer"
                 >
                     {verifying ? "Verifying..." : "Verify"}
                 </button>
@@ -119,18 +119,18 @@ export default function MfaChallenge({ onVerified }) {
                 <button
                     type="button"
                     onClick={() => switchTo("recovery")}
-                    className="mt-4 block w-full text-accent-ink hover:brightness-110 text-[13px] font-semibold cursor-pointer"
+                    className="mt-4 block w-full text-accent-ink hover:brightness-110 text-ui font-semibold cursor-pointer"
                 >
                     Lost your phone? Use a recovery code
                 </button>
                 <button
                     type="button"
                     onClick={handleSignOut}
-                    className="mt-3 text-muted hover:text-white text-[13px] cursor-pointer"
+                    className="mt-3 text-muted hover:text-white text-ui cursor-pointer"
                 >
                     Sign in with a different account
                 </button>
-                <p className="text-muted text-[12px] mt-6 leading-relaxed">
+                <p className="text-muted text-small mt-6 leading-relaxed">
                     No recovery codes either? Ask an organization admin to reset your two-factor from the Directory.
                 </p>
             </form>
@@ -164,8 +164,8 @@ function RecoveryCodeForm({ onRecovered, onBack }) {
         <div className="min-h-screen bg-panel flex items-center justify-center px-8">
             <form onSubmit={handleSubmit} className="w-full max-w-[380px] text-center">
                 <span className="material-symbols-outlined text-accent-ink text-[48px] mb-4">key</span>
-                <h1 className="text-[28px] font-bold text-white mb-2 tracking-tight">Use a recovery code</h1>
-                <p className="text-muted text-[15px] mb-8 leading-relaxed">
+                <h1 className="text-hero font-semibold text-white mb-2 tracking-tight">Use a recovery code</h1>
+                <p className="text-muted text-body mb-8 leading-relaxed">
                     Enter one of the codes you saved when you set up two-factor. It removes your lost authenticator,
                     so you can set up your new phone.
                 </p>
@@ -182,15 +182,15 @@ function RecoveryCodeForm({ onRecovered, onBack }) {
                     placeholder="abcde-12345"
                     value={recoveryCode}
                     onChange={(e) => setRecoveryCode(e.target.value)}
-                    className="w-full bg-field border border-line focus:border-accent-ink rounded-xl px-4 py-3.5 text-white text-center text-[20px] tracking-[0.15em] font-mono placeholder-line-strong focus:outline-none transition-colors"
+                    className="w-full bg-field border border-line focus:border-accent-ink rounded-xl px-4 py-3.5 text-white text-center text-heading tracking-[0.15em] font-mono placeholder-line-strong focus:outline-none transition-colors"
                 />
 
-                {error && <p role="alert" className="text-red-400 text-[13px] mt-3">{error}</p>}
+                {error && <p role="alert" className="text-danger text-ui mt-3">{error}</p>}
 
                 <button
                     type="submit"
                     disabled={isChecking}
-                    className="w-full mt-6 bg-accent hover:bg-accent-hover text-on-accent font-bold text-[15px] py-3.5 rounded-xl transition-all disabled:opacity-50 cursor-pointer"
+                    className="w-full mt-6 bg-accent hover:bg-accent-hover text-on-accent font-semibold text-body py-3.5 rounded-xl transition-all disabled:opacity-50 cursor-pointer"
                 >
                     {isChecking ? "Checking..." : "Use this code"}
                 </button>
@@ -198,7 +198,7 @@ function RecoveryCodeForm({ onRecovered, onBack }) {
                     type="button"
                     onClick={onBack}
                     disabled={isChecking}
-                    className="mt-4 text-muted hover:text-white text-[13px] cursor-pointer"
+                    className="mt-4 text-muted hover:text-white text-ui cursor-pointer"
                 >
                     Back to the authenticator code
                 </button>
@@ -223,19 +223,19 @@ function RecoveredNotice({ onContinue }) {
         <div className="min-h-screen bg-panel flex items-center justify-center px-8">
             <div role="status" className="w-full max-w-[420px] text-center">
                 <span className="material-symbols-outlined text-accent-ink text-[48px] mb-4">verified_user</span>
-                <h1 className="text-[28px] font-bold text-white mb-2 tracking-tight">You're back in</h1>
-                <p className="text-muted text-[15px] mb-3 leading-relaxed">
+                <h1 className="text-hero font-semibold text-white mb-2 tracking-tight">You're back in</h1>
+                <p className="text-muted text-body mb-3 leading-relaxed">
                     Your lost authenticator and your other recovery codes no longer work, and your other devices were signed out.
                     We've emailed you about it.
                 </p>
-                <p className="text-white text-[15px] mb-8 leading-relaxed">
+                <p className="text-white text-body mb-8 leading-relaxed">
                     Set up two-factor again with your new phone: Settings → Security &amp; Access.
                 </p>
                 <button
                     type="button"
                     onClick={handleContinue}
                     disabled={isContinuing}
-                    className="w-full bg-accent hover:bg-accent-hover text-on-accent font-bold text-[15px] py-3.5 rounded-xl transition-all disabled:opacity-50 cursor-pointer"
+                    className="w-full bg-accent hover:bg-accent-hover text-on-accent font-semibold text-body py-3.5 rounded-xl transition-all disabled:opacity-50 cursor-pointer"
                 >
                     {isContinuing ? "Opening Spacer..." : "Continue"}
                 </button>

@@ -17,7 +17,7 @@ function Cover({ announcement, className }) {
 
 function Byline({ announcement }) {
     return (
-        <p className="flex items-center gap-2 text-[11px] text-muted">
+        <p className="flex items-center gap-2 text-caption text-muted">
             <Avatar name={announcement.author?.name} url={announcement.authorAvatarUrl} size="sm" />
             <span className="truncate">{announcement.author?.name || "Former member"} · {formatDate(announcement.created_at)}</span>
         </p>
@@ -95,14 +95,14 @@ export function AnnouncementDetail({ announcement, canEdit, onTogglePin, onEdit,
                     {announcement.pinned && <PinnedTag />}
                     <CategoryTag categories={ANNOUNCEMENT_CATEGORIES} value={announcement.category} />
                 </div>
-                <span className="text-[11px] text-muted">{formatDate(announcement.created_at)}</span>
+                <span className="text-caption text-muted">{formatDate(announcement.created_at)}</span>
             </div>
             <h2 className="text-lg font-semibold text-white">{announcement.title}</h2>
             <div className="flex items-center gap-2">
                 <Avatar name={announcement.author?.name} url={announcement.authorAvatarUrl} />
                 <div className="min-w-0">
                     <p className="text-sm text-white truncate">{announcement.author?.name || "Former member"}</p>
-                    {announcement.author?.job_title && <p className="text-[11px] text-muted truncate">{announcement.author.job_title}</p>}
+                    {announcement.author?.job_title && <p className="text-caption text-muted truncate">{announcement.author.job_title}</p>}
                 </div>
             </div>
             {announcement.coverUrl && <img src={announcement.coverUrl} alt="" className="w-full max-h-56 object-cover rounded-lg" />}
@@ -116,7 +116,7 @@ export function AnnouncementDetail({ announcement, canEdit, onTogglePin, onEdit,
                     <button type="button" disabled={isBusy} onClick={onEdit} className="text-xs text-soft hover:text-white flex items-center gap-1 cursor-pointer disabled:opacity-50">
                         <span className="material-symbols-outlined text-[16px]">edit</span>Edit
                     </button>
-                    <button type="button" disabled={isBusy} onClick={onDelete} className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1 cursor-pointer disabled:opacity-50 ml-auto">
+                    <button type="button" disabled={isBusy} onClick={onDelete} className="text-xs text-danger hover:text-danger flex items-center gap-1 cursor-pointer disabled:opacity-50 ml-auto">
                         <span className="material-symbols-outlined text-[16px]">delete</span>Delete
                     </button>
                 </div>
@@ -198,7 +198,7 @@ export function AnnouncementForm({ initial = null, onSubmit, onClose }) {
                     </Field>
                 </fieldset>
                 <label className="flex items-center gap-2 text-sm text-soft">
-                    <input type="checkbox" checked={form.pinned} onChange={set("pinned")} className="accent-[#aff82a]" />
+                    <input type="checkbox" checked={form.pinned} onChange={set("pinned")} className="accent-accent" />
                     Pin to the top
                 </label>
                 {errorMsg && <ErrorNote>{errorMsg}</ErrorNote>}

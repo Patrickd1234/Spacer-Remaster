@@ -2,7 +2,7 @@ import { awayLabel, awayState, dayKeyOf } from "./availability"
 
 // Amber like the app's other "heads-up" chips; the text always says what it
 // means, so colour is never the only cue
-const AWAY_TONE = "bg-amber-500/10 text-amber-300 border-amber-500/30"
+const AWAY_TONE = "bg-warning/10 text-warning border-warning/30"
 const UPCOMING_TONE = "bg-line text-soft border-line-strong"
 
 // "Away · back Nov 25" chip, or nothing when the person has no current or
@@ -14,7 +14,7 @@ export default function AwayBadge({ person, today = dayKeyOf(), className = "" }
     const tone = awayState(person, today) === "away" ? AWAY_TONE : UPCOMING_TONE
     const title = person.away_note ? `${label} — ${person.away_note}` : label
     return (
-        <span title={title} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-medium whitespace-nowrap ${tone} ${className}`}>
+        <span title={title} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-caption font-medium whitespace-nowrap ${tone} ${className}`}>
             <span className="material-symbols-outlined text-[13px]" aria-hidden="true">event_busy</span>
             {label}
             {person.away_note && <span className="sr-only">: {person.away_note}</span>}
@@ -33,7 +33,7 @@ export function AwayDot({ person, today = dayKeyOf(), isDecorative = false, clas
         <span
             {...a11y}
             title={label}
-            className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-panel ${className}`}
+            className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-warning border-2 border-panel ${className}`}
         />
     )
 }

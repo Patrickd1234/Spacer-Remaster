@@ -20,8 +20,8 @@ export default function MfaSetupRequired({ onEnabled }) {
                         <RocketLogo size={40} />
                     </div>
                     <span className="material-symbols-outlined text-accent-ink text-[48px] mb-4">shield_lock</span>
-                    <h1 className="text-[28px] font-bold text-white mb-2 tracking-tight">Set up two-factor sign-in</h1>
-                    <p className="text-muted text-[15px] leading-relaxed">
+                    <h1 className="text-hero font-semibold text-white mb-2 tracking-tight">Set up two-factor sign-in</h1>
+                    <p className="text-muted text-body leading-relaxed">
                         To keep your organization's work private, Spacers asks for a code from an authenticator
                         app (Google Authenticator, Microsoft Authenticator, 1Password, Authy…) when you sign in.
                         It takes about a minute.
@@ -34,7 +34,7 @@ export default function MfaSetupRequired({ onEnabled }) {
                     <button
                         type="button"
                         onClick={handleSignOut}
-                        className="text-muted hover:text-white text-[13px] cursor-pointer"
+                        className="text-muted hover:text-white text-ui cursor-pointer"
                     >
                         Sign out
                     </button>

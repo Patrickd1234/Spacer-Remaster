@@ -11,6 +11,7 @@ import { useAwayPeriods } from "./availability/availabilityData"
 import { useMyAvatar } from "./avatars/myAvatar"
 import PhotoField from "./avatars/PhotoField"
 import { updateMyAvatar, removeMyAvatar } from "./general/generalData"
+import { Skeleton } from "./components/ui"
 
 function initials(name, email) {
     const source = (name || email || "").trim()
@@ -230,8 +231,8 @@ function Profile() {
 
     const stats = [
         { label: "Projects", value: overview?.projects ?? "–", icon: "folder_open", color: "text-secondary-fixed" },
-        { label: "Open Tasks", value: overview?.openTasks ?? "–", icon: "pending_actions", color: "text-amber-400" },
-        { label: "Tasks Completed", value: overview?.doneTasks ?? "–", icon: "task_alt", color: "text-emerald-400" },
+        { label: "Open Tasks", value: overview?.openTasks ?? "–", icon: "pending_actions", color: "text-warning" },
+        { label: "Tasks Completed", value: overview?.doneTasks ?? "–", icon: "task_alt", color: "text-success" },
         { label: "Member Since", value: overview?.memberSince ?? "–", icon: "calendar_today", color: "text-primary-fixed" }
     ]
 
@@ -239,19 +240,28 @@ function Profile() {
         <>
             <Sidebar />
             <Header />
-            <main className="ml-[260px] flex-1 flex flex-col min-h-screen bg-background text-soft">
+            <main className="md:ml-[260px] flex-1 flex flex-col min-h-screen bg-background text-soft">
                 {/* Toast Notification */}
                 {toast && (
-                    <div className={`fixed top-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl backdrop-blur-md transition-all animate-bounce ${toast.type === "error" ? "bg-red-950/80 border-red-500/50 text-red-200" : "bg-emerald-950/80 border-emerald-500/50 text-emerald-200"}`}>
+                    <div className={`fixed top-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl backdrop-blur-md transition-all animate-bounce ${toast.type === "error" ? "bg-danger/25 border-danger/50 text-danger" : "bg-success/25 border-success/50 text-success"}`}>
                         <span className="material-symbols-outlined">{toast.type === "error" ? "error" : "check_circle"}</span>
                         <span className="text-sm font-medium">{toast.message}</span>
                     </div>
                 )}
 
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3">
-                        <PlanetLoader className="text-5xl text-primary-fixed" />
-                        <p className="text-sm text-neutral-400">Loading your profile...</p>
+                    <div className="w-full max-w-6xl mx-auto p-4 sm:p-8 space-y-6">
+                        <span role="status" className="sr-only">Loading your profile</span>
+                        <div className="rounded-2xl border border-line bg-panel p-6 flex items-center gap-5">
+                            <Skeleton className="w-20 h-20 rounded-full shrink-0" />
+                            <div className="flex-1 space-y-2.5">
+                                <Skeleton className="h-6 w-48" />
+                                <Skeleton className="h-3.5 w-64" />
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-40 rounded-2xl" />)}
+                        </div>
                     </div>
                 ) : (
                     <div className="w-full max-w-6xl mx-auto p-4 sm:p-8 space-y-6">
@@ -265,14 +275,14 @@ function Profile() {
                         >
                             {/* Decorative glow ambient background */}
                             <div className="absolute top-0 right-0 w-96 h-96 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" style={{ backgroundColor: "rgba(var(--primary-color-rgb), 0.05)" }} />
-                            <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+                            <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-info/10 rounded-full blur-3xl pointer-events-none" />
 
                             <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
                                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
                                     {/* Avatar with Status Ring */}
                                     <div className="relative group">
-                                        <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-gradient-to-br from-[var(--primary-color)] to-emerald-600 p-[2px] shadow-xl">
-                                            <div className="w-full h-full rounded-[14px] overflow-hidden bg-raised flex items-center justify-center text-3xl font-extrabold text-primary-accent tracking-wider">
+                                        <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-gradient-to-br from-[var(--primary-color)] to-success p-[2px] shadow-xl">
+                                            <div className="w-full h-full rounded-[14px] overflow-hidden bg-raised flex items-center justify-center text-3xl font-semibold text-primary-accent tracking-wider">
                                                 {avatarUrl
                                                     ? <img src={avatarUrl} alt="" onError={handleImageError} className="w-full h-full object-cover" />
                                                     : initials(profile.name, profile.email)}
@@ -284,10 +294,10 @@ function Profile() {
                                     {/* Identity Details */}
                                     <div className="space-y-1">
                                         <div className="flex items-center gap-3 flex-wrap">
-                                            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                                            <h1 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight">
                                                 {profile.name || "Unnamed User"}
                                             </h1>
-                                            <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider ${isSuperAdmin ? 'bg-primary-fixed/10 text-primary-fixed border border-accent-ink/20' : isAdmin ? 'bg-secondary-fixed/10 text-secondary-fixed border border-blue-400/20' : 'bg-neutral-400/10 text-neutral-400 border border-neutral-400/20'}`}>
+                                            <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider ${isSuperAdmin ? 'bg-primary-fixed/10 text-primary-fixed border border-accent-ink/20' : isAdmin ? 'bg-secondary-fixed/10 text-secondary-fixed border border-info/20' : 'bg-white/10 text-muted border border-line'}`}>
                                                 {roleName}
                                             </span>
                                             {myAwayPeriod && <AwayBadge person={myAwayPeriod} />}
@@ -329,7 +339,7 @@ function Profile() {
                                     onClick={() => setActiveTab(tab.id)}
                                     className={`flex items-center gap-2 px-5 py-3 rounded-xl font-medium text-sm transition-all whitespace-nowrap ${activeTab === tab.id
                                         ? "bg-white/10 text-primary-accent border border-accent-ink/30 shadow-md"
-                                        : "text-neutral-400 hover:text-white hover:bg-white/5"
+                                        : "text-muted hover:text-white hover:bg-white/5"
                                         }`}
                                 >
                                     <span className="material-symbols-outlined text-lg">{tab.icon}</span>
@@ -348,8 +358,8 @@ function Profile() {
                                     {stats.map((stat, idx) => (
                                         <div key={idx} className="p-5 rounded-2xl bg-surface-container border border-white/10 flex items-center justify-between hover:border-white/20 transition-all">
                                             <div>
-                                                <p className="text-xs text-neutral-400 font-medium uppercase tracking-wider">{stat.label}</p>
-                                                <p className="text-2xl font-bold text-white mt-1">{stat.value}</p>
+                                                <p className="text-xs text-muted font-medium uppercase tracking-wider">{stat.label}</p>
+                                                <p className="text-2xl font-semibold text-white mt-1">{stat.value}</p>
                                             </div>
                                             <div className={`p-3 rounded-xl bg-white/5 ${stat.color}`}>
                                                 <span className="material-symbols-outlined text-2xl">{stat.icon}</span>
@@ -366,7 +376,7 @@ function Profile() {
                                                 <span className="material-symbols-outlined text-primary-fixed">info</span>
                                                 About
                                             </h3>
-                                            <p className="text-sm text-neutral-300 leading-relaxed">
+                                            <p className="text-sm text-soft leading-relaxed">
                                                 {profile.bio || "No bio provided."}
                                             </p>
                                         </div>
@@ -377,15 +387,15 @@ function Profile() {
                                     <div className="lg:col-span-2 p-6 rounded-2xl bg-surface-container border border-white/10 space-y-5">
                                         <div className="flex items-center justify-between">
                                             <h3 className="text-base font-semibold text-white flex items-center gap-2">
-                                                <span className="material-symbols-outlined text-emerald-400">history</span>
+                                                <span className="material-symbols-outlined text-success">history</span>
                                                 Recent Activity
                                             </h3>
-                                            <span className="text-xs text-neutral-400">Latest</span>
+                                            <span className="text-xs text-muted">Latest</span>
                                         </div>
 
                                         <div className="space-y-4">
                                             {activityFeed.length === 0 && (
-                                                <p className="text-sm text-neutral-400 py-6 text-center">
+                                                <p className="text-sm text-muted py-6 text-center">
                                                     No activity yet. Create or update a task and it will show up here.
                                                 </p>
                                             )}
@@ -397,11 +407,11 @@ function Profile() {
                                                     <div className="flex-1 min-w-0">
                                                         <div className="flex items-center justify-between gap-2">
                                                             <p className="text-sm font-medium text-white truncate">{item.title}</p>
-                                                            <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded bg-white/5 text-neutral-400 shrink-0">
+                                                            <span className="text-micro uppercase font-semibold px-2 py-0.5 rounded bg-white/5 text-muted shrink-0">
                                                                 {item.badge}
                                                             </span>
                                                         </div>
-                                                        <p className="text-xs text-neutral-400 mt-0.5">{item.time}</p>
+                                                        <p className="text-xs text-muted mt-0.5">{item.time}</p>
                                                     </div>
                                                 </div>
                                             ))}
@@ -417,7 +427,7 @@ function Profile() {
                                 <div className="flex items-center justify-between pb-4 border-b border-white/10">
                                     <div>
                                         <h2 className="text-lg font-semibold text-white">Personal Information</h2>
-                                        <p className="text-xs text-neutral-400">Manage your profile details and public metadata.</p>
+                                        <p className="text-xs text-muted">Manage your profile details and public metadata.</p>
                                     </div>
                                     {!isEditing ? (
                                         <button
@@ -440,7 +450,7 @@ function Profile() {
                                             <button
                                                 onClick={cancelEditing}
                                                 disabled={saving}
-                                                className="px-4 py-2 rounded-xl bg-white/5 text-neutral-300 hover:text-white hover:bg-white/10 text-sm font-medium transition-all"
+                                                className="px-4 py-2 rounded-xl bg-white/5 text-soft hover:text-white hover:bg-white/10 text-sm font-medium transition-all"
                                             >
                                                 Cancel
                                             </button>
@@ -449,7 +459,7 @@ function Profile() {
                                 </div>
 
                                 <div>
-                                    <p className="text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">Photo</p>
+                                    <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-2">Photo</p>
                                     <PhotoField
                                         name={profile.name || profile.email}
                                         url={avatarUrl}
@@ -463,13 +473,13 @@ function Profile() {
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                     <div className="sm:col-span-2">
-                                        <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
+                                        <label className="block text-xs font-semibold text-muted uppercase tracking-wider mb-2">
                                             Full Name
                                         </label>
                                         {isEditing ? (
                                             <input
                                                 type="text"
-                                                className="w-full bg-neutral-900/80 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus-border-primary-accent transition-colors"
+                                                className="w-full bg-field/80 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus-border-primary-accent transition-colors"
                                                 value={draft.name}
                                                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                                             />
@@ -481,30 +491,30 @@ function Profile() {
                                     </div>
 
                                     <div className="sm:col-span-2">
-                                        <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
-                                            Email Address <span className="text-primary-fixed text-[10px] font-normal lowercase">(auth login)</span>
+                                        <label className="block text-xs font-semibold text-muted uppercase tracking-wider mb-2">
+                                            Email Address <span className="text-primary-fixed text-micro font-normal lowercase">(auth login)</span>
                                         </label>
                                         {isEditing ? (
                                             <input
                                                 type="email"
-                                                className="w-full bg-neutral-900/80 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus-border-primary-accent transition-colors"
+                                                className="w-full bg-field/80 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus-border-primary-accent transition-colors"
                                                 value={draft.email}
                                                 onChange={(e) => setDraft({ ...draft, email: e.target.value })}
                                             />
                                         ) : (
-                                            <div className="w-full bg-white/[0.02] border border-white/5 rounded-xl px-4 py-3 text-neutral-400 text-sm flex items-center justify-between">
+                                            <div className="w-full bg-white/[0.02] border border-white/5 rounded-xl px-4 py-3 text-muted text-sm flex items-center justify-between">
                                                 <span>{profile.email || "—"}</span>
                                             </div>
                                         )}
                                     </div>
 
                                     <div className="sm:col-span-2">
-                                        <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
+                                        <label className="block text-xs font-semibold text-muted uppercase tracking-wider mb-2">
                                             Bio
                                         </label>
                                         {isEditing ? (
                                             <textarea
-                                                className="w-full bg-neutral-900/80 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus-border-primary-accent transition-colors"
+                                                className="w-full bg-field/80 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus-border-primary-accent transition-colors"
                                                 rows="3"
                                                 value={draft.bio}
                                                 onChange={(e) => setDraft({ ...draft, bio: e.target.value })}

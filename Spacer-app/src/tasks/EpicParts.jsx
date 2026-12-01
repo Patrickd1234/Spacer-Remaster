@@ -8,8 +8,8 @@ const SECTION_TITLE = "font-label-md text-muted uppercase tracking-wider mb-sm f
 export function EpicChip({ epic }) {
     if (!epic) return null
     return (
-        <span className="inline-flex items-center gap-0.5 max-w-full px-1.5 py-[1px] rounded border border-violet-500/30 bg-violet-500/10 text-violet-300 text-[10px] font-semibold" title={`Epic: ${epic.title}`}>
-            <span className="material-symbols-outlined text-[12px]">bolt</span>
+        <span className="inline-flex items-center gap-0.5 max-w-full px-1.5 py-[1px] rounded border border-violet-500/30 bg-violet-500/10 text-violet-300 text-micro font-semibold" title={`Epic: ${epic.title}`}>
+            <span className="material-symbols-outlined text-small">bolt</span>
             <span className="truncate">{epic.title}</span>
         </span>
     )
@@ -18,7 +18,7 @@ export function EpicChip({ epic }) {
 function ProgressBar({ done, total, percent }) {
     return (
         <div>
-            <div className="flex justify-between text-[11px] text-muted mb-1">
+            <div className="flex justify-between text-caption text-muted mb-1">
                 <span>{done} of {total} done</span>
                 <span className="text-white font-semibold">{percent}%</span>
             </div>
@@ -78,10 +78,10 @@ export function EpicTasksSection({ epic, tasks, keyOf, onOpenTask }) {
                         {inEpic.map((t) => (
                             <li key={t.id}>
                                 <button type="button" onClick={() => onOpenTask(t)} className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md bg-panel border border-line/20 text-xs text-left hover:border-accent-ink/50 cursor-pointer">
-                                    <TaskTypeIcon type={t.type} className="text-[14px] shrink-0" />
+                                    <TaskTypeIcon type={t.type} className="text-body shrink-0" />
                                     {keyOf(t) && <span className="font-mono text-muted shrink-0">{keyOf(t)}</span>}
                                     <span className={`truncate flex-1 ${t.status === "done" ? "line-through text-muted" : "text-white"}`}>{t.title}</span>
-                                    <span className="text-[10px] text-muted shrink-0">{t.status === "done" ? "Done" : t.status === "in_progress" ? "In progress" : "To do"}</span>
+                                    <span className="text-micro text-muted shrink-0">{t.status === "done" ? "Done" : t.status === "in_progress" ? "In progress" : "To do"}</span>
                                 </button>
                             </li>
                         ))}
@@ -98,7 +98,7 @@ export function EpicCardProgress({ epic, tasks }) {
     if (progress.total === 0) return null
     return (
         <div className="mb-xs">
-            <div className="flex justify-between text-[10px] text-muted mb-0.5">
+            <div className="flex justify-between text-micro text-muted mb-0.5">
                 <span>{progress.done}/{progress.total} tasks done</span>
                 <span>{progress.percent}%</span>
             </div>

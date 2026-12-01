@@ -16,7 +16,7 @@ function GuestList({ attendees, selfId }) {
             {attendees.map((a) => (
                 <li key={`${a.kind}:${a.id}`} className="flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full bg-raised border border-line text-xs text-white">
                     {a.kind === "team"
-                        ? <span className="material-symbols-outlined text-[15px] text-blue-300 px-0.5">groups</span>
+                        ? <span className="material-symbols-outlined text-[15px] text-info px-0.5">groups</span>
                         : <Avatar name={a.name} userId={a.id} size="xs" />}
                     {a.kind === "user" && a.id === selfId ? "You" : a.name}
                 </li>
@@ -88,7 +88,7 @@ export default function MeetingDetail({ event, selfId, onEdit, onDelete, onClose
                 {isOrganizer && (
                     <div className="flex gap-2 pt-3 border-t border-line">
                         <button type="button" onClick={() => onEdit(eventId)} className="text-xs hover:text-white flex items-center gap-1 cursor-pointer"><span className="material-symbols-outlined text-[16px]">edit</span>Edit meeting</button>
-                        <button type="button" onClick={handleDelete} disabled={isDeleting} className="text-xs text-red-400 hover:text-red-300 flex items-center gap-1 cursor-pointer ml-auto disabled:opacity-50">
+                        <button type="button" onClick={handleDelete} disabled={isDeleting} className="text-xs text-danger hover:text-danger flex items-center gap-1 cursor-pointer ml-auto disabled:opacity-50">
                             <span className="material-symbols-outlined text-[16px]">delete</span>{isDeleting ? "Deleting…" : "Delete"}
                         </button>
                     </div>

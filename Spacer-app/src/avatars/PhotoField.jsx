@@ -54,7 +54,7 @@ export default function PhotoField({ name, url, onPick, onRemove = null, isBusy 
                             <SecondaryButton icon="delete" onClick={handleRemove} disabled={isBusy || isDisabled}>Remove</SecondaryButton>
                         )}
                     </div>
-                    <p className="text-[11px] text-muted">JPG, PNG, WebP or GIF, up to 5 MB.</p>
+                    <p className="text-caption text-muted">JPG, PNG, WebP or GIF, up to 5 MB.</p>
                 </div>
                 <input ref={inputRef} type="file" accept={ACCEPTED_TYPES} onChange={handleChange} className="hidden" aria-label="Choose a photo" />
             </div>

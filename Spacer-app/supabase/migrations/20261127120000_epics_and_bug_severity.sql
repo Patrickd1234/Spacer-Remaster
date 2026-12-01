@@ -1,4 +1,4 @@
--- Make work item types mean something (follows 20261127090000_phase1_quick_wins.sql).
+-- Make work item types mean something (follows 20261127090001_phase1_quick_wins.sql).
 -- Rollback: supabase/rollback/20261127120000_epics_and_bug_severity_rollback.sql
 --
 -- 1. tasks.epic_id: the epic a task belongs to. An epic groups the work of one

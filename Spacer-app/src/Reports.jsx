@@ -7,7 +7,9 @@ import { useNavigate } from "react-router-dom"
 import { supabase, getSessionUser } from "./supabase"
 import { useRole } from "./RoleContext"
 import { projectStatus, isInDoingColumn, matchesStatusFilter } from "./projectStatus"
-import PlanetLoader from "./components/PlanetLoader"
+import DepartmentScorecard from "./components/DepartmentScorecard"
+import { statusGroup } from "./taskStatuses"
+import { IconButton, PageHeader, SegmentedControl, Skeleton } from "./components/ui"
 
 const STATUS_COLORS = {
   todo: "#818cf8",
@@ -104,9 +106,12 @@ export default function Reports() {
     if (subtasks.length > 0) {
       if (subtasks.every((st) => st.done)) return "done"
       if (subtasks.some((st) => st.done)) return "in_progress"
+      // A Waiting or In review task stays there until every item is ticked (taskStatus.js)
+      if (task.status === "waiting" || task.status === "in_review") return "in_progress"
       return "todo"
     }
-    return task.status || "todo"
+    // Waiting and In review count as in progress here
+    return statusGroup(task.status)
   }, [parseSubtasks])
 
   const isTaskOverdue = useCallback((task, effectiveStatus) => {
@@ -488,88 +493,53 @@ export default function Reports() {
 
         <main
           className={`${
-            sidebarCollapsed ? "ml-[72px]" : "ml-[260px]"
+            sidebarCollapsed ? "md:ml-[72px]" : "md:ml-[260px]"
           } flex-1 flex flex-col transition-all duration-300 ease-out`}
         >
           <div className="p-6 md:p-8 space-y-7 max-w-[1400px] w-full mx-auto">
 
-            {/* ══════════════════════════════════════════════════════════════════════
-                1. UNIFIED HEADER & TOP CONTROLS BAR
-                ══════════════════════════════════════════════════════════════════════ */}
-            <div className="reports-rise relative z-20 bg-panel border border-line rounded-2xl p-5 md:p-6 shadow-sm">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                
-                {/* Title & Live Status */}
-                <div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">
-                      Reports & Analytics
-                    </h1>
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
-                        isRefreshing
-                          ? "bg-[var(--primary-color)]/10 text-accent-ink border-accent-ink/30 animate-pulse"
-                          : "bg-[#33B26C]/10 text-[#33B26C] border-[#33B26C]/25"
-                      }`}
-                    >
-                      <span
-                        className={`w-2 h-2 rounded-full ${
-                          isRefreshing ? "bg-[var(--primary-color)] animate-spin" : "bg-[#33B26C]"
-                        }`}
-                      />
-                      {isRefreshing ? "Syncing..." : "Live Data"}
-                    </span>
-                  </div>
-                  <p className="text-xs md:text-sm text-muted mt-1.5">
-                    Real-time performance metrics, team workload distribution, and milestone tracking.
-                  </p>
-                </div>
-
-                {/* Filter Controls Toolbar */}
-                <div className="flex flex-wrap lg:flex-nowrap items-center gap-3 shrink-0">
-                  
-                  {/* Scope Switcher Segmented Control (admins and up) */}
-                  {isAdminLevel && (
-                  <div className="bg-canvas p-1 rounded-xl border border-line flex items-center shadow-inner">
-                    <button
-                      type="button"
-                      onClick={() => setScope("workspace")}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                        scope === "workspace"
-                          ? "bg-accent text-on-accent shadow font-bold"
-                          : "text-muted hover:text-white"
-                      }`}
-                    >
-                      Entire Workspace
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setScope("personal")}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                        scope === "personal"
-                          ? "bg-accent text-on-accent shadow font-bold"
-                          : "text-muted hover:text-white"
-                      }`}
-                    >
-                      Assigned to Me
-                    </button>
-                  </div>
-                  )}
-
-                  {/* Manual Refresh Button */}
-                  <button
-                    type="button"
-                    onClick={() => fetchReportData(true)}
-                    disabled={isRefreshing}
-                    title="Force refresh data"
-                    className="shrink-0 bg-canvas hover:bg-surface1 border border-line hover:border-line-strong text-muted hover:text-white p-2 rounded-xl transition-all cursor-pointer flex items-center justify-center disabled:opacity-50 shadow-sm"
+            {/* 1. Header: title, live status, scope and refresh */}
+            <div className="reports-rise relative z-20">
+              <PageHeader
+                title="Reports & Analytics"
+                description="Real-time performance metrics, team workload distribution, and milestone tracking."
+                meta={(
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-caption font-semibold border ${
+                      isRefreshing
+                        ? "bg-accent/10 text-accent-ink border-accent-ink/30 animate-pulse"
+                        : "bg-success/10 text-success border-success/25"
+                    }`}
                   >
-                    <span className={`material-symbols-outlined text-[18px] ${isRefreshing ? "animate-spin text-accent-ink" : ""}`}>
-                      refresh
-                    </span>
-                  </button>
-                </div>
-              </div>
+                    <span className={`w-1.5 h-1.5 rounded-full ${isRefreshing ? "bg-accent-ink" : "bg-success"}`} />
+                    {isRefreshing ? "Syncing..." : "Live Data"}
+                  </span>
+                )}
+                actions={(
+                  <>
+                    {/* Scope (admins and up) */}
+                    {isAdminLevel && (
+                      <SegmentedControl
+                        label="Report scope"
+                        value={scope}
+                        onChange={setScope}
+                        items={[
+                          { id: "workspace", label: "Entire Workspace" },
+                          { id: "personal", label: "Assigned to Me" },
+                        ]}
+                      />
+                    )}
+                    <IconButton
+                      icon="refresh"
+                      label="Refresh data"
+                      variant="secondary"
+                      onClick={() => fetchReportData(true)}
+                      disabled={isRefreshing}
+                      className={isRefreshing ? "[&>span]:animate-spin" : ""}
+                    />
+                  </>
+                )}
+              />
             </div>
 
             {/* ══════════════════════════════════════════════════════════════════════
@@ -583,7 +553,7 @@ export default function Reports() {
                 className="reports-rise bg-panel border border-line hover:border-line-strong rounded-2xl p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-black/30 group"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-muted uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-muted uppercase tracking-wider">
                     Total Tasks
                   </span>
                   <div className="w-9 h-9 rounded-xl bg-white/5 border border-line flex items-center justify-center text-[#818cf8] transition-transform duration-300 group-hover:scale-110">
@@ -591,8 +561,8 @@ export default function Reports() {
                   </div>
                 </div>
                 <div className="mt-4">
-                  <AnimatedNumber value={metrics.total} className="block text-3xl font-extrabold text-white tracking-tight" />
-                  <div className="text-[11px] text-muted mt-1 flex items-center gap-1">
+                  <AnimatedNumber value={metrics.total} className="block text-3xl font-semibold text-white tracking-tight" />
+                  <div className="text-caption text-muted mt-1 flex items-center gap-1">
                     <span>{scope === "workspace" ? (isSuperAdmin ? "Across organization" : "Across your department") : "Assigned to your profile"}</span>
                   </div>
                 </div>
@@ -601,19 +571,19 @@ export default function Reports() {
               {/* In Progress */}
               <div
                 style={staggerStyle(2)}
-                className="reports-rise bg-panel border border-line hover:border-[#E8A838]/40 rounded-2xl p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-[#E8A838]/5 group"
+                className="reports-rise bg-panel border border-line hover:border-warning/40 rounded-2xl p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-warning/5 group"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#E8A838] uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-warning uppercase tracking-wider">
                     In Progress
                   </span>
-                  <div className="w-9 h-9 rounded-xl bg-[#E8A838]/10 border border-[#E8A838]/20 flex items-center justify-center text-[#E8A838] transition-transform duration-300 group-hover:scale-110">
+                  <div className="w-9 h-9 rounded-xl bg-warning/10 border border-warning/20 flex items-center justify-center text-warning transition-transform duration-300 group-hover:scale-110">
                     <span className="material-symbols-outlined text-[18px]">pending_actions</span>
                   </div>
                 </div>
                 <div className="mt-4">
-                  <AnimatedNumber value={metrics.in_progress} className="block text-3xl font-extrabold text-[#E8A838] tracking-tight" />
-                  <div className="text-[11px] text-muted mt-1">
+                  <AnimatedNumber value={metrics.in_progress} className="block text-3xl font-semibold text-warning tracking-tight" />
+                  <div className="text-caption text-muted mt-1">
                     Currently under active execution
                   </div>
                 </div>
@@ -622,24 +592,24 @@ export default function Reports() {
               {/* Completed */}
               <div
                 style={staggerStyle(3)}
-                className="reports-rise bg-panel border border-line hover:border-[#33B26C]/40 rounded-2xl p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-[#33B26C]/5 group"
+                className="reports-rise bg-panel border border-line hover:border-success/40 rounded-2xl p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-success/5 group"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#33B26C] uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-success uppercase tracking-wider">
                     Completed
                   </span>
-                  <div className="w-9 h-9 rounded-xl bg-[#33B26C]/10 border border-[#33B26C]/20 flex items-center justify-center text-[#33B26C] transition-transform duration-300 group-hover:scale-110">
+                  <div className="w-9 h-9 rounded-xl bg-success/10 border border-success/20 flex items-center justify-center text-success transition-transform duration-300 group-hover:scale-110">
                     <span className="material-symbols-outlined text-[18px]">task_alt</span>
                   </div>
                 </div>
                 <div className="mt-4">
                   <div className="flex items-baseline gap-2">
-                    <AnimatedNumber value={metrics.done} className="text-3xl font-extrabold text-[#33B26C] tracking-tight" />
-                    <span className="text-xs font-bold text-[#33B26C]/90 bg-[#33B26C]/15 px-2 py-0.5 rounded-md">
+                    <AnimatedNumber value={metrics.done} className="text-3xl font-semibold text-success tracking-tight" />
+                    <span className="text-xs font-semibold text-success/90 bg-success/15 px-2 py-0.5 rounded-md">
                       {metrics.completionRate}%
                     </span>
                   </div>
-                  <div className="text-[11px] text-muted mt-1">
+                  <div className="text-caption text-muted mt-1">
                     Successfully finished deliverables
                   </div>
                 </div>
@@ -650,18 +620,18 @@ export default function Reports() {
                 style={staggerStyle(4)}
                 className={`reports-rise rounded-2xl p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-lg group border ${
                   metrics.overdue > 0
-                    ? "bg-panel border-red-500/40 shadow-sm shadow-red-500/10"
+                    ? "bg-panel border-danger/40 shadow-sm shadow-danger/10"
                     : "bg-panel border-line hover:border-line-strong"
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-red-400 uppercase tracking-wider">
+                  <span className="text-xs font-semibold text-danger uppercase tracking-wider">
                     Overdue
                   </span>
                   <div
                     className={`w-9 h-9 rounded-xl flex items-center justify-center transition-transform duration-300 group-hover:scale-110 ${
                       metrics.overdue > 0
-                        ? "bg-red-500/15 text-red-400 border border-red-500/30"
+                        ? "bg-danger/15 text-danger border border-danger/30"
                         : "bg-white/5 text-muted border border-line"
                     }`}
                   >
@@ -671,9 +641,9 @@ export default function Reports() {
                 <div className="mt-4">
                   <AnimatedNumber
                     value={metrics.overdue}
-                    className={`block text-3xl font-extrabold tracking-tight transition-colors duration-300 ${metrics.overdue > 0 ? "text-red-400" : "text-white"}`}
+                    className={`block text-3xl font-semibold tracking-tight transition-colors duration-300 ${metrics.overdue > 0 ? "text-danger" : "text-white"}`}
                   />
-                  <div className="text-[11px] text-muted mt-1">
+                  <div className="text-caption text-muted mt-1">
                     {metrics.overdue > 0 ? "Requires urgent attention" : "All deliverables on schedule"}
                   </div>
                 </div>
@@ -691,7 +661,7 @@ export default function Reports() {
                     <span className="material-symbols-outlined text-[19px]">pie_chart</span>
                   </div>
                   <div>
-                    <h2 className="text-lg font-bold text-white">Workload Distribution</h2>
+                    <h2 className="text-lg font-semibold text-white">Workload Distribution</h2>
                     <p className="text-xs text-muted mt-0.5">
                       Categorized breakdown of task statuses across the selected workspace filter
                     </p>
@@ -700,16 +670,19 @@ export default function Reports() {
 
                 {lastUpdated && (
                   <div className="flex items-center gap-2 text-xs text-muted bg-canvas px-3 py-1.5 rounded-full border border-line/60 self-start sm:self-auto">
-                    <span className="w-2 h-2 rounded-full bg-[#33B26C] animate-pulse" />
+                    <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
                     <span>Live · Updated {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
                   </div>
                 )}
               </div>
 
               {loading ? (
-                <div className="flex flex-col items-center justify-center py-16 gap-3">
-                  <PlanetLoader className="text-3xl text-accent-ink" />
-                  <p className="text-xs text-muted">Calculating workspace metrics...</p>
+                <div className="mt-6 flex flex-col md:flex-row items-center gap-8 lg:gap-14">
+                  <span role="status" className="sr-only">Calculating workspace metrics</span>
+                  <Skeleton className="w-[210px] h-[210px] rounded-full shrink-0" />
+                  <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28 rounded-xl" />)}
+                  </div>
                 </div>
               ) : (
                 <div className="reports-fade mt-6 flex flex-col md:flex-row items-center gap-8 lg:gap-14">
@@ -737,7 +710,7 @@ export default function Reports() {
                               {label}
                             </span>
                             <span
-                              className="text-xs font-bold px-2 py-0.5 rounded-md"
+                              className="text-xs font-semibold px-2 py-0.5 rounded-md"
                               style={{ backgroundColor: `${color}18`, color }}
                             >
                               {pct}%
@@ -745,7 +718,7 @@ export default function Reports() {
                           </div>
 
                           <div className="flex items-baseline justify-between">
-                            <AnimatedNumber value={value} className="text-2xl font-bold" style={{ color }} />
+                            <AnimatedNumber value={value} className="text-2xl font-semibold" style={{ color }} />
                             <span className="text-xs text-muted">
                               of {metrics.total} tasks
                             </span>
@@ -764,6 +737,11 @@ export default function Reports() {
                 </div>
               )}
             </div>
+
+            {/* Department scorecard: who holds whom up across projects (admins, whole workspace) */}
+            {isAdminLevel && scope === "workspace" && (
+              <DepartmentScorecard refreshKey={lastUpdated?.getTime() ?? 0} style={staggerStyle(6)} className="reports-rise" />
+            )}
 
             {/* ══════════════════════════════════════════════════════════════════════
                 4. PROJECTS PERFORMANCE SECTION (STRUCTURED & INTUITIVE)
@@ -793,7 +771,7 @@ export default function Reports() {
                         expand_more
                       </span>
                     </button>
-                    <h2 className="text-lg font-bold text-white">Project Workspaces</h2>
+                    <h2 className="text-lg font-semibold text-white">Project Workspaces</h2>
                     <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-canvas text-accent-ink border border-line">
                       {filteredProjectGrid.length} of {assignedProjectStats.length}
                     </span>
@@ -836,7 +814,7 @@ export default function Reports() {
                       type="button"
                       onClick={() => setProjectStatusFilter("in_progress")}
                       className={`px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
-                        projectStatusFilter === "in_progress" ? "bg-surface1 text-[#E8A838]" : "text-muted hover:text-white"
+                        projectStatusFilter === "in_progress" ? "bg-surface1 text-warning" : "text-muted hover:text-white"
                       }`}
                     >
                       In Progress
@@ -845,7 +823,7 @@ export default function Reports() {
                       type="button"
                       onClick={() => setProjectStatusFilter("done")}
                       className={`px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
-                        projectStatusFilter === "done" ? "bg-surface1 text-[#33B26C]" : "text-muted hover:text-white"
+                        projectStatusFilter === "done" ? "bg-surface1 text-success" : "text-muted hover:text-white"
                       }`}
                     >
                       Done
@@ -854,7 +832,7 @@ export default function Reports() {
                       type="button"
                       onClick={() => setProjectStatusFilter("attention")}
                       className={`px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
-                        projectStatusFilter === "attention" ? "bg-surface1 text-red-400" : "text-muted hover:text-white"
+                        projectStatusFilter === "attention" ? "bg-surface1 text-danger" : "text-muted hover:text-white"
                       }`}
                     >
                       Attention
@@ -925,23 +903,23 @@ export default function Reports() {
                         className={`reports-rise bg-canvas border rounded-xl p-5 flex flex-col justify-between gap-4 cursor-pointer transition-all duration-300 group shadow-sm hover:shadow-lg hover:shadow-black/40 hover:-translate-y-1 ${
                           canInteract
                             ? "hover:bg-panel border-line hover:border-accent-ink/50"
-                            : "hover:bg-panel border-line hover:border-amber-500/40"
+                            : "hover:bg-panel border-line hover:border-warning/40"
                         }`}
                       >
                         {/* Project Header Row */}
                         <div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-muted truncate">
+                            <span className="text-micro font-semibold uppercase tracking-wider text-muted truncate">
                               {proj.team_space_name}
                             </span>
                             
                             <span
-                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 ${
+                              className={`text-micro font-semibold px-2 py-0.5 rounded-full flex items-center gap-1 ${
                                 isCompleted
-                                  ? "bg-[#33B26C]/15 text-[#33B26C]"
+                                  ? "bg-success/15 text-success"
                                   : hasOverdue
-                                  ? "bg-red-500/15 text-red-400"
-                                  : "bg-[#E8A838]/15 text-[#E8A838]"
+                                  ? "bg-danger/15 text-danger"
+                                  : "bg-warning/15 text-warning"
                               }`}
                             >
                               <span className="w-1.5 h-1.5 rounded-full bg-current" />
@@ -949,7 +927,7 @@ export default function Reports() {
                             </span>
                           </div>
 
-                          <h3 className="text-base font-bold text-white group-hover:text-accent-ink transition-colors mt-2 truncate">
+                          <h3 className="text-base font-semibold text-white group-hover:text-accent-ink transition-colors mt-2 truncate">
                             {proj.name}
                           </h3>
                         </div>
@@ -960,16 +938,16 @@ export default function Reports() {
                             <span className="text-muted">
                               {proj.doneTasks} of {proj.totalTasks} tasks done
                             </span>
-                            <span className="font-bold text-white">{proj.progressPct}%</span>
+                            <span className="font-semibold text-white">{proj.progressPct}%</span>
                           </div>
 
                           <div className="h-2 w-full bg-surface1 rounded-full overflow-hidden border border-line/40">
                             <div
                               className={`reports-grow h-full rounded-full transition-all duration-700 ${
                                 isCompleted
-                                  ? "bg-[#33B26C]"
+                                  ? "bg-success"
                                   : hasOverdue
-                                  ? "bg-gradient-to-r from-[#E8A838] to-red-500"
+                                  ? "bg-gradient-to-r from-warning to-danger"
                                   : "bg-gradient-to-r from-[#818cf8] to-accent"
                               }`}
                               style={{ width: `${proj.progressPct}%`, ...staggerStyle(index + 2) }}
@@ -981,12 +959,12 @@ export default function Reports() {
                         <div className="flex items-center justify-between pt-3 border-t border-line/50 text-xs text-muted">
                           <div className="flex items-center gap-2.5">
                             <span className="flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#E8A838]" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-warning" />
                               {proj.inProgressTasks} ongoing
                             </span>
                             {hasOverdue && (
-                              <span className="flex items-center gap-1 text-red-400 font-semibold">
-                                <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
+                              <span className="flex items-center gap-1 text-danger font-semibold">
+                                <span className="w-1.5 h-1.5 rounded-full bg-danger" />
                                 {proj.overdueTasks} overdue
                               </span>
                             )}
@@ -1001,7 +979,7 @@ export default function Reports() {
                                 </span>
                               </span>
                             ) : (
-                              <span className="flex items-center gap-1 text-[11px] text-amber-400/80">
+                              <span className="flex items-center gap-1 text-caption text-warning/80">
                                 <span>Observer</span>
                                 <span className="material-symbols-outlined text-[13px]">lock</span>
                               </span>
@@ -1024,13 +1002,13 @@ export default function Reports() {
                 5. TOAST NOTIFICATION FOR OBSERVER MODE
                 ══════════════════════════════════════════════════════════════════════ */}
             {interactionNotice && (
-              <div className="fixed bottom-6 right-6 z-50 max-w-sm sm:max-w-md bg-panel/95 border border-amber-500/40 text-white p-4 rounded-2xl shadow-2xl flex items-start gap-3 backdrop-blur-xl reports-rise">
-                <div className="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+              <div className="fixed bottom-6 right-6 z-50 max-w-sm sm:max-w-md bg-panel/95 border border-warning/40 text-white p-4 rounded-2xl shadow-2xl flex items-start gap-3 backdrop-blur-xl reports-rise">
+                <div className="w-8 h-8 rounded-xl bg-warning/15 text-warning flex items-center justify-center shrink-0 mt-0.5">
                   <span className="material-symbols-outlined text-[18px]">lock</span>
                 </div>
                 <div className="flex-1 text-xs">
                   <div className="flex items-center justify-between">
-                    <h4 className="font-bold text-amber-300 text-xs sm:text-sm">{interactionNotice.title}</h4>
+                    <h4 className="font-semibold text-warning text-xs sm:text-sm">{interactionNotice.title}</h4>
                     <button
                       type="button"
                       onClick={() => setInteractionNotice(null)}

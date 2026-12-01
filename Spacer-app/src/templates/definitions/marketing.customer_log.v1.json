@@ -1,0 +1,167 @@
+{
+  "key": "marketing.customer_log",
+  "version": 1,
+  "name": "Marketing Customer Log",
+  "team": "marketing",
+  "icon": "groups",
+  "summary": "Manage customers, interactions and follow-ups in one place.",
+  "recordTypes": [
+    {
+      "key": "customer",
+      "label": "Customer",
+      "plural": "Customers",
+      "keyPrefix": "CUS",
+      "icon": "person",
+      "titleField": "full_name",
+      "statusField": "status",
+      "ownerField": "assigned_to",
+      "duplicateCheck": { "field": "email", "mode": "warn" },
+      "searchFields": ["full_name", "email", "company"],
+      "listFields": ["full_name", "company", "customer_type", "status", "assigned_to", "priority"],
+      "filterFields": ["customer_type", "status", "assigned_to", "priority"],
+      "fields": [
+        { "key": "full_name", "label": "Full name", "type": "text", "required": true, "maxLength": 120, "section": "info" },
+        { "key": "company", "label": "Company / organisation", "type": "text", "maxLength": 120, "section": "info" },
+        { "key": "job_title", "label": "Job title", "type": "text", "maxLength": 120, "section": "info" },
+        { "key": "email", "label": "Email address", "type": "email", "required": true, "section": "info" },
+        { "key": "phone", "label": "Phone number", "type": "phone", "section": "info" },
+        {
+          "key": "customer_type", "label": "Customer type", "type": "choice", "required": true, "section": "info",
+          "options": [
+            { "value": "lead", "label": "Lead", "tone": "green" },
+            { "value": "prospect", "label": "Prospect", "tone": "blue" },
+            { "value": "existing_customer", "label": "Existing customer", "tone": "purple" },
+            { "value": "potential_partner", "label": "Potential partner", "tone": "amber" },
+            { "value": "other", "label": "Other", "tone": "muted" }
+          ]
+        },
+        {
+          "key": "lead_source", "label": "Lead source", "type": "choice", "section": "info",
+          "options": [
+            { "value": "website", "label": "Website" },
+            { "value": "referral", "label": "Referral" },
+            { "value": "social_media", "label": "Social media" },
+            { "value": "event", "label": "Event" },
+            { "value": "email_campaign", "label": "Email campaign" },
+            { "value": "outreach", "label": "Outreach" },
+            { "value": "partner", "label": "Partner" },
+            { "value": "other", "label": "Other" }
+          ]
+        },
+        { "key": "location", "label": "Location", "type": "text", "maxLength": 120, "section": "info" },
+        { "key": "first_contact_date", "label": "First contact date", "type": "date", "section": "details" },
+        { "key": "notes", "label": "Notes", "type": "longtext", "maxLength": 5000, "section": "details" },
+        { "key": "tags", "label": "Tags", "type": "tags", "maxItems": 10, "section": "details" },
+        { "key": "interest", "label": "Interest / need", "type": "longtext", "maxLength": 1000, "section": "engagement" },
+        {
+          "key": "status", "label": "Status", "type": "choice", "required": true, "default": "new", "section": "engagement",
+          "options": [
+            { "value": "new", "label": "New", "tone": "purple" },
+            { "value": "contacted", "label": "Contacted", "tone": "blue" },
+            { "value": "engaged", "label": "Engaged", "tone": "green" },
+            { "value": "converted", "label": "Converted", "tone": "green" },
+            { "value": "inactive", "label": "Inactive", "tone": "muted" },
+            { "value": "lost", "label": "Lost", "tone": "red" }
+          ]
+        },
+        {
+          "key": "priority", "label": "Priority", "type": "choice", "section": "engagement",
+          "options": [
+            { "value": "high", "label": "High", "tone": "red" },
+            { "value": "medium", "label": "Medium", "tone": "amber" },
+            { "value": "low", "label": "Low", "tone": "muted" }
+          ]
+        },
+        { "key": "assigned_to", "label": "Assigned to", "type": "user", "section": "engagement" }
+      ]
+    },
+    {
+      "key": "interaction",
+      "label": "Interaction",
+      "plural": "Interactions",
+      "keyPrefix": "INT",
+      "icon": "forum",
+      "parentType": "customer",
+      "titleField": "subject",
+      "ownerField": "assigned_staff",
+      "occurredAtField": "occurred_at",
+      "searchFields": ["subject", "summary"],
+      "listFields": ["subject", "interaction_type", "channel", "occurred_at", "outcome", "assigned_staff"],
+      "filterFields": ["interaction_type", "channel", "outcome", "assigned_staff"],
+      "fields": [
+        { "key": "subject", "label": "Subject", "type": "text", "required": true, "maxLength": 160, "section": "details" },
+        {
+          "key": "interaction_type", "label": "Interaction type", "type": "choice", "required": true, "section": "details",
+          "options": [
+            { "value": "initial_contact", "label": "Initial contact" },
+            { "value": "follow_up", "label": "Follow-up" },
+            { "value": "product_inquiry", "label": "Product inquiry" },
+            { "value": "complaint", "label": "Complaint" },
+            { "value": "feedback", "label": "Feedback" },
+            { "value": "sales_discussion", "label": "Sales discussion" },
+            { "value": "partnership_discussion", "label": "Partnership discussion" }
+          ]
+        },
+        { "key": "occurred_at", "label": "Date & time", "type": "datetime", "required": true, "section": "details" },
+        {
+          "key": "channel", "label": "Channel", "type": "choice", "required": true, "section": "details",
+          "options": [
+            { "value": "email", "label": "Email" },
+            { "value": "phone", "label": "Phone" },
+            { "value": "social_media", "label": "Social media" },
+            { "value": "website", "label": "Website" },
+            { "value": "meeting", "label": "Meeting" },
+            { "value": "other", "label": "Other" }
+          ]
+        },
+        {
+          "key": "outcome", "label": "Outcome", "type": "choice", "section": "details",
+          "options": [
+            { "value": "positive", "label": "Positive", "tone": "green" },
+            { "value": "neutral", "label": "Neutral", "tone": "muted" },
+            { "value": "negative", "label": "Negative", "tone": "red" },
+            { "value": "no_response", "label": "No response", "tone": "amber" }
+          ]
+        },
+        { "key": "summary", "label": "Notes", "type": "longtext", "required": true, "maxLength": 5000, "section": "details" },
+        { "key": "customer_feedback", "label": "Customer feedback", "type": "longtext", "maxLength": 5000, "section": "details" },
+        { "key": "assigned_staff", "label": "Assigned staff", "type": "user", "required": true, "section": "details" }
+      ]
+    }
+  ],
+  "taskColumns": [
+    { "name": "Created", "baseStatus": "todo" },
+    { "name": "In Progress", "baseStatus": "in_progress" },
+    { "name": "Followed Up", "baseStatus": "in_review" },
+    { "name": "Completed", "baseStatus": "done" }
+  ],
+  "tabs": [
+    { "key": "overview", "label": "Overview", "icon": "dashboard", "kind": "overview" },
+    { "key": "customers", "label": "Customers", "icon": "group", "kind": "records", "recordType": "customer" },
+    { "key": "interactions", "label": "Interactions", "icon": "forum", "kind": "records", "recordType": "interaction" },
+    { "key": "follow_ups", "label": "Follow-ups", "icon": "event_upcoming", "kind": "tasks" },
+    { "key": "reports", "label": "Reports", "icon": "bar_chart", "kind": "reports" }
+  ],
+  "preview": {
+    "highlights": [
+      { "icon": "table_view", "title": "Table view", "text": "Customers and interactions in searchable, filterable tables." },
+      { "icon": "forum", "title": "Interaction log", "text": "Every call, email and meeting on the customer's timeline." },
+      { "icon": "event_upcoming", "title": "Follow-ups", "text": "Follow-ups are tasks: on the board, in My Space and the Calendar." },
+      { "icon": "history", "title": "History", "text": "Who changed what and when, on every record." }
+    ],
+    "howTo": [
+      "Use the template and pick the department and the people who work with customers.",
+      "Add customers, or log an interaction against one.",
+      "Create follow-ups with a due date and an owner; they appear on the Follow-ups board.",
+      "Move customers through the statuses as the relationship develops."
+    ],
+    "sample": {
+      "recordType": "customer",
+      "rows": [
+        { "full_name": "Ada Example", "company": "Example Ltd", "customer_type": "lead", "status": "new", "priority": "high" },
+        { "full_name": "Ben Sample", "company": "Sample & Co", "customer_type": "prospect", "status": "engaged", "priority": "medium" },
+        { "full_name": "Cara Demo", "company": "Demo Media", "customer_type": "existing_customer", "status": "converted", "priority": "low" }
+      ]
+    }
+  }
+}

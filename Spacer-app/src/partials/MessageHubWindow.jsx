@@ -289,7 +289,7 @@ export default function MessageHubWindow({
                         </button>
                     ) : null}
                     
-                    <div className="w-5 h-5 rounded-full overflow-hidden bg-faint/20 text-accent-ink flex items-center justify-center font-bold text-[10px]">
+                    <div className="w-5 h-5 rounded-full overflow-hidden bg-faint/20 text-accent-ink flex items-center justify-center font-semibold text-micro">
                         {chatRecipient
                             ? <PersonPhoto userId={chatRecipient.user_id} fallback={(chatRecipient.name || "?").charAt(0).toUpperCase()} />
                             : (activeGroupChat ? "#" : "M")}
@@ -300,7 +300,7 @@ export default function MessageHubWindow({
                             <>
                                 Messages
                                 {getUnreadConversationsCount() > 0 && (
-                                    <span className="bg-red-500 text-[#ffffff] font-extrabold text-[9px] min-w-[16px] h-[16px] rounded-full flex items-center justify-center px-1">
+                                    <span className="bg-danger-fill text-[#ffffff] font-semibold text-micro min-w-[16px] h-[16px] rounded-full flex items-center justify-center px-1">
                                         {getUnreadConversationsCount()}
                                     </span>
                                 )}
@@ -348,7 +348,7 @@ export default function MessageHubWindow({
                                         className="w-full bg-panel border border-white/10 rounded text-white text-xs px-3 py-1.5 focus:outline-none focus:border-accent-ink"
                                     />
                                 </div>
-                                <p className="text-[10px] text-muted font-bold uppercase tracking-wider">Inbox</p>
+                                <p className="text-micro text-muted font-semibold uppercase tracking-wider">Inbox</p>
                             </div>
                             <div className="flex-1 overflow-y-auto divide-y divide-line/40 scrollbar-thin">
                                 {(() => {
@@ -398,18 +398,18 @@ export default function MessageHubWindow({
                                                     className="px-4 py-3 flex items-center justify-between hover:bg-white/5 transition-colors cursor-pointer"
                                                 >
                                                     <div className="flex items-center gap-3 overflow-hidden flex-1">
-                                                        <div className="w-8 h-8 rounded-xl bg-[var(--primary-color)]/20 flex items-center justify-center font-bold text-accent-ink text-xs uppercase shrink-0">
+                                                        <div className="w-8 h-8 rounded-xl bg-[var(--primary-color)]/20 flex items-center justify-center font-semibold text-accent-ink text-xs uppercase shrink-0">
                                                             <span className="material-symbols-outlined text-[16px]">tag</span>
                                                         </div>
                                                         <div className="overflow-hidden flex-1">
                                                             <div className="flex items-center justify-between gap-1">
                                                                 <p className="text-white font-semibold text-xs truncate">{item.name}</p>
                                                             </div>
-                                                            <p className="text-[10px] text-muted truncate mt-0.5">Group Channel</p>
+                                                            <p className="text-micro text-muted truncate mt-0.5">Group Channel</p>
                                                         </div>
                                                     </div>
                                                     {isUnread && (
-                                                        <span className="ml-2 bg-primary-accent text-on-accent font-extrabold text-[9px] w-2 h-2 rounded-full flex items-center justify-center shrink-0"></span>
+                                                        <span className="ml-2 bg-primary-accent text-on-accent font-semibold text-micro w-2 h-2 rounded-full flex items-center justify-center shrink-0"></span>
                                                     )}
                                                 </div>
                                             );
@@ -432,19 +432,19 @@ export default function MessageHubWindow({
                                                     className="px-4 py-3 flex items-center justify-between hover:bg-white/5 transition-colors cursor-pointer"
                                                 >
                                                     <div className="flex items-center gap-3 overflow-hidden flex-1">
-                                                        <div className="w-8 h-8 rounded-xl overflow-hidden bg-line flex items-center justify-center font-bold text-white text-xs uppercase shrink-0">
+                                                        <div className="w-8 h-8 rounded-xl overflow-hidden bg-line flex items-center justify-center font-semibold text-white text-xs uppercase shrink-0">
                                                             <PersonPhoto userId={item.user_id} fallback={(item.name || "?").charAt(0)} />
                                                         </div>
                                                         <div className="overflow-hidden flex-1">
                                                             <div className="flex items-center justify-between gap-1">
                                                                 <p className="text-white font-semibold text-xs truncate">{item.name || "User"}</p>
                                                                 {lastMsg && (
-                                                                    <span className="text-[9px] text-muted shrink-0">
+                                                                    <span className="text-micro text-muted shrink-0">
                                                                         {new Date(lastMsg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                                                     </span>
                                                                 )}
                                                             </div>
-                                                            <p className="text-[10px] text-muted truncate mt-0.5">
+                                                            <p className="text-micro text-muted truncate mt-0.5">
                                                                 {lastMsg ? (
                                                                     lastMsg.fileAttachment ? "📎 Attached file" : lastMsg.content
                                                                 ) : (
@@ -454,7 +454,7 @@ export default function MessageHubWindow({
                                                         </div>
                                                     </div>
                                                     {isUnread && (
-                                                        <span className="ml-2 bg-primary-accent text-on-accent font-extrabold text-[9px] w-2 h-2 rounded-full flex items-center justify-center shrink-0">
+                                                        <span className="ml-2 bg-primary-accent text-on-accent font-semibold text-micro w-2 h-2 rounded-full flex items-center justify-center shrink-0">
                                                         </span>
                                                     )}
                                                 </div>
@@ -474,7 +474,7 @@ export default function MessageHubWindow({
                                     <div className="h-full flex flex-col items-center justify-center text-center p-4">
                                         <span className="material-symbols-outlined text-muted text-3xl mb-1">forum</span>
                                         <p className="text-white font-medium text-xs">No messages yet</p>
-                                        <p className="text-[10px] text-muted mt-0.5">Send a message to start.</p>
+                                        <p className="text-micro text-muted mt-0.5">Send a message to start.</p>
                                     </div>
                                 ) : (
                                     [...chatMessages]
@@ -496,7 +496,7 @@ export default function MessageHubWindow({
                                                 
                                                 {/* Pinned Message Indicator */}
                                                 {msg.pinned && (
-                                                    <div className={`flex items-center gap-0.5 text-[8px] mb-1 text-primary-accent font-bold ${isMe ? 'justify-end' : ''}`}>
+                                                    <div className={`flex items-center gap-0.5 text-micro mb-1 text-primary-accent font-semibold ${isMe ? 'justify-end' : ''}`}>
                                                         <span className="material-symbols-outlined text-[9px] rotate-45 text-primary-accent">push_pin</span>
                                                         <span>PINNED MESSAGE</span>
                                                     </div>
@@ -504,7 +504,7 @@ export default function MessageHubWindow({
 
                                                 {/* Quoted Message Link */}
                                                 {msg.replyToId && (
-                                                    <div className={`flex items-center gap-1 text-[9px] mb-1 opacity-75 ${isMe ? 'justify-end text-primary-accent' : 'text-muted'}`}>
+                                                    <div className={`flex items-center gap-1 text-micro mb-1 opacity-75 ${isMe ? 'justify-end text-primary-accent' : 'text-muted'}`}>
                                                         <span className="material-symbols-outlined text-[10px]">reply</span>
                                                         <span>Quoting {msg.replyToSenderName || 'Member'}: "{msg.replyToContent}"</span>
                                                     </div>
@@ -524,7 +524,7 @@ export default function MessageHubWindow({
                                                                 </button>
                                                                 <button 
                                                                     onClick={() => handleDeleteMessage(msg.id)}
-                                                                    className="text-muted hover:text-red-400 cursor-pointer p-0.5 flex items-center justify-center"
+                                                                    className="text-muted hover:text-danger cursor-pointer p-0.5 flex items-center justify-center"
                                                                     title="Delete"
                                                                 >
                                                                     <span className="material-symbols-outlined text-[13px]">delete</span>
@@ -577,8 +577,8 @@ export default function MessageHubWindow({
                                                             <>
                                                                 <span className="material-symbols-outlined text-lg">description</span>
                                                                 <div className="overflow-hidden">
-                                                                    <p className="truncate font-semibold text-[10px]">{msg.fileAttachment.name}</p>
-                                                                    <p className="text-[8px] opacity-75">{msg.fileAttachment.size}</p>
+                                                                    <p className="truncate font-semibold text-micro">{msg.fileAttachment.name}</p>
+                                                                    <p className="text-micro opacity-75">{msg.fileAttachment.size}</p>
                                                                 </div>
                                                             </>
                                                         );
@@ -621,19 +621,19 @@ export default function MessageHubWindow({
                                                             <textarea
                                                                 value={editingText}
                                                                 onChange={(e) => setEditingText(e.target.value)}
-                                                                className="w-full bg-canvas border border-line text-white p-1.5 rounded text-[11px] focus:outline-none"
+                                                                className="w-full bg-canvas border border-line text-white p-1.5 rounded text-caption focus:outline-none"
                                                                 rows={2}
                                                             />
                                                             <div className="flex justify-end gap-1.5">
                                                                 <button 
                                                                     onClick={() => { setEditingMessageId(null); setEditingText(""); }}
-                                                                    className="text-[10px] text-neutral-400 hover:text-white px-1.5 py-0.5 rounded cursor-pointer"
+                                                                    className="text-micro text-muted hover:text-white px-1.5 py-0.5 rounded cursor-pointer"
                                                                 >
                                                                     Cancel
                                                                 </button>
                                                                 <button 
                                                                     onClick={() => handleEditMessage(msg.id, editingText)}
-                                                                    className="text-[10px] bg-white text-canvas font-semibold px-2 py-0.5 rounded hover:bg-white/80 cursor-pointer"
+                                                                    className="text-micro bg-white text-canvas font-semibold px-2 py-0.5 rounded hover:bg-white/80 cursor-pointer"
                                                                 >
                                                                     Save
                                                                 </button>
@@ -647,9 +647,9 @@ export default function MessageHubWindow({
                                                     {msg.reactions && msg.reactions.length > 0 && (
                                                         <div className="absolute -bottom-2.5 right-2 flex items-center gap-0.5 bg-surface1 border border-line rounded-full px-1.5 py-0.5 shadow-md scale-90 select-none">
                                                             {msg.reactions.map((r, idx) => (
-                                                                <span key={idx} className="text-[10px] flex items-center gap-0.5" title={`${r.users.length} reaction(s)`}>
+                                                                <span key={idx} className="text-micro flex items-center gap-0.5" title={`${r.users.length} reaction(s)`}>
                                                                     <span>{r.emoji}</span>
-                                                                    {r.users.length > 1 && <span className="text-[8px] text-muted font-bold">{r.users.length}</span>}
+                                                                    {r.users.length > 1 && <span className="text-micro text-muted font-semibold">{r.users.length}</span>}
                                                                 </span>
                                                             ))}
                                                         </div>
@@ -657,7 +657,7 @@ export default function MessageHubWindow({
                                                 </div>
 
                                                 {/* Timestamp and Edited tag */}
-                                                <span className="text-[8px] text-muted mt-1 opacity-75">
+                                                <span className="text-micro text-muted mt-1 opacity-75">
                                                     {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                                     {msg.edited && <span className="ml-1 italic font-medium text-primary-accent">(edited)</span>}
                                                 </span>
@@ -671,7 +671,7 @@ export default function MessageHubWindow({
 
                             {/* Quote Reply Banner */}
                             {replyingToMessage && (
-                                <div className="px-3 py-1.5 bg-black/40 border-t border-line flex items-center justify-between text-[10px] text-primary-accent">
+                                <div className="px-3 py-1.5 bg-black/40 border-t border-line flex items-center justify-between text-micro text-primary-accent">
                                     <div className="flex items-center gap-1.5 overflow-hidden">
                                         <span className="material-symbols-outlined text-xs">reply</span>
                                         <span className="truncate">Replying to: "{replyingToMessage.content}"</span>
@@ -686,20 +686,20 @@ export default function MessageHubWindow({
                             )}
 
                             {attachError && (
-                                <div role="alert" className="px-3 py-2 bg-red-500/10 border-t border-red-500/20 text-[10px] text-red-400">
+                                <div role="alert" className="px-3 py-2 bg-danger/10 border-t border-danger/20 text-micro text-danger">
                                     {attachError}
                                 </div>
                             )}
 
                             {/* Attachment Preview */}
                             {attachedFile && (
-                                <div className="px-3 py-2 bg-black/40 border-t border-line flex items-center justify-between text-[10px] text-primary-accent">
+                                <div className="px-3 py-2 bg-black/40 border-t border-line flex items-center justify-between text-micro text-primary-accent">
                                     <div className="flex items-center gap-2 overflow-hidden">
                                         <span className="material-symbols-outlined text-xs flex-shrink-0">
                                             {attachedFile.type.startsWith("image/") ? "image" : "description"}
                                         </span>
                                         <span className="truncate font-medium">{attachedFile.name}</span>
-                                        <span className="text-[8px] text-muted">({attachedFile.size})</span>
+                                        <span className="text-micro text-muted">({attachedFile.size})</span>
                                     </div>
                                     <button 
                                         type="button"
@@ -734,7 +734,7 @@ export default function MessageHubWindow({
                                     <button
                                         type="button"
                                         onClick={() => setShowAttachmentMenu(!showAttachmentMenu)}
-                                        className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-neutral-400 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+                                        className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-muted hover:text-white flex items-center justify-center cursor-pointer transition-colors"
                                     >
                                         <span className="material-symbols-outlined text-base">attach_file</span>
                                     </button>

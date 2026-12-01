@@ -91,13 +91,13 @@ export default function DepartmentSwitcher({ variant = "page" }) {
                     <span className={`material-symbols-outlined ${isSidebar ? "text-[15px]" : "text-[17px]"}`} aria-hidden="true">corporate_fare</span>
                 </span>
                 <span className="flex-1 min-w-0">
-                    {!isSidebar && <span className="block text-[10px] font-bold uppercase tracking-wider text-muted leading-none mb-1">Department</span>}
-                    <span className={`block truncate font-semibold text-white ${isSidebar ? "text-[12px]" : "text-sm"}`}>
+                    {!isSidebar && <span className="block text-micro font-semibold uppercase tracking-wider text-muted leading-none mb-1">Department</span>}
+                    <span className={`block truncate font-semibold text-white ${isSidebar ? "text-small" : "text-sm"}`}>
                         {activeDepartment?.name || "Choose department"}
                     </span>
                 </span>
                 {ADMIN_ROLES.includes(activeDepartment?.role) && (
-                    <span className="shrink-0 rounded-md bg-[rgba(var(--primary-color-rgb),0.12)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-accent-ink">
+                    <span className="shrink-0 rounded-md bg-[rgba(var(--primary-color-rgb),0.12)] px-1.5 py-0.5 text-micro font-semibold uppercase tracking-wider text-accent-ink">
                         Admin
                     </span>
                 )}
@@ -118,7 +118,7 @@ export default function DepartmentSwitcher({ variant = "page" }) {
                         isSidebar ? "left-0 right-0" : "left-0 w-72"
                     }`}
                 >
-                    <p className="px-2.5 pt-1 pb-2 text-[10px] font-bold uppercase tracking-wider text-muted">
+                    <p className="px-2.5 pt-1 pb-2 text-micro font-semibold uppercase tracking-wider text-muted">
                         Your departments ({departments.length})
                     </p>
                     <div className="max-h-64 overflow-y-auto space-y-0.5">
@@ -143,8 +143,8 @@ export default function DepartmentSwitcher({ variant = "page" }) {
                                         {isActive ? "radio_button_checked" : "radio_button_unchecked"}
                                     </span>
                                     <span className="flex-1 min-w-0">
-                                        <span className={`block truncate text-[13px] ${isActive ? "font-bold" : "font-medium"}`}>{dept.name}</span>
-                                        <span className="block text-[11px] text-muted">{isAdminHere ? "Admin" : "Member"}</span>
+                                        <span className={`block truncate text-ui ${isActive ? "font-semibold" : "font-medium"}`}>{dept.name}</span>
+                                        <span className="block text-caption text-muted">{isAdminHere ? "Admin" : "Member"}</span>
                                     </span>
                                     {isActive && <span className="material-symbols-outlined text-[17px] shrink-0" aria-hidden="true">check</span>}
                                 </button>

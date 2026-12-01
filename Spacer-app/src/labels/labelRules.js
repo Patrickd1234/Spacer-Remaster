@@ -1,17 +1,17 @@
-// Label rules shared by the picker and the chips (migration 20261127090000).
+// Label rules shared by the picker and the chips (migration 20261127090001).
 // Labels belong to the organization; any task in it can use them.
 
 export const LABEL_NAME_MAX = 40;
 
 // Must match the labels.color check in the database. chip: Tailwind classes.
 export const LABEL_COLORS = [
-    { value: "slate", chip: "bg-slate-500/15 text-slate-300 border-slate-500/30" },
-    { value: "red", chip: "bg-red-500/15 text-red-300 border-red-500/30" },
+    { value: "slate", chip: "bg-muted/15 text-soft border-muted/30" },
+    { value: "red", chip: "bg-danger/15 text-danger border-danger/30" },
     { value: "orange", chip: "bg-orange-500/15 text-orange-300 border-orange-500/30" },
-    { value: "amber", chip: "bg-amber-500/15 text-amber-300 border-amber-500/30" },
-    { value: "green", chip: "bg-green-500/15 text-green-300 border-green-500/30" },
+    { value: "amber", chip: "bg-warning/15 text-warning border-warning/30" },
+    { value: "green", chip: "bg-success/15 text-success border-success/30" },
     { value: "teal", chip: "bg-teal-500/15 text-teal-300 border-teal-500/30" },
-    { value: "blue", chip: "bg-blue-500/15 text-blue-300 border-blue-500/30" },
+    { value: "blue", chip: "bg-info/15 text-info border-info/30" },
     { value: "violet", chip: "bg-violet-500/15 text-violet-300 border-violet-500/30" },
     { value: "pink", chip: "bg-pink-500/15 text-pink-300 border-pink-500/30" },
 ];

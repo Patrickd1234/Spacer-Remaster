@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { formatTaskDeadline } from "./deadlineLabel";
+import { isUsableDate, EARLIEST_DATE, LATEST_DATE } from "../dateLimits";
 
 // The Deadline value in the task panel. Project managers and admins can set,
 // change or clear it; everyone else only sees it. The database enforces the
@@ -34,20 +35,22 @@ export default function TaskDeadline({ dueDate, canEdit, onSave }) {
                     autoFocus
                     disabled={saving}
                     defaultValue={dueDate ? dueDate.slice(0, 10) : ""}
-                    onChange={(e) => e.target.value && save(e.target.value)}
-                    onKeyDown={(e) => e.key === "Escape" && cancel()}
+                    onChange={(e) => isUsableDate(e.target.value) && save(e.target.value)}
+                    min={EARLIEST_DATE}
+                    max={LATEST_DATE}
+                    onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); cancel() } }}
                     aria-label="Task deadline"
                     className="bg-canvas border border-line rounded-md px-2 py-1 text-xs text-white focus:outline-none focus:border-accent-ink/50"
                 />
                 {dueDate && (
-                    <button type="button" disabled={saving} onClick={() => save(null)} className="text-xs text-muted hover:text-red-400 transition-colors cursor-pointer disabled:opacity-50">
+                    <button type="button" disabled={saving} onClick={() => save(null)} className="text-xs text-muted hover:text-danger transition-colors cursor-pointer disabled:opacity-50">
                         Remove
                     </button>
                 )}
                 <button type="button" disabled={saving} onClick={cancel} className="text-xs text-muted hover:text-white transition-colors cursor-pointer disabled:opacity-50">
                     Cancel
                 </button>
-                {error && <p role="alert" className="basis-full text-xs text-red-400">{error}</p>}
+                {error && <p role="alert" className="basis-full text-xs text-danger">{error}</p>}
             </div>
         );
     }

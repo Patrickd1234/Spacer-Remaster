@@ -1,7 +1,7 @@
 // CSV export of a project's tasks (roadmap phase 2): the tasks the list view
 // shows, in its order. Opens in Excel, Google Sheets or Numbers.
 
-const STATUS = { todo: "To do", in_progress: "In progress", done: "Done" }
+const STATUS = { todo: "To do", in_progress: "In progress", waiting: "Waiting", in_review: "In review", done: "Done" }
 const PRIORITY = { low: "Low", medium: "Normal", high: "High", urgent: "Urgent" }
 const TYPE = { task: "Task", bug: "Bug", story: "Story", epic: "Epic" }
 

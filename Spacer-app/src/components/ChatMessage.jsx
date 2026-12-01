@@ -133,7 +133,7 @@ export default function ChatMessage({ message, currentUserId, onReply, onDelete 
                 </div>
 
                 {/* Meta */}
-                <div className={`text-[10px] mt-1 ${isMine ? 'text-white/70 text-right' : 'text-white/50 text-right'}`}>
+                <div className={`text-micro mt-1 ${isMine ? 'text-white/70 text-right' : 'text-white/50 text-right'}`}>
                     {new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </div>
 
@@ -182,7 +182,7 @@ export default function ChatMessage({ message, currentUserId, onReply, onDelete 
                             <button
                                 type="button"
                                 onClick={() => { setConfirmingDelete(false); onDelete(message); }}
-                                className="px-1.5 rounded bg-red-500/20 hover:bg-red-500/30 text-red-300 text-xs font-semibold whitespace-nowrap"
+                                className="px-1.5 rounded bg-danger/20 hover:bg-danger/30 text-danger text-xs font-semibold whitespace-nowrap"
                             >
                                 Delete?
                             </button>
@@ -199,7 +199,7 @@ export default function ChatMessage({ message, currentUserId, onReply, onDelete 
                         <button
                             type="button"
                             onClick={() => setConfirmingDelete(true)}
-                            className="p-1 rounded hover:bg-white/10 text-white/70 hover:text-red-400"
+                            className="p-1 rounded hover:bg-white/10 text-white/70 hover:text-danger"
                             title="Delete message"
                         >
                             <span className="material-symbols-outlined text-sm">delete</span>

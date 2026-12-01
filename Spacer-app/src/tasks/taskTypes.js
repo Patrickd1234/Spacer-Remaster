@@ -1,13 +1,13 @@
-// Work item types (roadmap phase 1, migration 20261127090000). Every task has
+// Work item types (roadmap phase 1, migration 20261127090001). Every task has
 // one; tasks made before the migration, or saved without one, are "task".
 
 export const DEFAULT_TASK_TYPE = "task";
 
 // icon: Material Symbols name; tone: Tailwind classes for the icon's colour
 export const TASK_TYPES = [
-    { value: "task", label: "Task", icon: "check_box", tone: "text-sky-400" },
-    { value: "bug", label: "Bug", icon: "bug_report", tone: "text-red-400" },
-    { value: "story", label: "Story", icon: "bookmark", tone: "text-green-400" },
+    { value: "task", label: "Task", icon: "check_box", tone: "text-info" },
+    { value: "bug", label: "Bug", icon: "bug_report", tone: "text-danger" },
+    { value: "story", label: "Story", icon: "bookmark", tone: "text-success" },
     { value: "epic", label: "Epic", icon: "bolt", tone: "text-violet-400" },
 ];
 
@@ -25,10 +25,10 @@ export function isTaskType(value) {
 // How bad a bug is (tasks.severity, migration 20261127120000). Bugs only;
 // priority still says how soon to fix it.
 export const BUG_SEVERITIES = [
-    { value: "critical", label: "Critical", hint: "Blocks work or loses data", tone: "text-red-400 border-red-500/30 bg-red-500/10" },
+    { value: "critical", label: "Critical", hint: "Blocks work or loses data", tone: "text-danger border-danger/30 bg-danger/10" },
     { value: "major", label: "Major", hint: "A main feature is broken", tone: "text-orange-400 border-orange-500/30 bg-orange-500/10" },
-    { value: "minor", label: "Minor", hint: "Works, with a workaround", tone: "text-amber-300 border-amber-500/30 bg-amber-500/10" },
-    { value: "trivial", label: "Trivial", hint: "Cosmetic", tone: "text-slate-300 border-slate-500/30 bg-slate-500/10" },
+    { value: "minor", label: "Minor", hint: "Works, with a workaround", tone: "text-warning border-warning/30 bg-warning/10" },
+    { value: "trivial", label: "Trivial", hint: "Cosmetic", tone: "text-soft border-muted/30 bg-muted/10" },
 ];
 
 export function severityOf(value) {

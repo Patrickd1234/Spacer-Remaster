@@ -26,9 +26,9 @@ function TeamTags({ teams }) {
     return (
         <div className="flex flex-wrap gap-1">
             {teams.slice(0, MAX_TAGS).map((t) => (
-                <span key={t.id} className="px-2 py-0.5 rounded-md border border-line bg-raised text-[11px] text-soft">{t.name}</span>
+                <span key={t.id} className="px-2 py-0.5 rounded-md border border-line bg-raised text-caption text-soft">{t.name}</span>
             ))}
-            {teams.length > MAX_TAGS && <span className="px-1 text-[11px] text-muted">+{teams.length - MAX_TAGS}</span>}
+            {teams.length > MAX_TAGS && <span className="px-1 text-caption text-muted">+{teams.length - MAX_TAGS}</span>}
         </div>
     )
 }
@@ -64,7 +64,7 @@ export function FilterMenu({ teams, jobTitles, teamId, jobTitle, onTeamChange, o
                 <span className="material-symbols-outlined text-[18px]">filter_list</span>
                 Filters
                 {activeCount > 0 && (
-                    <span className="min-w-5 h-5 px-1 rounded-full bg-accent text-on-accent text-[11px] font-semibold flex items-center justify-center">{activeCount}</span>
+                    <span className="min-w-5 h-5 px-1 rounded-full bg-accent text-on-accent text-caption font-semibold flex items-center justify-center">{activeCount}</span>
                 )}
             </button>
             {isOpen && (
@@ -215,7 +215,7 @@ export function ProfileDrawer({ person, people, isMe, canSetManager, canRemove, 
                     {person.teams.map((t) => (
                         <p key={t.id} className="flex items-center justify-between text-sm text-soft">
                             <span className="truncate">{t.name}</span>
-                            <span className="text-[11px] text-muted">{roleName(roleKey(t.id, t.role))}</span>
+                            <span className="text-caption text-muted">{roleName(roleKey(t.id, t.role))}</span>
                         </p>
                     ))}
                 </DrawerSection>

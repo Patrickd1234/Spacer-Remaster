@@ -13,6 +13,7 @@ import { createdToast, failedToast } from "./createDepartment";
 import { DEPARTMENT_CREATED_EVENT } from "./appEvents";
 import Select from "./components/Select";
 import PlanetLoader from "./components/PlanetLoader";
+import { Button, PageHeader, Tabs } from "./components/ui";
 import PersonPhoto from "./avatars/PersonPhoto";
 
 function Department() {
@@ -432,6 +433,8 @@ function Department() {
     const canAddMembers = can("member.add", shownDepartmentId)
     const canRemoveMembers = can("member.remove", shownDepartmentId)
     const canCreateDepartment = can("department.create")
+    // Templates start a workspace in this department (docs/TEMPLATES.md)
+    const canUseTemplates = Boolean(shownDepartmentId) && can("project.create", shownDepartmentId)
     const canDeleteDepartment = can("department.delete")
 
 const filteredMembers = mem_info.filter(m =>
@@ -450,7 +453,7 @@ return (
     <div className="bg-canvas min-h-screen text-white font-sans antialiased flex flex-col">
         <Sidebar onCollapsedChange={setSidebarCollapsed} />
         <Header />
-        <main className={`${sidebarCollapsed ? "ml-[72px]" : "ml-[260px]"} flex-1 flex flex-col transition-all duration-300 ease-out`}>
+        <main className={`${sidebarCollapsed ? "md:ml-[72px]" : "md:ml-[260px]"} flex-1 flex flex-col transition-all duration-300 ease-out`}>
 
             {/* Top Controls Header */}
             <div className="bg-field border-b border-line px-8 py-4 flex items-center justify-between sticky top-16 z-30">
@@ -468,77 +471,58 @@ return (
 
             {/* Main Content Area */}
             <div className="p-8 flex-1 space-y-8">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
-                        <div className="flex items-center gap-2 text-muted text-xs mb-1">
-                            <span className="material-symbols-outlined text-[16px]">groups</span>
-                            <span>/</span>
-                            {isTitleLoading
-                                ? <span className="inline-block h-3 w-24 rounded bg-line animate-pulse" aria-hidden="true" />
-                                : <span className="text-white font-medium">{pageTitle}</span>}
-                        </div>
-                        {isTitleLoading
-                            ? <h1 className="h-8 w-56 rounded-lg bg-line animate-pulse" aria-label="Loading department" />
-                            : <h1 className="text-2xl font-bold text-white">{pageTitle}</h1>}
-                        {loading ? (
-                            <p role="status" className="text-muted text-sm mt-1 flex items-center gap-2">
-                                <PlanetLoader className="text-[18px] text-accent-ink" />
-                                Loading {isTitleLoading ? "department" : pageTitle}…
-                            </p>
-                        ) : (
-                            <p className="text-muted text-sm mt-1">
-                                {filteredMembers.length} member{filteredMembers.length !== 1 ? "s" : ""} {isSuperAdmin && activeTeam ? `assigned to ${activeTeam.name}` : "in your department team"}
-                            </p>
-                        )}
-                        {!isSuperAdmin && !isAdminAnywhere && (
-                            <div className="mt-3">
-                                <DepartmentSwitcher />
-                            </div>
-                        )}
-                    </div>
-
-                    {(canAddMembers || canCreateDepartment) && (
-                        <div className="flex items-center gap-3">
-                            <button 
-                                onClick={() => { setAddMemberTab("existing"); setInviteError(""); setInviteSuccess(""); setShowAddMemberModal(true); }}
-                                className="px-4 py-2 bg-faint hover:bg-faint text-white text-xs font-semibold rounded-xl flex items-center gap-2 transition-all cursor-pointer"
-                            >
-                                <span className="material-symbols-outlined text-[18px]">person_add</span>
-                                Add Member
-                            </button>
-                            {canCreateDepartment && (
-                                <button
-                                    onClick={() => setShowCreateDeptModal(true)}
-                                    className="px-4 py-2 bg-accent text-on-accent hover:bg-accent-hover text-xs font-semibold rounded-xl flex items-center gap-2 transition-all cursor-pointer"
-                                >
-                                    <span className="material-symbols-outlined text-[18px]">add_circle</span>
-                                    Add Department
-                                </button>
+                <PageHeader
+                    title={pageTitle}
+                    isTitleLoading={isTitleLoading}
+                    description={(
+                        <>
+                            {loading ? (
+                                <p role="status" className="flex items-center gap-2">
+                                    <PlanetLoader className="text-[18px] text-accent-ink" />
+                                    Loading {isTitleLoading ? "department" : pageTitle}…
+                                </p>
+                            ) : (
+                                <p>
+                                    {filteredMembers.length} member{filteredMembers.length !== 1 ? "s" : ""} {isSuperAdmin && activeTeam ? `assigned to ${activeTeam.name}` : "in your department team"}
+                                </p>
                             )}
-                        </div>
+                            {!isSuperAdmin && !isAdminAnywhere && (
+                                <div className="mt-3">
+                                    <DepartmentSwitcher />
+                                </div>
+                            )}
+                        </>
                     )}
-                </div>
-
-                {/* Tab Navigation */}
-                <div className="flex items-center gap-sm mt-xl mb-lg">
-                    {[
-                        { id: "directory", label: "Directory", icon: "groups" },
-                        { id: "messages", label: "Messages", icon: "chat" }
-                    ].map(tab => (
-                        <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => setActiveTab(tab.id)}
-                            className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm transition-colors cursor-pointer ${activeTab === tab.id
-                                ? "bg-accent text-on-accent font-bold shadow-sm"
-                                : "text-muted hover:text-white hover:bg-line/50"
-                                }`}
-                        >
-                            <span className="material-symbols-outlined text-[18px]">{tab.icon}</span>
-                            {tab.label}
-                        </button>
-                    ))}
-                </div>
+                    actions={(canAddMembers || canCreateDepartment || canUseTemplates) && (
+                        <>
+                            {canUseTemplates && (
+                                <Button icon="dashboard_customize" to={`/templates?department=${encodeURIComponent(shownDepartmentId)}`}>
+                                    Templates
+                                </Button>
+                            )}
+                            {(canAddMembers || canCreateDepartment) && (
+                                <Button icon="person_add" onClick={() => { setAddMemberTab("existing"); setInviteError(""); setInviteSuccess(""); setShowAddMemberModal(true); }}>
+                                    Add Member
+                                </Button>
+                            )}
+                            {canCreateDepartment && (
+                                <Button variant="primary" icon="add_circle" onClick={() => setShowCreateDeptModal(true)}>
+                                    Add Department
+                                </Button>
+                            )}
+                        </>
+                    )}
+                >
+                    <Tabs
+                        label="Department sections"
+                        value={activeTab}
+                        onChange={setActiveTab}
+                        items={[
+                            { id: "directory", label: "Directory", icon: "groups" },
+                            { id: "messages", label: "Messages", icon: "chat" },
+                        ]}
+                    />
+                </PageHeader>
 
                 {activeTab === "directory" && (
                     <>
@@ -566,7 +550,7 @@ return (
                             <button 
                                 onClick={() => handleDeleteDept(activeTeam.id)}
                                 disabled={deletingDept}
-                                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-950/40 text-red-400 border border-red-500/20 hover:bg-red-950/60 transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-danger/15 text-danger border border-danger/20 hover:bg-danger/20 transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                             >
                                 <span className="material-symbols-outlined text-[14px]">delete</span>
                                 Delete Department
@@ -599,10 +583,10 @@ return (
                         {filteredMembers.map((member) => (
                             <div key={member.user_id || member.id} className="bg-raised border border-line rounded-xl p-5 flex flex-col justify-between hover:border-line-strong transition-all group">
                                 <div className="flex items-start justify-between mb-4">
-                                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-surface2 border border-line-strong flex items-center justify-center font-bold text-white text-lg">
+                                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-surface2 border border-line-strong flex items-center justify-center font-semibold text-white text-lg">
                                         <PersonPhoto userId={member.user_id || member.id} fallback={(member.name || member.email || "?").charAt(0).toUpperCase()} />
                                     </div>
-                                    <span className="bg-faint/20 text-accent-ink border border-faint/30 text-[10px] font-bold px-2 py-0.5 rounded uppercase">
+                                    <span className="bg-faint/20 text-accent-ink border border-faint/30 text-micro font-semibold px-2 py-0.5 rounded uppercase">
                                         {member.membershipRole || member.role || "Member"}
                                     </span>
                                 </div>
@@ -625,12 +609,12 @@ return (
                                         {canRemoveMembers && (
                                             <button 
                                                 onClick={() => handleRemoveMember(member.user_id, member.name || member.email)}
-                                                className="text-red-400 hover:text-red-300 text-xs font-medium flex items-center gap-0.5 cursor-pointer"
+                                                className="text-danger hover:text-danger text-xs font-medium flex items-center gap-0.5 cursor-pointer"
                                             >
                                                 <span className="material-symbols-outlined text-[14px]">person_remove</span> Remove
                                             </button>
                                         )}
-                                        <span className="text-[10px] text-muted">Active now</span>
+                                        <span className="text-micro text-muted">Active now</span>
                                     </div>
                                 </div>
                             </div>
@@ -675,18 +659,18 @@ return (
                     className="bg-surface1 border border-line rounded-2xl shadow-2xl w-full max-w-sm p-6"
                     onClick={(e) => e.stopPropagation()}
                 >
-                    <div className="flex items-center justify-center w-14 h-14 rounded-full bg-red-500/10 border border-red-500/20 mx-auto mb-4">
-                        <span className="material-symbols-outlined text-red-400 text-[32px]" aria-hidden="true">person_remove</span>
+                    <div className="flex items-center justify-center w-14 h-14 rounded-full bg-danger/10 border border-danger/20 mx-auto mb-4">
+                        <span className="material-symbols-outlined text-danger text-[32px]" aria-hidden="true">person_remove</span>
                     </div>
 
-                    <h2 id="remove-member-title" className="text-white font-bold text-[18px] text-center mb-2">Remove this member?</h2>
-                    <p className="text-muted text-[13px] text-center mb-1">You are about to remove</p>
-                    <p className="text-white font-bold text-[15px] text-center mb-3">"{memberToRemove.name}"</p>
-                    <p className="text-muted text-[12px] text-center mb-6">
+                    <h2 id="remove-member-title" className="text-white font-semibold text-title text-center mb-2">Remove this member?</h2>
+                    <p className="text-muted text-ui text-center mb-1">You are about to remove</p>
+                    <p className="text-white font-semibold text-body text-center mb-3">"{memberToRemove.name}"</p>
+                    <p className="text-muted text-small text-center mb-6">
                         They will lose access to {activeTeam?.name || "this department"} and its projects, unless they were added to a project directly. You can add them back later.
                     </p>
                     {removeMemberError && (
-                        <p role="alert" className="text-red-400 text-[12px] text-center -mt-3 mb-4">{removeMemberError}</p>
+                        <p role="alert" className="text-danger text-small text-center -mt-3 mb-4">{removeMemberError}</p>
                     )}
 
                     <div className="flex gap-3">
@@ -694,7 +678,7 @@ return (
                             type="button"
                             onClick={closeRemoveMember}
                             disabled={removingMember}
-                            className="flex-1 py-2.5 rounded-xl border border-line text-muted hover:bg-line hover:text-white text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                            className="flex-1 py-2.5 rounded-xl border border-line text-muted hover:bg-line hover:text-white text-ui font-semibold transition-colors cursor-pointer disabled:opacity-50"
                         >
                             No, keep them
                         </button>
@@ -702,7 +686,7 @@ return (
                             type="button"
                             onClick={confirmRemoveMember}
                             disabled={removingMember}
-                            className="flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-[#ffffff] text-[13px] font-bold transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
+                            className="flex-1 py-2.5 rounded-xl bg-danger-fill hover:bg-danger-fill/90 text-[#ffffff] text-ui font-semibold transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
                         >
                             {removingMember ? (
                                 <><PlanetLoader className="text-[16px]" />Removing…</>
@@ -729,18 +713,18 @@ return (
                     className="bg-surface1 border border-line rounded-2xl shadow-2xl w-full max-w-sm p-6"
                     onClick={(e) => e.stopPropagation()}
                 >
-                    <div className="flex items-center justify-center w-14 h-14 rounded-full bg-red-500/10 border border-red-500/20 mx-auto mb-4">
-                        <span className="material-symbols-outlined text-red-400 text-[32px]" aria-hidden="true">delete_forever</span>
+                    <div className="flex items-center justify-center w-14 h-14 rounded-full bg-danger/10 border border-danger/20 mx-auto mb-4">
+                        <span className="material-symbols-outlined text-danger text-[32px]" aria-hidden="true">delete_forever</span>
                     </div>
 
-                    <h2 id="delete-dept-title" className="text-white font-bold text-[18px] text-center mb-2">Delete this department?</h2>
-                    <p className="text-muted text-[13px] text-center mb-1">You are about to permanently delete</p>
-                    <p className="text-white font-bold text-[15px] text-center mb-3">"{deptToDelete.name}"</p>
-                    <p className="text-muted text-[12px] text-center mb-6">
+                    <h2 id="delete-dept-title" className="text-white font-semibold text-title text-center mb-2">Delete this department?</h2>
+                    <p className="text-muted text-ui text-center mb-1">You are about to permanently delete</p>
+                    <p className="text-white font-semibold text-body text-center mb-3">"{deptToDelete.name}"</p>
+                    <p className="text-muted text-small text-center mb-6">
                         Every project in it, with all their tasks, files and chat channels, will also be removed, and everyone's membership of the department ends. This cannot be undone.
                     </p>
                     {deleteDeptError && (
-                        <p role="alert" className="text-red-400 text-[12px] text-center -mt-3 mb-4">{deleteDeptError}</p>
+                        <p role="alert" className="text-danger text-small text-center -mt-3 mb-4">{deleteDeptError}</p>
                     )}
 
                     <div className="flex gap-3">
@@ -748,7 +732,7 @@ return (
                             type="button"
                             onClick={closeDeleteDept}
                             disabled={deletingDept}
-                            className="flex-1 py-2.5 rounded-xl border border-line text-muted hover:bg-line hover:text-white text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                            className="flex-1 py-2.5 rounded-xl border border-line text-muted hover:bg-line hover:text-white text-ui font-semibold transition-colors cursor-pointer disabled:opacity-50"
                         >
                             No, keep it
                         </button>
@@ -756,7 +740,7 @@ return (
                             type="button"
                             onClick={confirmDeleteDept}
                             disabled={deletingDept}
-                            className="flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-[#ffffff] text-[13px] font-bold transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
+                            className="flex-1 py-2.5 rounded-xl bg-danger-fill hover:bg-danger-fill/90 text-[#ffffff] text-ui font-semibold transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
                         >
                             {deletingDept ? (
                                 <><PlanetLoader className="text-[16px]" />Deleting…</>
@@ -785,7 +769,7 @@ return (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-md">
                 <div className="bg-raised rounded-2xl p-6 max-w-md w-full space-y-4 border border-line shadow-2xl animate-scaleIn">
                     <div className="flex items-center justify-between border-b border-line/30 pb-3">
-                        <h3 className="text-lg font-bold text-accent-ink">Add Member{activeTeam ? ` to ${activeTeam.name}` : ""}</h3>
+                        <h3 className="text-lg font-semibold text-accent-ink">Add Member{activeTeam ? ` to ${activeTeam.name}` : ""}</h3>
                         <button onClick={closeAddMemberModal} className="text-muted hover:text-white cursor-pointer">
                             <span className="material-symbols-outlined">close</span>
                         </button>
@@ -842,7 +826,7 @@ return (
                                     value={inviteEmail}
                                     onChange={(e) => setInviteEmail(e.target.value)}
                                 />
-                                <p className="text-[11px] text-muted mt-2 leading-relaxed">
+                                <p className="text-caption text-muted mt-2 leading-relaxed">
                                     They'll get an email with a link to create a password. Once they do, they're
                                     signed in automatically — already added to this department with the role below.
                                 </p>
@@ -864,7 +848,7 @@ return (
                         )}
 
                         {inviteError && (
-                            <p className="text-xs text-red-400 flex items-center gap-1.5">
+                            <p className="text-xs text-danger flex items-center gap-1.5">
                                 <span className="material-symbols-outlined text-[14px]">error</span>
                                 {inviteError}
                             </p>
@@ -905,4 +889,4 @@ return (
 )
 }
 
-export default Department;
+export default Department;

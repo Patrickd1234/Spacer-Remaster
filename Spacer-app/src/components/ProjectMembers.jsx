@@ -20,12 +20,12 @@ function MemberCard({ member, isExplicit, isMe, canManage, isAdding, onRemove, o
     return (
         <div className="bg-raised border border-line rounded-xl p-4 flex flex-col gap-3 h-full transition-colors hover:border-line-strong">
             <div className="flex items-start justify-between gap-2">
-                <div className="w-12 h-12 rounded-xl overflow-hidden border border-line bg-surface1 flex items-center justify-center text-muted font-bold text-lg uppercase">
+                <div className="w-12 h-12 rounded-xl overflow-hidden border border-line bg-surface1 flex items-center justify-center text-muted font-semibold text-lg uppercase">
                     <PersonPhoto userId={member.id} fallback={member.name?.charAt(0) || "?"} />
                 </div>
                 <span
                     title={isExplicit ? "Added to this project" : "On this project through an assigned task"}
-                    className="px-1.5 py-0.5 rounded border border-line bg-panel text-soft text-[10px] font-semibold uppercase tracking-wide"
+                    className="px-1.5 py-0.5 rounded border border-line bg-panel text-soft text-micro font-semibold uppercase tracking-wide"
                 >
                     {isExplicit ? "Member" : "Assigned"}
                 </span>
@@ -70,7 +70,7 @@ function MemberCard({ member, isExplicit, isMe, canManage, isAdding, onRemove, o
                         title={isMe ? "Leave project" : "Remove from project"}
                         aria-label={isMe ? "Leave project" : `Remove ${member.name || "member"} from project`}
                         onClick={() => onRemove(member, isMe)}
-                        className="w-8 h-8 bg-red-950/20 text-red-400 rounded-lg flex items-center justify-center hover:bg-red-950/40 transition-colors cursor-pointer"
+                        className="w-8 h-8 bg-danger/10 text-danger rounded-lg flex items-center justify-center hover:bg-danger/15 transition-colors cursor-pointer"
                     >
                         <span className="material-symbols-outlined text-[16px]">{isMe ? "logout" : "person_remove"}</span>
                     </button>

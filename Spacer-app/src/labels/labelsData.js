@@ -1,6 +1,6 @@
 import { supabase } from "../supabase"
 
-// Reads and writes for labels (migration 20261127090000). Labels belong to the
+// Reads and writes for labels (migration 20261127090001). Labels belong to the
 // organization; task_labels says which tasks carry them. Row-level security
 // decides who may label a task (whoever may edit it) and who may rename or
 // delete a label. Every function returns { data, error } and never throws.

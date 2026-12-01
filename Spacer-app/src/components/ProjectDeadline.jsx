@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { describeDeadline } from "./deadlineLabel";
+import { isUsableDate, EARLIEST_DATE, LATEST_DATE } from "../dateLimits";
 
 const TONE_CLASS = {
     normal: "border-line text-soft",
-    warn: "border-amber-500/40 bg-amber-500/10 text-amber-400",
-    danger: "border-red-500/40 bg-red-500/10 text-red-400",
+    warn: "border-warning/40 bg-warning/10 text-warning",
+    danger: "border-danger/40 bg-danger/10 text-danger",
 };
 
 // The project's deadline beside its name. Managers can set, change or clear it;
@@ -35,20 +36,22 @@ export default function ProjectDeadline({ dueDate, canEdit, onSave }) {
                     autoFocus
                     disabled={saving}
                     defaultValue={dueDate ? dueDate.slice(0, 10) : ""}
-                    onChange={(e) => e.target.value && save(e.target.value)}
+                    onChange={(e) => isUsableDate(e.target.value) && save(e.target.value)}
+                    min={EARLIEST_DATE}
+                    max={LATEST_DATE}
                     onKeyDown={(e) => e.key === "Escape" && setIsEditing(false)}
                     aria-label="Project deadline"
                     className="bg-canvas border border-line rounded-md px-2 py-1 text-xs text-white focus:outline-none focus:border-accent-ink/50 [color-scheme:dark]"
                 />
                 {dueDate && (
-                    <button type="button" disabled={saving} onClick={() => save(null)} className="text-xs text-muted hover:text-red-400 transition-colors cursor-pointer disabled:opacity-50">
+                    <button type="button" disabled={saving} onClick={() => save(null)} className="text-xs text-muted hover:text-danger transition-colors cursor-pointer disabled:opacity-50">
                         Remove
                     </button>
                 )}
                 <button type="button" disabled={saving} onClick={() => { setIsEditing(false); setError(null); }} className="text-xs text-muted hover:text-white transition-colors cursor-pointer disabled:opacity-50">
                     Cancel
                 </button>
-                {error && <span className="text-xs text-red-400">{error}</span>}
+                {error && <span className="text-xs text-danger">{error}</span>}
             </div>
         );
     }

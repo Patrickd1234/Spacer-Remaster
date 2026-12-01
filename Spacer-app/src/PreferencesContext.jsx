@@ -118,20 +118,11 @@ export function PreferencesProvider({ children }) {
       root.classList.remove("reduce-motion");
     }
 
-    // Glassmorphism intensity
+    // Card style (stored as "glassmorphism" for older saved preferences):
+    // soft = solid (default), intense = frosted, flat = no hover (index.css)
     const glass = preferences.appearance.glassmorphism || "soft";
-    if (glass === "intense") {
-      root.style.setProperty('--glass-blur', '20px');
-      root.style.setProperty('--glass-opacity', '0.12');
-    } else if (glass === "flat") {
-      root.style.setProperty('--glass-blur', '0px');
-      root.style.setProperty('--glass-opacity', '1.0');
-      root.classList.add("flat-theme");
-    } else {
-      root.style.setProperty('--glass-blur', '8px');
-      root.style.setProperty('--glass-opacity', '0.03');
-      root.classList.remove("flat-theme");
-    }
+    root.classList.toggle("glass-frosted", glass === "intense");
+    root.classList.toggle("flat-theme", glass === "flat");
 
     if (preferences.appearance.compactUi) {
       root.classList.add("compact-ui");

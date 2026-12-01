@@ -4,7 +4,7 @@ const TOAST_DURATION_MS = 4500
 
 const STYLES = {
     success: { icon: "check_circle", accent: "text-primary-fixed", border: "border-line" },
-    error: { icon: "error", accent: "text-red-400", border: "border-red-500/30" },
+    error: { icon: "error", accent: "text-danger", border: "border-danger/30" },
 }
 
 // Small top-center notice. `toast` is { type: "success" | "error", title, message } or null.

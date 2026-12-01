@@ -85,7 +85,7 @@ export default function TaskLinksSection({ taskId, candidates, keyOf, canEdit, o
             <div className="space-y-sm">
                 {groups.map(([phrase, groupLinksList]) => (
                     <div key={phrase}>
-                        <p className={`text-[11px] font-semibold mb-1 ${phrase === "Is blocked by" ? "text-[#f59e0b]" : "text-soft"}`}>{phrase}</p>
+                        <p className={`text-caption font-semibold mb-1 ${phrase === "Is blocked by" ? "text-warning" : "text-soft"}`}>{phrase}</p>
                         <ul className="space-y-1">
                             {groupLinksList.map((link) => {
                                 const other = linkedTask(link)
@@ -93,7 +93,7 @@ export default function TaskLinksSection({ taskId, candidates, keyOf, canEdit, o
                                 const inProject = candidates.some((t) => String(t.id) === String(otherId))
                                 return (
                                     <li key={link.id} className="flex items-center gap-2 px-2 py-1.5 rounded-md bg-panel border border-line/20 text-xs">
-                                        <TaskTypeIcon type={other?.type} className="text-[14px] shrink-0" />
+                                        <TaskTypeIcon type={other?.type} className="text-body shrink-0" />
                                         {other && keyOf(other) && <span className="font-mono text-muted shrink-0">{keyOf(other)}</span>}
                                         <button
                                             type="button"
@@ -105,7 +105,7 @@ export default function TaskLinksSection({ taskId, candidates, keyOf, canEdit, o
                                         </button>
                                         {canEdit && (
                                             <button type="button" onClick={() => remove(link)} aria-label={`Remove link to ${other?.title || "task"}`} className="text-muted hover:text-error cursor-pointer">
-                                                <span className="material-symbols-outlined text-[14px]">link_off</span>
+                                                <span className="material-symbols-outlined text-body">link_off</span>
                                             </button>
                                         )}
                                     </li>
@@ -133,12 +133,12 @@ export default function TaskLinksSection({ taskId, candidates, keyOf, canEdit, o
                         />
                         <button type="button" onClick={() => { setAdding(false); setQuery(""); setError("") }} className="text-xs text-muted hover:text-white cursor-pointer">Cancel</button>
                     </div>
-                    {needle && matches.length === 0 && <p className="text-[11px] text-muted px-1">No task in this project matches.</p>}
+                    {needle && matches.length === 0 && <p className="text-caption text-muted px-1">No task in this project matches.</p>}
                     <ul className="space-y-0.5">
                         {matches.map((t) => (
                             <li key={t.id}>
                                 <button type="button" disabled={busy} onClick={() => add(t)} className="w-full flex items-center gap-2 px-2 py-1.5 rounded hover:bg-line text-left text-xs cursor-pointer disabled:opacity-60">
-                                    <TaskTypeIcon type={t.type} className="text-[14px] shrink-0" />
+                                    <TaskTypeIcon type={t.type} className="text-body shrink-0" />
                                     {keyOf(t) && <span className="font-mono text-muted shrink-0">{keyOf(t)}</span>}
                                     <span className="truncate text-white">{t.title}</span>
                                 </button>
@@ -147,7 +147,7 @@ export default function TaskLinksSection({ taskId, candidates, keyOf, canEdit, o
                     </ul>
                 </div>
             )}
-            {error && <p role="alert" className="text-[11px] text-error mt-1">{error}</p>}
+            {error && <p role="alert" className="text-caption text-error mt-1">{error}</p>}
         </div>
     )
 }

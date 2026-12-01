@@ -1,4 +1,4 @@
-// The Sprint tab's backlog order (tasks.backlog_rank, migration 20261127090000).
+// The Sprint tab's backlog order (tasks.backlog_rank, migration 20261127090001).
 // Ranked tasks come first, lowest rank at the top; tasks never ranked follow,
 // newest first, which is how the backlog showed before ordering existed.
 

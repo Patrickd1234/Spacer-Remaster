@@ -7,7 +7,7 @@ export function SeverityBadge({ severity }) {
     const s = severityOf(severity)
     if (!s) return null
     return (
-        <span className={`inline-flex items-center px-1.5 py-[1px] rounded border text-[10px] font-bold uppercase ${s.tone}`} title={`Severity: ${s.label} (${s.hint})`}>
+        <span className={`inline-flex items-center px-1.5 py-[1px] rounded border text-micro font-semibold uppercase ${s.tone}`} title={`Severity: ${s.label} (${s.hint})`}>
             {s.label}
         </span>
     )
@@ -21,7 +21,7 @@ export function SeverityPicker({ severity, canEdit, onChange }) {
             aria-label="Bug severity"
             value={severity || ""}
             onChange={(e) => onChange(e.target.value || null)}
-            className="px-md py-1.5 rounded border border-line/50 bg-surface1 text-xs font-bold uppercase tracking-wider text-white cursor-pointer"
+            className="px-md py-1.5 rounded border border-line/50 bg-surface1 text-xs font-semibold uppercase tracking-wider text-white cursor-pointer"
         >
             <option value="">Severity…</option>
             {BUG_SEVERITIES.map((s) => <option key={s.value} value={s.value}>{s.label} · {s.hint}</option>)}
@@ -44,12 +44,12 @@ export function TaskTypeIcon({ type, className = "text-[16px]" }) {
 export function TaskTypePicker({ type, canEdit, onChange }) {
     const [open, setOpen] = useState(false)
     const current = taskTypeOf(type)
-    const pill = "px-md py-1.5 rounded border border-line/50 bg-surface1 text-xs font-bold uppercase tracking-wider flex items-center gap-xs"
+    const pill = "px-md py-1.5 rounded border border-line/50 bg-surface1 text-xs font-semibold uppercase tracking-wider flex items-center gap-xs"
 
     if (!canEdit) {
         return (
             <span className={`${pill} text-muted`}>
-                <TaskTypeIcon type={current.value} className="text-[14px]" />
+                <TaskTypeIcon type={current.value} className="text-body" />
                 {current.label}
             </span>
         )
@@ -65,7 +65,7 @@ export function TaskTypePicker({ type, canEdit, onChange }) {
                 className={`${pill} text-white cursor-pointer hover:opacity-80 transition-opacity`}
                 onClick={() => setOpen(!open)}
             >
-                <TaskTypeIcon type={current.value} className="text-[14px]" />
+                <TaskTypeIcon type={current.value} className="text-body" />
                 {current.label}
             </button>
             {open && (
@@ -78,7 +78,7 @@ export function TaskTypePicker({ type, canEdit, onChange }) {
                                 type="button"
                                 role="option"
                                 aria-selected={t.value === current.value}
-                                className={`text-left px-4 py-2 hover:bg-line transition-colors text-xs font-bold uppercase cursor-pointer flex items-center gap-2 ${t.value === current.value ? "text-primary" : "text-white"}`}
+                                className={`text-left px-4 py-2 hover:bg-line transition-colors text-xs font-semibold uppercase cursor-pointer flex items-center gap-2 ${t.value === current.value ? "text-primary" : "text-white"}`}
                                 onClick={() => {
                                     setOpen(false)
                                     if (t.value !== current.value) onChange(t.value)

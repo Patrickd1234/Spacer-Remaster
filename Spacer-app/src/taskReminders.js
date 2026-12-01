@@ -2,6 +2,8 @@
 // from the tasks assigned to them (no database rows):
 // - one summary per day of the open tasks assigned to them
 // - one reminder per day for each task whose deadline is approaching
+// - a task's own reminder (tasks.remind_at, set on a follow-up) once its time
+//   has come; in-app only (email reminders are a later feature)
 // Ids include the date, so each reminder comes back unread the next day.
 // They are dated at the start of the local day, which keeps "Mark all read"
 // working with the bell's read state (see notifications.js).
@@ -35,6 +37,19 @@ export function buildTaskReminders(tasks, now = new Date()) {
     const openTasks = (tasks || []).filter((task) => task && task.status !== "done")
     if (openTasks.length === 0) return []
 
+    // Dated at the reminder's own time, so it counts as unread from then on
+    const ownReminders = openTasks
+        .filter((task) => task.remind_at && new Date(task.remind_at) <= now)
+        .sort((a, b) => new Date(b.remind_at) - new Date(a.remind_at))
+        .map((task) => ({
+            id: `reminder:at:${task.id}:${task.remind_at}`,
+            kind: "reminder",
+            taskId: task.id,
+            title: `Reminder: "${taskTitle(task)}"`,
+            message: task.due_date ? `Due ${task.due_date}.` : "A reminder you set on this task.",
+            created_at: new Date(task.remind_at).toISOString(),
+        }))
+
     const today = startOfDay(now)
     const dayKey = localDateKey(today)
     const created_at = today.toISOString()
@@ -62,5 +77,5 @@ export function buildTaskReminders(tasks, now = new Date()) {
             created_at,
         }))
 
-    return [...dueSoon, daily]
+    return [...ownReminders, ...dueSoon, daily]
 }

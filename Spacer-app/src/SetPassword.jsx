@@ -13,8 +13,8 @@ function SetPassword({ email, onPasswordSet }) {
                     <RocketLogo size={40} />
                 </div>
 
-                <h2 className="text-[28px] font-bold text-white mb-2 tracking-tight text-center">Set a password</h2>
-                <p className="text-muted text-[14px] mb-8 leading-relaxed text-center">
+                <h2 className="text-hero font-semibold text-white mb-2 tracking-tight text-center">Set a password</h2>
+                <p className="text-muted text-body mb-8 leading-relaxed text-center">
                     Create a password for
                     <span className="text-white font-medium"> {email}</span>.
                     You'll be able to sign in with it or keep using Google.

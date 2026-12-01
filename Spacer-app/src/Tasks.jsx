@@ -8,6 +8,7 @@ import CreateTaskModal from "./partials/CreateTaskModal"
 import DepartmentTaskGroups from "./components/DepartmentTaskGroups"
 import Select from "./components/Select"
 import PlanetLoader from "./components/PlanetLoader"
+import { Button, PageHeader, Tabs } from "./components/ui"
 import TaskKeyBar from "./tasks/TaskKeyBar"
 import TaskComments from "./tasks/TaskComments"
 import TaskFilterBar from "./tasks/TaskFilterBar"
@@ -19,10 +20,11 @@ import { LabelChips } from "./labels/TaskLabels"
 import { fetchAllTaskLabels, fetchOrgLabels } from "./labels/labelsData"
 
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
+import { statusGroup, statusLabel } from "./taskStatuses"
 
 const PRIORITY_STYLE = {
-    urgent: "bg-red-500/15 text-red-400 border-red-500/30",
-    high: "bg-amber-500/15 text-amber-400 border-amber-500/30",
+    urgent: "bg-danger/15 text-danger border-danger/30",
+    high: "bg-warning/15 text-warning border-warning/30",
     medium: "bg-teal-500/15 text-teal-400 border-teal-500/30",
     low: "bg-[var(--primary-color)]/15 text-accent-ink border-accent-ink/30",
 }
@@ -42,13 +44,13 @@ function TaskCard({ task, onClick, labelIds = [], labels = [] }) {
             <LabelChips labelIds={labelIds} labels={labels} />
 
             {(task.project_name || task.description) && (
-                <p className="text-[11px] text-muted truncate">
+                <p className="text-caption text-muted truncate">
                     {task.project_name || task.description}
                 </p>
             )}
 
             {task.due_date && (
-                <div className={`flex items-center gap-1 text-[11px] mt-1 ${isOverdue ? "text-red-400" : "text-accent-ink"}`}>
+                <div className={`flex items-center gap-1 text-caption mt-1 ${isOverdue ? "text-danger" : "text-accent-ink"}`}>
                     <span className="material-symbols-outlined text-[13px]">calendar_today</span>
                     <span>{new Date(task.due_date).toLocaleDateString("en-GB")}</span>
                 </div>
@@ -140,7 +142,7 @@ export default function Tasks() {
                     project_name: t.project?.name || null,
                     project_team_space_id: t.project?.team_space_id ?? null,
                 })))
-                // Labels for the cards and the label filter (empty before migration 20261127090000)
+                // Labels for the cards and the label filter (empty before migration 20261127090001)
                 const [{ data: labels }, { data: byTask }] = await Promise.all([fetchOrgLabels(), fetchAllTaskLabels()])
                 setOrgLabels(labels)
                 setTaskLabelIds(byTask)
@@ -262,7 +264,8 @@ export default function Tasks() {
     const filterProjects = [...new Map(tasks.filter((t) => t.project_id).map((t) => [t.project_id, { id: t.project_id, name: t.project_name || "Project" }])).values()].sort(byName)
 
     const todoTasks = shownTasks.filter(t => t.status === "todo")
-    const inProgressTasks = shownTasks.filter(t => t.status === "in_progress")
+    // Waiting and In review count as in progress on this three-column board
+    const inProgressTasks = shownTasks.filter(t => statusGroup(t.status) === "in_progress")
     const doneTasks = shownTasks.filter(t => t.status === "done")
     const overdueTasks = shownTasks.filter(t => t.status !== "done" && t.due_date && new Date(t.due_date) < new Date())
     const openCount = todoTasks.length + inProgressTasks.length
@@ -272,58 +275,24 @@ export default function Tasks() {
             <Sidebar onCollapsedChange={setSidebarCollapsed} />
             <div className="flex-1 flex flex-col min-w-0">
                 <Header />
-                <main className={`${sidebarCollapsed ? "ml-[72px]" : "ml-[260px]"} flex-1 flex flex-col transition-all duration-300 ease-out`}>
+                <main className={`${sidebarCollapsed ? "md:ml-[72px]" : "md:ml-[260px]"} flex-1 flex flex-col transition-all duration-300 ease-out`}>
                     <div className="p-8 space-y-8 max-w-[1400px] w-full mx-auto">
 
-                        {/* Page Header */}
-                        <section className="flex items-start justify-between">
-                            <div className="flex flex-col">
-                                <div className="flex items-center gap-4">
-                                    <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-                                        All Tasks
-                                    </h1>
-                                    <button
-                                        onClick={() => setIsCreateTaskModalOpen(true)}
-                                        className="px-3 py-1.5 btn-primary-accent rounded-lg text-xs font-semibold hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1"
-                                    >
-                                        <span className="material-symbols-outlined text-[14px]">add</span>
-                                        <span>Add Task</span>
-                                    </button>
-                                </div>
-                                <p className="text-muted text-sm mt-1">
-                                    View all tasks across the organization.
-                                </p>
-                            </div>
-                            <div className="flex items-center gap-2 text-muted text-xs">
-                                <span className="material-symbols-outlined text-[16px]">task</span>
-                                <span>/</span>
-                                <span className="text-white font-medium">All Tasks</span>
-                            </div>
-                        </section>
-
-                        {/* Tab Switcher */}
-                        <div className="flex items-center gap-2 border-b border-line pb-1">
-                            <button
-                                onClick={() => setActiveTab("board")}
-                                className={`px-4 py-2 text-sm font-semibold transition-all border-b-2 cursor-pointer ${
-                                    activeTab === "board"
-                                        ? "border-accent-ink text-white"
-                                        : "border-transparent text-muted hover:text-white"
-                                }`}
-                            >
-                                Orbit Board
-                            </button>
-                            <button
-                                onClick={() => setActiveTab("standup")}
-                                className={`px-4 py-2 text-sm font-semibold transition-all border-b-2 cursor-pointer ${
-                                    activeTab === "standup"
-                                        ? "border-accent-ink text-white"
-                                        : "border-transparent text-muted hover:text-white"
-                                }`}
-                            >
-                                Daily Standup Sheet
-                            </button>
-                        </div>
+                        <PageHeader
+                            title="All Tasks"
+                            description="View all tasks across the organization."
+                            actions={<Button variant="primary" icon="add" onClick={() => setIsCreateTaskModalOpen(true)}>Add Task</Button>}
+                        >
+                            <Tabs
+                                label="Task views"
+                                value={activeTab}
+                                onChange={setActiveTab}
+                                items={[
+                                    { id: "board", label: "Orbit Board", icon: "view_kanban" },
+                                    { id: "standup", label: "Daily Standup Sheet", icon: "summarize" },
+                                ]}
+                            />
+                        </PageHeader>
 
                         {activeTab === "board" && (
                             <>
@@ -331,19 +300,19 @@ export default function Tasks() {
                                 {!loading && (
                                     <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
                                         <div className="bg-raised border border-line rounded-xl p-5 flex flex-col">
-                                            <p className="text-3xl font-bold text-white">{todoTasks.length}</p>
+                                            <p className="text-3xl font-semibold text-white">{todoTasks.length}</p>
                                             <p className="text-muted text-xs font-medium mt-1">To do</p>
                                         </div>
                                         <div className="bg-raised border border-line rounded-xl p-5 flex flex-col">
-                                            <p className="text-3xl font-bold text-accent-ink">{inProgressTasks.length}</p>
+                                            <p className="text-3xl font-semibold text-accent-ink">{inProgressTasks.length}</p>
                                             <p className="text-muted text-xs font-medium mt-1">In progress</p>
                                         </div>
                                         <div className="bg-raised border border-line rounded-xl p-5 flex flex-col">
-                                            <p className="text-3xl font-bold text-green-400">{doneTasks.length}</p>
+                                            <p className="text-3xl font-semibold text-success">{doneTasks.length}</p>
                                             <p className="text-muted text-xs font-medium mt-1">Done</p>
                                         </div>
                                         <div className="bg-raised border border-line rounded-xl p-5 flex flex-col">
-                                            <p className="text-3xl font-bold text-red-400">{overdueTasks.length}</p>
+                                            <p className="text-3xl font-semibold text-danger">{overdueTasks.length}</p>
                                             <p className="text-muted text-xs font-medium mt-1">Overdue</p>
                                         </div>
                                     </section>
@@ -400,9 +369,9 @@ export default function Tasks() {
                                                 <div className="flex items-center justify-between px-4 py-3 border-b border-line/20">
                                                     <div className="flex items-center gap-2">
                                                         <span className="w-2 h-2 rounded-full bg-muted" />
-                                                        <span className="font-bold text-white text-xs uppercase tracking-wider">TO-DO</span>
+                                                        <span className="font-semibold text-white text-xs uppercase tracking-wider">TO-DO</span>
                                                     </div>
-                                                    <span className="text-xs text-muted font-bold">{todoTasks.length}</span>
+                                                    <span className="text-xs text-muted font-semibold">{todoTasks.length}</span>
                                                 </div>
                                                 <div className="flex flex-col gap-3 p-3 flex-1">
                                                     {todoTasks.length === 0 ? (
@@ -424,9 +393,9 @@ export default function Tasks() {
                                                 <div className="flex items-center justify-between px-4 py-3 border-b border-line/20">
                                                     <div className="flex items-center gap-2">
                                                         <span className="w-2 h-2 rounded-full bg-[var(--primary-color)]" />
-                                                        <span className="font-bold text-white text-xs uppercase tracking-wider">IN PROGRESS</span>
+                                                        <span className="font-semibold text-white text-xs uppercase tracking-wider">IN PROGRESS</span>
                                                     </div>
-                                                    <span className="text-xs text-muted font-bold">{inProgressTasks.length}</span>
+                                                    <span className="text-xs text-muted font-semibold">{inProgressTasks.length}</span>
                                                 </div>
                                                 <div className="flex flex-col gap-3 p-3 flex-1">
                                                     {inProgressTasks.length === 0 ? (
@@ -447,10 +416,10 @@ export default function Tasks() {
                                             <div className="orbit-column bg-raised/50 border border-line/30 rounded-xl flex flex-col min-h-[400px]">
                                                 <div className="flex items-center justify-between px-4 py-3 border-b border-line/20">
                                                     <div className="flex items-center gap-2">
-                                                        <span className="w-2 h-2 rounded-full bg-green-400" />
-                                                        <span className="font-bold text-white text-xs uppercase tracking-wider">DONE</span>
+                                                        <span className="w-2 h-2 rounded-full bg-success" />
+                                                        <span className="font-semibold text-white text-xs uppercase tracking-wider">DONE</span>
                                                     </div>
-                                                    <span className="text-xs text-muted font-bold">{doneTasks.length}</span>
+                                                    <span className="text-xs text-muted font-semibold">{doneTasks.length}</span>
                                                 </div>
                                                 <div className="flex flex-col gap-3 p-3 flex-1">
                                                     {doneTasks.length === 0 ? (
@@ -497,7 +466,7 @@ export default function Tasks() {
                                         </label>
                                     )}
                                     {standupLoadError && (
-                                        <div role="alert" className="flex items-center gap-1.5 px-3 py-1 bg-red-500/10 text-red-400 border border-red-500/20 rounded-lg text-xs font-semibold">
+                                        <div role="alert" className="flex items-center gap-1.5 px-3 py-1 bg-danger/10 text-danger border border-danger/20 rounded-lg text-xs font-semibold">
                                             <span className="material-symbols-outlined text-[14px]">error</span>
                                             <span>Couldn't load stand-ups.</span>
                                             <button type="button" onClick={() => fetchStandups(orgId, standupDepartmentId)} className="underline hover:no-underline cursor-pointer">Try again</button>
@@ -532,7 +501,7 @@ export default function Tasks() {
                                             <tbody>
                                                 {/* INLINE EXCEL ROW FOR NEW ENTRY */}
                                                 <tr className="bg-surface1 border-b border-line focus-within:bg-surface1 transition-colors">
-                                                    <td className="w-10 border-r border-line text-center font-mono text-accent-ink bg-field font-bold">+</td>
+                                                    <td className="w-10 border-r border-line text-center font-mono text-accent-ink bg-field font-semibold">+</td>
                                                     <td className="px-4 py-2 border-r border-line font-semibold text-white">
                                                         <div className="truncate max-w-[170px]" title={currentUserProfile?.name || currentUserProfile?.email}>
                                                             {currentUserProfile?.name || currentUserProfile?.email || "Loading..."}
@@ -572,13 +541,13 @@ export default function Tasks() {
                                                         <button
                                                             onClick={handleAddStandup}
                                                             disabled={standupSaving}
-                                                            className="px-3 py-1.5 btn-primary-accent rounded-lg font-bold text-[10px] uppercase transition-all disabled:opacity-50 cursor-pointer w-full flex items-center justify-center gap-1"
+                                                            className="px-3 py-1.5 btn-primary-accent rounded-lg font-semibold text-micro uppercase transition-all disabled:opacity-50 cursor-pointer w-full flex items-center justify-center gap-1"
                                                         >
                                                             {standupSaving ? (
                                                                 <PlanetLoader className="text-[12px]" />
                                                             ) : (
                                                                 <>
-                                                                    <span className="material-symbols-outlined text-[12px] font-bold">check</span>
+                                                                    <span className="material-symbols-outlined text-[12px] font-semibold">check</span>
                                                                     Save
                                                                 </>
                                                             )}
@@ -610,8 +579,8 @@ export default function Tasks() {
                                                             <td className="w-10 border-r border-line text-center font-mono text-muted bg-field">{index + 1}</td>
                                                             <td className="px-4 py-3 border-r border-line font-medium text-white">
                                                                 <div className="flex flex-col">
-                                                                    <span className="font-bold">{row.user?.name || "Team Member"}</span>
-                                                                    <span className="text-[10px] text-muted">{row.user?.email || ""}</span>
+                                                                    <span className="font-semibold">{row.user?.name || "Team Member"}</span>
+                                                                    <span className="text-micro text-muted">{row.user?.email || ""}</span>
                                                                 </div>
                                                             </td>
                                                             <td className="px-4 py-3 border-r border-line text-muted font-mono">
@@ -625,12 +594,12 @@ export default function Tasks() {
                                                             </td>
                                                             <td className="px-4 py-3 border-r border-line text-soft whitespace-pre-wrap">
                                                                 {row.blockers ? (
-                                                                    <span className="text-red-400 font-medium">{row.blockers}</span>
+                                                                    <span className="text-danger font-medium">{row.blockers}</span>
                                                                 ) : (
-                                                                    <span className="text-green-400/80">No blockers</span>
+                                                                    <span className="text-success/80">No blockers</span>
                                                                 )}
                                                             </td>
-                                                            <td className="px-4 py-3 text-center text-muted text-[10px] font-mono">
+                                                            <td className="px-4 py-3 text-center text-muted text-micro font-mono">
                                                                 LOGGED
                                                             </td>
                                                         </tr>
@@ -655,7 +624,7 @@ export default function Tasks() {
                     />
                     <div className="relative w-full max-w-md bg-raised shadow-2xl h-full overflow-y-auto flex flex-col border-l border-line">
                         <div className="flex items-center justify-between p-6 border-b border-line/30 bg-surface1">
-                            <h2 className="font-bold text-white flex items-center gap-2 text-[15px]">
+                            <h2 className="font-semibold text-white flex items-center gap-2 text-body">
                                 <span className="material-symbols-outlined text-accent-ink">task</span>
                                 Task Details
                             </h2>
@@ -668,22 +637,22 @@ export default function Tasks() {
                         </div>
                         <div className="p-6 space-y-6 flex-1">
                             <div>
-                                <h1 className="text-lg text-white font-bold leading-tight mb-2">{selectedTask.title || selectedTask.name || "Untitled"}</h1>
+                                <h1 className="text-lg text-white font-semibold leading-tight mb-2">{selectedTask.title || selectedTask.name || "Untitled"}</h1>
                                 <TaskKeyBar task={selectedTask} className="mb-3" />
                                 <div className="flex flex-wrap gap-2">
                                     {selectedTask.priority && (
-                                        <span className={`px-3 py-1 rounded border text-xs font-bold uppercase tracking-wider ${PRIORITY_STYLE[selectedTask.priority] || PRIORITY_STYLE.low}`}>
+                                        <span className={`px-3 py-1 rounded border text-xs font-semibold uppercase tracking-wider ${PRIORITY_STYLE[selectedTask.priority] || PRIORITY_STYLE.low}`}>
                                             {selectedTask.priority}
                                         </span>
                                     )}
-                                    <span className="px-3 py-1 rounded border text-xs font-bold uppercase tracking-wider bg-surface1 border-line/50 text-muted">
-                                        {selectedTask.status ? selectedTask.status.replace("_", " ") : "todo"}
+                                    <span className="px-3 py-1 rounded border text-xs font-semibold uppercase tracking-wider bg-surface1 border-line/50 text-muted">
+                                        {statusLabel(selectedTask.status)}
                                     </span>
                                 </div>
                             </div>
                             {selectedTask.description && (
                                 <div>
-                                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted mb-2">Description</p>
+                                    <p className="text-micro font-semibold uppercase tracking-wider text-muted mb-2">Description</p>
                                     <p className="text-sm text-white whitespace-pre-wrap leading-relaxed bg-panel p-4 rounded-xl border border-line/20">
                                         {selectedTask.description}
                                     </p>
@@ -691,7 +660,7 @@ export default function Tasks() {
                             )}
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="bg-panel p-4 rounded-xl border border-line/20">
-                                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted mb-1 flex items-center gap-1">
+                                    <p className="text-micro font-semibold uppercase tracking-wider text-muted mb-1 flex items-center gap-1">
                                         <span className="material-symbols-outlined text-[13px]">calendar_today</span>Deadline
                                     </p>
                                     <p className="text-sm text-white font-semibold">
@@ -701,7 +670,7 @@ export default function Tasks() {
                                     </p>
                                 </div>
                                 <div className="bg-panel p-4 rounded-xl border border-line/20">
-                                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted mb-1 flex items-center gap-1">
+                                    <p className="text-micro font-semibold uppercase tracking-wider text-muted mb-1 flex items-center gap-1">
                                         <span className="material-symbols-outlined text-[13px]">folder</span>Project
                                     </p>
                                     <p className="text-sm text-white font-semibold truncate">

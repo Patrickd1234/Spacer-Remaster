@@ -13,13 +13,13 @@ export default function UploadingBubble({ files, compact = false }) {
                         <span className="material-symbols-outlined text-[16px] opacity-80 shrink-0">
                             {file.type?.startsWith("image/") ? "image" : "description"}
                         </span>
-                        <span className={`truncate ${compact ? "text-[11px]" : "text-sm"}`}>{file.name}</span>
+                        <span className={`truncate ${compact ? "text-caption" : "text-sm"}`}>{file.name}</span>
                     </div>
                 ))}
                 <div className="h-1 rounded-full bg-white/10 overflow-hidden">
                     <div className="h-full w-1/3 rounded-full bg-[var(--primary-color)] animate-[upload-slide_1.2s_ease-in-out_infinite]" />
                 </div>
-                <p className={`flex items-center gap-1.5 opacity-80 ${compact ? "text-[10px]" : "text-xs"}`}>
+                <p className={`flex items-center gap-1.5 opacity-80 ${compact ? "text-micro" : "text-xs"}`}>
                     <PlanetLoader className="text-[14px]" />
                     Uploading {files.length === 1 ? "file" : `${files.length} files`}…
                 </p>

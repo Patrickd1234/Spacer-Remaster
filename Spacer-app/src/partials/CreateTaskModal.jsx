@@ -5,12 +5,15 @@ import { useAwayPeriods } from "../availability/availabilityData";
 import { assignWarning, assigneeOptionLabel, dayKeyOf, withAvailability } from "../availability/availability";
 import { BUG_SEVERITIES, DEFAULT_TASK_TYPE, TASK_TYPES, canReplaceDescription, descriptionTemplate } from "../tasks/taskTypes";
 import { TaskTypeIcon } from "../tasks/TaskTypeParts";
+import { dateProblem, EARLIEST_DATE, LATEST_DATE } from "../dateLimits";
 
 const byName = (a, b) => (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" });
 
 const STATUS_OPTIONS = [
     { value: "todo", label: "To-do" },
     { value: "in_progress", label: "In progress" },
+    { value: "waiting", label: "Waiting" },
+    { value: "in_review", label: "In review" },
     { value: "done", label: "Done" },
 ];
 
@@ -25,7 +28,7 @@ const fieldClass = "w-full bg-panel border border-line rounded-lg px-3 py-2.5 te
 
 const Label = ({ htmlFor, children, isRequired = false }) => (
     <label htmlFor={htmlFor} className="block text-xs font-medium text-white mb-2">
-        {children}{isRequired && <span className="text-red-400"> *</span>}
+        {children}{isRequired && <span className="text-danger"> *</span>}
     </label>
 );
 
@@ -239,6 +242,10 @@ export default function CreateTaskModal({ projectId, organizationId: organizatio
             setError("Please specify a task name.");
             return;
         }
+        if (dateProblem(dueDate)) {
+            setError(dateProblem(dueDate));
+            return;
+        }
 
         const finalProjectId = projectId || selectedProjectId;
 
@@ -266,7 +273,7 @@ export default function CreateTaskModal({ projectId, organizationId: organizatio
                 assignee_id: assigneeId || null,
                 created_by: userData?.user?.id || null,
                 status,
-                // Sent only when it isn't the default, so tasks can still be created before migration 20261127090000
+                // Sent only when it isn't the default, so tasks can still be created before migration 20261127090001
                 ...(type !== DEFAULT_TASK_TYPE ? { type } : {}),
                 ...(type === "bug" && severity ? { severity } : {}),
                 // Only cross-department projects send it (the column comes with that migration)
@@ -416,7 +423,7 @@ export default function CreateTaskModal({ projectId, organizationId: organizatio
                     </div>
                     <div>
                         <Label htmlFor="task-due-date">Due Date</Label>
-                        <input id="task-due-date" className={`${fieldClass} [color-scheme:dark]`} type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+                        <input id="task-due-date" className={`${fieldClass} [color-scheme:dark]`} type="date" min={EARLIEST_DATE} max={LATEST_DATE} value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
                     </div>
                     <div>
                         <Label>Priority</Label>
@@ -426,13 +433,13 @@ export default function CreateTaskModal({ projectId, organizationId: organizatio
 
                 {/* A heads-up only: the task can still be assigned */}
                 {awayWarning && (
-                    <p role="status" className="text-xs text-amber-300 flex items-center gap-1.5">
+                    <p role="status" className="text-xs text-warning flex items-center gap-1.5">
                         <span className="material-symbols-outlined text-[14px]" aria-hidden="true">event_busy</span>{awayWarning}
                     </p>
                 )}
 
                 {error && (
-                    <p className="text-xs text-red-400 flex items-center gap-1.5">
+                    <p className="text-xs text-danger flex items-center gap-1.5">
                         <span className="material-symbols-outlined text-[14px]">error</span>{error}
                     </p>
                 )}

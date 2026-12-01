@@ -11,6 +11,7 @@ import { changePassword } from "./passwordChange"
 import { passwordStrengthError, PASSWORD_HINT } from "./passwordRules"
 import { LeaveOrganizationButton } from "./components/OrgExitControls"
 import { useMyAvatar } from "./avatars/myAvatar"
+import { PageHeader } from "./components/ui"
 
 export default function Settings() {
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
@@ -184,28 +185,13 @@ export default function Settings() {
                 </div>
             )}
 
-            <main className={`${sidebarCollapsed ? "ml-[72px]" : "ml-[260px]"} flex-1 flex flex-col min-h-screen bg-canvas text-white transition-all duration-300 ease-out`}>
+            <main className={`${sidebarCollapsed ? "md:ml-[72px]" : "md:ml-[260px]"} flex-1 flex flex-col min-h-screen bg-canvas text-white transition-all duration-300 ease-out`}>
                 <div className="p-lg space-y-lg max-w-7xl w-full mx-auto">
 
-                    {/* Header & Breadcrumb */}
-                    <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-md">
-                        <div>
-                            <div className="flex items-center gap-2 text-muted text-xs mb-1">
-                                <Link to="/" className="hover:text-white transition-colors flex items-center gap-1">
-                                    <span className="material-symbols-outlined text-sm">home</span>
-                                    <span>Home</span>
-                                </Link>
-                                <span>/</span>
-                                <span className="text-white font-medium">Settings</span>
-                            </div>
-                            <h1 className="text-2xl font-semibold text-white flex items-center gap-3">
-                                Workspace Settings
-                            </h1>
-                            <p className="text-muted text-sm mt-1">
-                                Manage workspace configurations, preferences, security, and member access controls.
-                            </p>
-                        </div>
-                    </section>
+                    <PageHeader
+                        title="Workspace Settings"
+                        description="Manage workspace configurations, preferences, security, and member access controls."
+                    />
 
                     {/* Main Settings Layout Grid */}
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-lg items-start">
@@ -219,11 +205,11 @@ export default function Settings() {
                                         key={tab.id}
                                         onClick={() => setActiveTab(tab.id)}
                                         className={`w-full flex items-center gap-md px-md py-3 rounded-xl text-sm transition-all duration-200 text-left ${isActive
-                                            ? "bg-primary-container text-on-accent font-semibold shadow-sm"
+                                            ? "bg-accent/10 text-accent-ink font-semibold"
                                             : "text-muted hover:bg-raised hover:text-white"
                                             }`}
                                     >
-                                        <span className={`material-symbols-outlined text-xl ${isActive ? "text-on-accent" : "text-muted"}`}>
+                                        <span className={`material-symbols-outlined text-xl ${isActive ? "text-accent-ink" : "text-muted"}`}>
                                             {tab.icon}
                                         </span>
                                         <span className="truncate">{tab.label}</span>
@@ -300,13 +286,13 @@ export default function Settings() {
                                     </div>
 
                                     <div className="flex items-center gap-lg p-md rounded-xl bg-panel border border-line">
-                                        <div className="w-16 h-16 rounded-2xl overflow-hidden bg-primary-container text-on-accent font-bold text-2xl flex items-center justify-center border-2 border-primary-fixed/40">
+                                        <div className="w-16 h-16 rounded-2xl overflow-hidden bg-primary-container text-on-accent font-semibold text-2xl flex items-center justify-center border-2 border-primary-fixed/40">
                                             {avatarUrl
                                                 ? <img src={avatarUrl} alt="" onError={handleImageError} className="w-full h-full object-cover" />
                                                 : user.name ? user.name.slice(0, 2).toUpperCase() : "U"}
                                         </div>
                                         <div className="space-y-1">
-                                            <h3 className="text-lg font-bold text-white">{user.name}</h3>
+                                            <h3 className="text-lg font-semibold text-white">{user.name}</h3>
                                             <p className="text-muted text-xs">{user.email}</p>
                                             <div className="flex items-center gap-sm text-xs text-muted pt-1">
                                                 <span className="px-2 py-0.5 rounded bg-field text-primary-fixed border border-primary-fixed/20 font-semibold">
@@ -330,7 +316,7 @@ export default function Settings() {
                                         </div>
                                     </div>
 
-                                    <div className="p-md rounded-xl border border-red-500/30 flex flex-wrap items-center justify-between gap-md">
+                                    <div className="p-md rounded-xl border border-danger/30 flex flex-wrap items-center justify-between gap-md">
                                         <div className="space-y-1">
                                             <h3 className="text-sm font-semibold text-white">Leave organization</h3>
                                             <p className="text-xs text-muted">
@@ -397,7 +383,7 @@ export default function Settings() {
                                     {/* Theme Mode Picker */}
                                     <div className="space-y-2">
                                         <label className="block text-xs font-medium text-soft">Colour Theme</label>
-                                        <p className="text-xs text-muted">Switch between Dark and Light interface themes.</p>
+                                        <p className="text-xs text-muted">Switch between Dark and Light interface themes. The sun / moon button in the top bar switches it too.</p>
                                         <div className="flex gap-sm">
                                             {[
                                                 { id: "dark",  label: "Dark",  icon: "dark_mode" },
@@ -498,13 +484,13 @@ export default function Settings() {
 
                                         {/* Glassmorphism Strength */}
                                         <div className="space-y-2">
-                                            <label className="block text-xs font-medium text-soft">Card Styling (Glassmorphism)</label>
-                                            <p className="text-xs text-muted">Control translucency blur strength on interface cards.</p>
+                                            <label className="block text-xs font-medium text-soft">Card style</label>
+                                            <p className="text-xs text-muted">Solid cards, frosted glass that lets the background show through, or flat cards without hover.</p>
                                             <div className="flex gap-sm">
                                                 {[
-                                                    { id: "soft", label: "Soft Glow", icon: "blur_on" },
-                                                    { id: "intense", label: "Intense Frost", icon: "opacity" },
-                                                    { id: "flat", label: "Flat Solid", icon: "layers_clear" }
+                                                    { id: "soft", label: "Solid (Default)", icon: "crop_square" },
+                                                    { id: "intense", label: "Frosted", icon: "blur_on" },
+                                                    { id: "flat", label: "Flat", icon: "layers_clear" }
                                                 ].map((gl) => (
                                                     <button
                                                         key={gl.id}
@@ -567,7 +553,7 @@ export default function Settings() {
                                                     value={passwordForm.next}
                                                     onChange={(e) => setPasswordForm({ ...passwordForm, next: e.target.value })}
                                                 />
-                                                <p className="text-[11px] text-muted mt-1">{PASSWORD_HINT}</p>
+                                                <p className="text-caption text-muted mt-1">{PASSWORD_HINT}</p>
                                             </div>
                                             <div>
                                                 <label className="block text-xs text-muted mb-1">Confirm New Password</label>

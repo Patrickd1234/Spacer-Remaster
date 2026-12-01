@@ -36,7 +36,7 @@ class ChatLoadBoundary extends Component {
             <div role="alert" className="h-full flex flex-col items-center justify-center gap-3 py-20 px-6 text-center">
                 <p className="text-white font-semibold text-sm">Messages couldn't load</p>
                 <p className="text-muted text-xs">Reload the page to try again.</p>
-                <button type="button" onClick={() => window.location.reload()} className="px-3 py-1.5 bg-accent hover:bg-accent-hover text-on-accent font-bold text-xs rounded-lg cursor-pointer">
+                <button type="button" onClick={() => window.location.reload()} className="px-3 py-1.5 bg-accent hover:bg-accent-hover text-on-accent font-semibold text-xs rounded-lg cursor-pointer">
                     Reload
                 </button>
             </div>

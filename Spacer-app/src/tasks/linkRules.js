@@ -1,10 +1,10 @@
 // Links between tasks (task_links, migration 20261127110000). A link is stored
 // once, from one task to another; each side reads it in its own words.
 
-// What people pick when adding a link from the task they're looking at
+// What people pick when adding a link from the task they're looking at.
+// Blocking is a dependency (task_dependencies, the panel's Dependencies
+// section), so it isn't offered here; older "blocks" links still show.
 export const LINK_CHOICES = [
-    { value: "blocks", label: "Blocks" },
-    { value: "blocked_by", label: "Is blocked by" },
     { value: "relates", label: "Relates to" },
     { value: "duplicates", label: "Duplicates" },
     { value: "duplicated_by", label: "Is duplicated by" },

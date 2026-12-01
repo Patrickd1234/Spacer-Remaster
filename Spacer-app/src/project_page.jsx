@@ -8,65 +8,80 @@ import DocViewer from "./components/DocViewer"
 import GroupChat from "./components/LazyGroupChat"
 import SprintTab from "./sprints/SprintTab"
 import DepartmentsTab from "./components/DepartmentsTab"
-import TaskBlockPanel from "./components/TaskBlockPanel"
+import TaskDependenciesPanel from "./components/TaskDependenciesPanel"
+import ProjectTimeline from "./components/ProjectTimeline"
+import ResolveTab from "./components/ResolveTab"
 import { DepartmentFilterBar, TaskDependencyNote } from "./components/DepartmentTaskBadges"
-import { matchesDepartmentFilter } from "./crossDepartment"
+import { matchesDepartmentFilter, projectHealth, taskHoldupRoles, attachDependencies } from "./crossDepartment"
+import ProjectHealthPill from "./components/ProjectHealthPill"
+import { invalidateHoldups } from "./holdupsData"
 import { addableProjectMembers } from "./projectDepartments"
 import { TASK_CREATED_EVENT, announceProjectRenamed } from "./appEvents"
-import { fetchProjectDepartments, updateTaskDepartment, setTaskBlock } from "./crossDepartmentData"
+import { downloadUrl } from "./downloadLinks"
+import { fetchProjectDepartments, updateTaskDepartment, fetchTaskDependencies, addTaskDependency, removeTaskDependency } from "./crossDepartmentData"
 import { useRole } from "./RoleContext"
 import { withSignedUrls } from "./projectFiles"
-import { downloadUrl } from "./downloadLinks"
-import { statusFromSubtasks } from "./taskStatus"
+import { statusFromSubtasks, parseSubtasks } from "./taskStatus"
 import { deleteWorkspaceItem } from "./workspaceDelete"
 import {
     DEFAULT_COLUMNS, fetchProjectColumns, ensureSavedColumns, createColumn, renameColumn,
     saveColumnOrder, deleteColumn, fallbackColumn, columnKeyForTask,
 } from "./projectColumns"
 import { BoardColumnHeader, AddColumnTile, DeleteColumnModal } from "./components/BoardColumns"
-import ProjectCalendar from "./components/ProjectCalendar"
 import ProjectMembers from "./components/ProjectMembers"
 import ProjectDeadline from "./components/ProjectDeadline"
 import ProjectName from "./components/ProjectName"
 import { findSavedProject } from "./projectListCache"
-import TaskDeadline from "./components/TaskDeadline"
-import { OVERDUE_COLUMN, isTaskOverdue, groupTasksByColumn } from "./boardGrouping"
+import { OVERDUE_COLUMN, isTaskOverdue, groupTasksByColumn, withStatusColumns } from "./boardGrouping"
+import { statusInfo, statusLabel } from "./taskStatuses"
 import { dedupeActivity } from "./projectActivity"
 import PlanetLoader from "./components/PlanetLoader"
-import TaskKeyBar from "./tasks/TaskKeyBar"
+import TaskPanel from "./tasks/panel/TaskPanel"
+import { subtasksOf, subtaskProgress, parentOf, canHaveSubtasks, newSubtaskFields } from "./tasks/subtasks"
+import { saveTaskFields, insertTask } from "./tasks/taskPanelData"
+import { TaskKeyText } from "./tasks/TaskKeyBar"
 import { useTaskKeyPrefixes } from "./tasks/taskKeyPrefixes"
 import { formatTaskKey } from "./tasks/taskKey"
-import TaskFilterBar from "./tasks/TaskFilterBar"
-import { FILTER_KEYS, filtersFrom, matchesTaskFilters } from "./tasks/taskFilters"
-import TaskListView from "./tasks/TaskListView"
-import { nextSort, parseSort, sortParam, sortTasks } from "./tasks/taskSort"
-import BulkEditBar from "./tasks/BulkEditBar"
-import SavedViewsMenu from "./tasks/SavedViewsMenu"
+import { filterTasks, sortTasks, groupTasks, bulkSummary, CLEARED_FILTERS } from "./tasks/taskViews"
+import { updateTasks, deleteTasks } from "./tasks/taskViewsData"
+import { useTaskViews, useProjectPeople } from "./tasks/views/useTaskViews"
+import TaskViewToolbar from "./tasks/views/TaskViewToolbar"
+import DependencySummaryBar from "./tasks/views/DependencySummaryBar"
+import SavedViewsMenu from "./tasks/views/SavedViewsMenu"
+import TaskListView from "./tasks/views/TaskListView"
+import BulkBar from "./tasks/views/BulkBar"
+import QuickAddTask from "./tasks/views/QuickAddTask"
+import { BoardSkeleton, ListSkeleton, TasksEmptyState } from "./tasks/views/TaskPlaceholders"
+import { useUndoable } from "./useUndoable"
+import UndoToast from "./components/UndoToast"
+import { matchesShortcut } from "./shortcuts"
+import { AwayDot } from "./availability/AwayBadge"
+import { useAwayPeriods } from "./availability/availabilityData"
+import Toast from "./components/Toast"
+import MarkWaitingModal from "./tasks/panel/MarkWaitingModal"
+import TaskWaitingSection from "./tasks/panel/TaskWaitingSection"
+import UnblockedBanner from "./tasks/panel/UnblockedBanner"
+import useTaskWaiting from "./tasks/panel/useTaskWaiting"
+import { waitingLabel, newlyUnblocked } from "./tasks/waiting"
+import PersonPhoto from "./avatars/PersonPhoto"
+import { ACCEPTED, MAX_FILE_SIZE_MB, validateFile, getFileStyle, formatBytes } from "./fileUploads"
+import { Button, Dialog, PageHeader, Tabs } from "./components/ui"
+import useWorkspaceDefinition from "./templates/useWorkspaceDefinition"
+import { workspaceTabs } from "./templates/templateEngine"
+import WorkspaceTabContent from "./templates/components/WorkspaceTabContent"
+import RecordScreen from "./templates/components/RecordScreen"
+import FollowUpTaskSection from "./templates/components/FollowUpTaskSection"
+import { parseRecordRoute } from "./templates/recordRoute"
+import { SeverityBadge, SeverityPicker, TaskTypeIcon, TaskTypePicker } from "./tasks/TaskTypeParts"
+import { LabelChips, TaskLabelsSection } from "./labels/TaskLabels"
+import { createLabel, fetchOrgLabels, fetchTaskLabels, addLabelToTask, removeLabelFromTask } from "./labels/labelsData"
+import { labelsByIds } from "./labels/labelRules"
 import TaskLinksSection from "./tasks/TaskLinksSection"
 import { EpicCardProgress, EpicChip, EpicPicker, EpicTasksSection } from "./tasks/EpicParts"
 import { epicOf, epicsIn } from "./tasks/epics"
-import { createSavedView, deleteSavedView, fetchSavedViews } from "./tasks/savedViewsData"
-import { paramsFromSettings, settingsFromParams } from "./tasks/viewSettings"
 import { csvFileName, tasksToCsv } from "./tasks/taskCsv"
-import { labelsByIds } from "./labels/labelRules"
 import { toDay } from "./sprints/sprintMath"
-import TaskComments from "./tasks/TaskComments"
-import AwayBadge, { AwayDot } from "./availability/AwayBadge"
-import { useAwayPeriods } from "./availability/availabilityData"
-import ScheduleMeetingModal from "./meetings/ScheduleMeetingModal"
-import { MEETING_SAVED_EVENT } from "./appEvents"
-import PersonPhoto from "./avatars/PersonPhoto"
-import { SeverityBadge, SeverityPicker, TaskTypeIcon, TaskTypePicker } from "./tasks/TaskTypeParts"
-import { LabelChips, TaskLabelsSection } from "./labels/TaskLabels"
-import { addLabelToTask, addLabelToTasks, createLabel, fetchOrgLabels, fetchTaskLabels, removeLabelFromTask } from "./labels/labelsData"
 
-const ACCEPTED = [
-    "image/*", "application/pdf", "application/msword",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "application/vnd.ms-excel",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    "application/zip", "application/x-zip-compressed", "text/plain", "text/csv",
-].join(",")
 
 // How long a Kanban board message stays visible
 const BOARD_NOTICE_MS = 5000
@@ -75,16 +90,45 @@ const TASK_COLUMNS = "id, project_id, organization_id, title, description, statu
 // Added by migration 20261031090000_sprints
 const SPRINT_TASK_COLUMNS = "sprint_id, story_points, completed_at"
 // Added by migration 20261120100000_cross_department_projects
-const DEPARTMENT_TASK_COLUMNS = "team_space_id, blocked_by_task_id, blocked_at"
+const DEPARTMENT_TASK_COLUMNS = "team_space_id"
 // Added by migration 20261119100000_task_keys
 const TASK_KEY_COLUMNS = "task_key_scope, task_number"
-// Added by migration 20261127090000_phase1_quick_wins
+// Board column, subtask parent (migration 20261127090000 adds its rules) and
+// the last change, which tells the task panel's History to reload
+const PANEL_TASK_COLUMNS = "column_id, parent_task_id, updated_at"
+// A template workspace's follow-ups (migrations 20261201090000, 20261201100000)
+const FOLLOW_UP_TASK_COLUMNS = "record_id, remind_at, completion_note"
+// Added by migration 20261127090001_phase1_quick_wins
 const PHASE1_TASK_COLUMNS = "type, backlog_rank"
 // Added by migration 20261127120000_epics_and_bug_severity
 const TYPE_DETAIL_COLUMNS = "epic_id, severity"
+// Tabs every project has, which a link may open (?tab=…)
+const LINKABLE_TABS = ["summary", "tasks", "timeline", "resolve"]
 
 // Wait for a burst of task changes (e.g. a drag that also logs) to settle before reloading the feed
 const ACTIVITY_RELOAD_DELAY_MS = 500
+
+// The project's tasks, newest first. Newest columns first; 42703 means a
+// migration isn't applied yet, so drop its columns.
+async function loadProjectTasks(projectId) {
+    let result = { data: null, error: null }
+    for (const columns of [
+        `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PANEL_TASK_COLUMNS}, ${FOLLOW_UP_TASK_COLUMNS}, ${PHASE1_TASK_COLUMNS}, ${TYPE_DETAIL_COLUMNS}`,
+        `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PANEL_TASK_COLUMNS}, ${FOLLOW_UP_TASK_COLUMNS}, ${PHASE1_TASK_COLUMNS}`,
+        // Work item types without the template follow-ups (migrations applied in another order)
+        `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PANEL_TASK_COLUMNS}, ${PHASE1_TASK_COLUMNS}, ${TYPE_DETAIL_COLUMNS}`,
+        `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PANEL_TASK_COLUMNS}`,
+        `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}`,
+        `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}`,
+        `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}`,
+        `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}`,
+        TASK_COLUMNS,
+    ]) {
+        result = await supabase.from("tasks").select(columns).eq("project_id", projectId).order("created_at", { ascending: false })
+        if (result.error?.code !== "42703") break
+    }
+    return result
+}
 
 // The project's recent activity by anyone: entries about its work, plus its own
 // "project created" entry (logged without a project_id). Returns { data, error }.
@@ -99,141 +143,54 @@ async function fetchProjectActivity(projectId) {
     return { data: data || [], error }
 }
 
-// Board column names for each task status
-const STATUS_LABELS = { todo: "Backlog", in_progress: "Doing", done: "Done" }
-// Column dot colour by the status a column stands for
-const STATUS_DOT = { todo: "bg-line", in_progress: "bg-[#3b82f6]", done: "bg-primary-fixed-dim" }
 
-const MAX_FILE_SIZE_MB = 50
-const MAX_FILE_SIZE    = MAX_FILE_SIZE_MB * 1024 * 1024   // 50 MB in bytes
 
-// Extensions that are never allowed regardless of MIME type
-const BLOCKED_EXTENSIONS = new Set([
-    "exe","bat","cmd","com","pif","scr","vbs","wsf","reg",
-    "msi","dll","sys","drv","bin","cpl","ocx",
-    "sh","bash","zsh","fish","ps1","psm1","psd1",
-    "jar","class","war","ear","jnlp",
-    "php","php3","php4","php5","phtml","phar",
-    "asp","aspx","ashx","asmx","axd","cshtml",
-    "cgi","pl","rb","py","lua","go",
-    "js","jsx","ts","tsx","mjs","cjs",
-    "html","htm","xhtml",
-    "swf","fla",
-    "dmg","pkg","deb","rpm","run",
-    "iso","img","vmdk",
-])
 
-// Allowed MIME types whitelist — kept in sync with ACCEPTED above
-const ALLOWED_MIME_TYPES = new Set([
-    "image/jpeg","image/png","image/gif","image/webp","image/bmp","image/tiff","image/heic","image/heif",
-    "application/pdf",
-    "application/msword",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "application/vnd.ms-excel",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    "application/zip","application/x-zip-compressed",
-    "text/plain","text/csv",
-])
 
-// Read the first N bytes of a File (for magic-byte / file-signature verification)
-const readFirstBytes = (file, n) =>
-    new Promise((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload  = (e) => resolve(new Uint8Array(e.target.result))
-        reader.onerror = reject
-        reader.readAsArrayBuffer(file.slice(0, n))
-    })
-
-// Full client-side security validation, run before any file is accepted for upload.
-// NOTE: this is a first line of defense for UX (fast feedback, blocks obvious junk).
-// It is NOT a substitute for server-side / storage-bucket-side scanning — a
-// determined attacker can bypass client-side checks entirely, so the same
-// extension/MIME/size rules (and ideally real antivirus/malware scanning,
-// e.g. via a Supabase storage webhook to a scanning service) should also be
-// enforced wherever the file actually lands.
-const validateFile = async (file) => {
-    // 1 — Size
-    if (file.size > MAX_FILE_SIZE)
-        return { valid: false, error: `File too large. Maximum allowed is ${MAX_FILE_SIZE_MB} MB — your file is ${formatBytes(file.size)}.` }
-
-    if (file.size === 0)
-        return { valid: false, error: "File appears to be empty and cannot be uploaded." }
-
-    // 2 — Extension blacklist
-    const ext = file.name.split(".").pop()?.toLowerCase() ?? ""
-    if (!ext)
-        return { valid: false, error: "File has no extension. Please upload a file with a recognised format." }
-    if (BLOCKED_EXTENSIONS.has(ext))
-        return { valid: false, error: `Files with the .${ext} extension are blocked for security reasons. Executable and script files cannot be uploaded.` }
-
-    // 3 — MIME type whitelist (browsers don't always supply a type, so only check if present)
-    if (file.type && !ALLOWED_MIME_TYPES.has(file.type) && !file.type.startsWith("image/"))
-        return { valid: false, error: `File type "${file.type}" is not permitted. Only documents, images, spreadsheets, and archive files are accepted.` }
-
-    // 4 — Magic bytes: verify file content matches its claimed type
-    try {
-        const bytes = await readFirstBytes(file, 8)
-        const is = (sigs) => sigs.every((b, i) => b === null || bytes[i] === b)
-
-        const isJPEG  = is([0xFF, 0xD8, 0xFF])
-        const isPNG   = is([0x89, 0x50, 0x4E, 0x47])
-        const isGIF   = is([0x47, 0x49, 0x46, 0x38])
-        const isPDF   = is([0x25, 0x50, 0x44, 0x46])   // %PDF
-        const isZIP   = is([0x50, 0x4B, 0x03, 0x04])   // PK (ZIP, DOCX, XLSX)
-        const isZIPe  = is([0x50, 0x4B, 0x05, 0x06])   // PK (empty ZIP)
-        const isZIPok = isZIP || isZIPe
-
-        const checks = [
-            { mime: "image/jpeg",       ok: isJPEG,  label: "JPEG" },
-            { mime: "image/png",        ok: isPNG,   label: "PNG"  },
-            { mime: "image/gif",        ok: isGIF,   label: "GIF"  },
-            { mime: "application/pdf",  ok: isPDF,   label: "PDF"  },
-            { mime: "application/zip",  ok: isZIPok, label: "ZIP"  },
-            { mime: "application/x-zip-compressed", ok: isZIPok, label: "ZIP" },
-            { mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",  ok: isZIPok, label: "DOCX" },
-            { mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",        ok: isZIPok, label: "XLSX" },
-        ]
-
-        for (const { mime, ok, label } of checks) {
-            if (file.type === mime && !ok)
-                return { valid: false, error: `Security check failed: the file's content does not match its declared format (${label}). This file may be disguised or corrupted and cannot be uploaded.` }
-        }
-
-        // 5 — Block Windows PE executables even if renamed (MZ header)
-        if (bytes[0] === 0x4D && bytes[1] === 0x5A)   // MZ
-            return { valid: false, error: "Security check failed: this file appears to be a Windows executable and cannot be uploaded." }
-
-        // 6 — Block ELF binaries (Linux executables)
-        if (bytes[0] === 0x7F && bytes[1] === 0x45 && bytes[2] === 0x4C && bytes[3] === 0x46)   // \x7fELF
-            return { valid: false, error: "Security check failed: this file appears to be a Linux executable and cannot be uploaded." }
-
-    } catch {
-        // Can't read bytes — allow through on this check, but the earlier
-        // extension/MIME/size checks still applied.
-    }
-
-    return { valid: true, error: null }
+// A board card's key line: "DEV-12", or "DEV-12 · ↳ Parent title" for a subtask
+function TaskCardContext({ task, parent }) {
+    return (
+        <p className="flex items-center gap-1.5 min-w-0 text-caption text-muted mb-[2px]">
+            <TaskKeyText task={task} />
+            {parent && (
+                <span className="flex items-center gap-0.5 min-w-0" title={`Subtask of ${parent.title}`}>
+                    <span className="material-symbols-outlined text-[13px]" aria-hidden="true">subdirectory_arrow_right</span>
+                    <span className="truncate">{parent.title}</span>
+                </span>
+            )}
+        </p>
+    )
 }
 
-function getFileStyle(type = "") {
-    if (type.startsWith("image/")) return { icon: "image", color: "text-primary-fixed-dim", bg: "bg-primary-container/20" }
-    if (type === "application/pdf") return { icon: "picture_as_pdf", color: "text-error", bg: "bg-error-container/20" }
-    if (type.includes("word") || type === "application/msword")
-        return { icon: "description", color: "text-muted", bg: "bg-raised" }
-    if (type.includes("sheet") || type === "application/vnd.ms-excel")
-        return { icon: "table", color: "text-accent-ink", bg: "bg-[var(--primary-color)]/10" }
-    if (type.includes("zip")) return { icon: "folder_zip", color: "text-muted", bg: "bg-raised" }
-    if (type.startsWith("text/")) return { icon: "article", color: "text-muted", bg: "bg-raised" }
-    return { icon: "insert_drive_file", color: "text-muted", bg: "bg-raised" }
+// A board card's progress: its subtasks and its checklist, each when it has any
+function TaskCardProgress({ task, tasks }) {
+    const subtasks = subtaskProgress(tasks, task.id)
+    const checklist = parseSubtasks(task.sub_tasks)
+    const ticked = checklist.filter((item) => item.done).length
+    const bars = [
+        subtasks.total > 0 && { key: "subtasks", icon: "account_tree", label: "Subtasks", done: subtasks.done, total: subtasks.total },
+        checklist.length > 0 && { key: "checklist", icon: "checklist", label: "Checklist", done: ticked, total: checklist.length },
+    ].filter(Boolean)
+    if (bars.length === 0) return null
+    return (
+        <div className="mb-md space-y-1.5">
+            {bars.map((bar) => (
+                <div key={bar.key}>
+                    <div className="flex items-center justify-between text-micro text-muted mb-1 font-medium">
+                        <span className="flex items-center gap-xs">
+                            <span className="material-symbols-outlined text-[12px]" aria-hidden="true">{bar.icon}</span>
+                            {bar.label}
+                        </span>
+                        <span className="tabular-nums">{bar.done}/{bar.total}</span>
+                    </div>
+                    <div className="w-full bg-surface1 rounded-full h-1 overflow-hidden">
+                        <div className="bg-[var(--primary-color)] h-full transition-all duration-300" style={{ width: `${(bar.done / bar.total) * 100}%` }} />
+                    </div>
+                </div>
+            ))}
+        </div>
+    )
 }
-
-function formatBytes(bytes) {
-    if (!bytes) return ""
-    if (bytes < 1024) return bytes + " B"
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB"
-    return (bytes / (1024 * 1024)).toFixed(1) + " MB"
-}
-
 
 function ProjectPage() {
     const { project_id } = useParams()
@@ -241,27 +198,94 @@ function ProjectPage() {
     const [savedProject] = useState(() => findSavedProject(project_id))
     const [project_name, setProjectName] = useState(savedProject?.name || "")
     const [project_due_date, setProjectDueDate] = useState(savedProject?.due_date || "")
+    const [projectDescription, setProjectDescription] = useState("")
+    // Closed or not (20261128120000_resolve_project): { status, closed_at, closed_by }
+    const [projectState, setProjectState] = useState({ status: "active", closed_at: null, closed_by: null })
     const [isProjectLoaded, setIsProjectLoaded] = useState(false)
+    // Until the first load, the Tasks tab shows the board's or list's shape
+    const [isTasksLoaded, setIsTasksLoaded] = useState(false)
     const [project_tasks, setProjectTasks] = useState([])
     const [activityLog, setActivityLog] = useState([])
     const [isActivityCollapsed, setIsActivityCollapsed] = useState(false)
     const visibleActivity = dedupeActivity(activityLog)
     const [activeTab, setActiveTab] = useState("summary")
+    // A workspace made from a template shows the template's tabs, opening on
+    // the first (docs/TEMPLATES.md); an ordinary project keeps its own
+    const workspace = useWorkspaceDefinition(project_id)
+    const templateTabs = workspaceTabs(workspace.definition)
+    const [hasOpenedWorkspaceTab, setHasOpenedWorkspaceTab] = useState(false)
+    if (templateTabs && !hasOpenedWorkspaceTab) {
+        setHasOpenedWorkspaceTab(true)
+        if (activeTab === "summary") setActiveTab(templateTabs.main[0].id)
+    }
+    const isOrdinaryProject = workspace.status === "none" || workspace.status === "error"
+    const activeTemplateTab = templateTabs?.main.find((t) => t.id === activeTab && t.kind !== "tasks") ?? null
     const [organizationId, setOrganizationId] = useState("")
     const [teamSpaceId, setTeamSpaceId] = useState("")
     const [isCreateTaskModalOpen, setIsCreateTaskModalOpen] = useState(false)
     const [createTaskInitialStatus, setCreateTaskInitialStatus] = useState("todo")
     const [dragOverColumn, setDragOverColumn] = useState(null)
-    const [selectedTask, setSelectedTask] = useState(null)
+    // The open task lives in the URL (?task_id=…), so a panel can be linked to,
+    // and Back closes it
+    const [searchParams, setSearchParams] = useSearchParams()
+    const selectedTaskId = searchParams.get("task_id")
+    // A template workspace's record page (?record=…, templates/recordRoute.js)
+    // shows in place of the tabs
+    const recordView = templateTabs ? parseRecordRoute(searchParams) : null
+    // A link can open a tab (?tab=resolve, from a nudge notification); it's
+    // read once and dropped from the URL
+    const linkedTab = searchParams.get("tab")
+    const [openedLinkedTab, setOpenedLinkedTab] = useState(null)
+    if (LINKABLE_TABS.includes(linkedTab) && linkedTab !== openedLinkedTab) {
+        setOpenedLinkedTab(linkedTab)
+        setActiveTab(linkedTab)
+    } else if (!linkedTab && openedLinkedTab) {
+        setOpenedLinkedTab(null)
+    }
+    useEffect(() => {
+        if (!linkedTab) return
+        setSearchParams((prev) => {
+            const next = new URLSearchParams(prev)
+            next.delete("tab")
+            return next
+        }, { replace: true })
+    }, [linkedTab, setSearchParams])
+    // Task keys ("DEV-12"), so the Tasks tab's filter finds tasks by key
+    const taskKeyPrefixes = useTaskKeyPrefixes()
+    const taskKeyOf = (task) => formatTaskKey(taskKeyPrefixes.get(task.task_key_scope), task.task_number) || ""
+    const taskViews = useTaskViews(project_id)
+    const taskView = taskViews.view
+    // Tasks ticked in the List view, for the bulk bar
+    const [selectedTaskIds, setSelectedTaskIds] = useState(() => new Set())
+    // Deletes wait a few seconds for Undo; until they go, reloads keep those tasks hidden
+    const undoable = useUndoable()
+    const hiddenTaskIds = useRef(new Set())
+    // Opening a task adds a history entry; going from one task to another replaces it
+    const openTask = useCallback((task) => {
+        if (!task?.id) return
+        const next = new URLSearchParams(searchParams)
+        next.set("task_id", String(task.id))
+        setSearchParams(next, { replace: searchParams.has("task_id") })
+    }, [setSearchParams, searchParams])
+    // Open a task with its assignee or due-date picker open ("assignee" | "due")
+    const [panelFocus, setPanelFocus] = useState(null)
+    const clearPanelFocus = useCallback(() => setPanelFocus(null), [])
+    const openTaskAt = (task, control = null) => {
+        setPanelFocus(control && task?.id ? { taskId: String(task.id), control } : null)
+        openTask(task)
+    }
+    const closeTask = useCallback(() => {
+        setPanelFocus(null)
+        setSearchParams((prev) => {
+            const next = new URLSearchParams(prev)
+            next.delete("task_id")
+            return next
+        }, { replace: true })
+    }, [setSearchParams])
     const [orgUsers, setOrgUsers] = useState([])
     // Who is away now or later (empty until migration 20261120130000 is applied)
     const awayPeriods = useAwayPeriods()
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
-    const [priorityDropdownOpen, setPriorityDropdownOpen] = useState(false)
-    const [newSubtaskTitle, setNewSubtaskTitle] = useState("")
-    const [selectedDateEvents, setSelectedDateEvents] = useState(null)
-    const [sidebarActionMenuOpen, setSidebarActionMenuOpen] = useState(false)
-    const [creatingInSidebar, setCreatingInSidebar] = useState(null)
     const [currentUserId, setCurrentUserId] = useState(null)
 
     // The departments you're in (for cross-department projects)
@@ -273,14 +297,9 @@ function ProjectPage() {
     const [deleteProjectError, setDeleteProjectError] = useState("")
     // null while checking; then whether the server's can_manage_project allows a delete
     const [canDeleteProject, setCanDeleteProject] = useState(null)
-    // Task details: the project's managers (can_manage_project) and the task's assignee
-    const canEditTaskDetails = canDeleteProject === true || Boolean(selectedTask && selectedTask.assignee_id === currentUserId)
     // null while checking; then can_edit_project, the rule for adding tasks here
     const [canAddTasks, setCanAddTasks] = useState(null)
     const [projectDepartmentName, setProjectDepartmentName] = useState(null)
-    // Task deadlines: super admins, admins and project managers (can_manage_project,
-    // the same rule the database's tasks_guard_due_date trigger checks)
-    const canEditTaskDeadline = canDeleteProject === true
 
     // Same rule the delete-workspace-item function enforces: team lead or higher in
     // the project's own department, or an org admin. Being a direct member is not enough.
@@ -318,7 +337,9 @@ function ProjectPage() {
     const [dragOver, setDragOver] = useState(false)
     const [boardNotice, setBoardNotice] = useState("")
     // Custom board columns (project_columns); defaults until the project customises them
-    const [boardColumns, setBoardColumns] = useState(DEFAULT_COLUMNS)
+    const [savedBoardColumns, setBoardColumns] = useState(DEFAULT_COLUMNS)
+    // Plus a column for any status with tasks but no column of its own
+    const boardColumns = withStatusColumns(savedBoardColumns, project_tasks)
     const [columnsAvailable, setColumnsAvailable] = useState(true)
     const [columnSaving, setColumnSaving] = useState(false)
     const [draggingColumnKey, setDraggingColumnKey] = useState(null)
@@ -346,42 +367,14 @@ function ProjectPage() {
     const fileInputRef = useRef()
     const [taskUploading, setTaskUploading] = useState(false)
     const [taskUploadError, setTaskUploadError] = useState("")
-    const taskFileInputRef = useRef()
-
-    const updateTaskPriority = async (taskId, newPriority) => {
-        const task = project_tasks.find(t => String(t.id) === String(taskId))
-        setSelectedTask(prev => prev ? { ...prev, priority: newPriority } : null)
-        setProjectTasks(prevTasks =>
-            prevTasks.map(t =>
-                String(t.id) === String(taskId) ? { ...t, priority: newPriority } : t
-            )
-        )
-        const { error } = await supabase.from('tasks').update({ priority: newPriority }).eq('id', taskId)
-        if (error) {
-            console.error("Error updating priority", error)
-        } else if (task) {
-            const userData = { user: await getSessionUser() }
-            const logEntry = {
-                entity_type: "task",
-                entity_id: taskId,
-                actor_id: userData?.user?.id,
-                action: "priority_changed",
-                new_state: { project_id: project_id, title: task.title, priority: newPriority }
-            }
-            const { data: newLog } = await supabase.from("activity_log").insert(logEntry).select("*, actor:users(name, email)").single()
-            if (newLog) setActivityLog(prev => [newLog, ...prev])
-        }
-    }
 
     // Change some fields of one task (type, epic, severity); put them back if they don't save.
     // The database's own messages (e.g. "The epic must be in the same project") are shown as they are.
     const updateTaskFields = async (taskId, fields, failMessage) => {
         const task = project_tasks.find(t => String(t.id) === String(taskId))
         const previous = Object.fromEntries(Object.keys(fields).map(k => [k, task?.[k] ?? null]))
-        const apply = (values) => {
-            setSelectedTask(prev => (prev && String(prev.id) === String(taskId) ? { ...prev, ...values } : prev))
-            setProjectTasks(prevTasks => prevTasks.map(t => (String(t.id) === String(taskId) ? { ...t, ...values } : t)))
-        }
+        // The open task is read from project_tasks, so its panel follows
+        const apply = (values) => setProjectTasks(prevTasks => prevTasks.map(t => (String(t.id) === String(taskId) ? { ...t, ...values } : t)))
         apply(fields)
         const { data, error } = await supabase.from('tasks').update(fields).eq('id', taskId).select('id')
         if (!error && data?.length) return
@@ -432,12 +425,11 @@ function ProjectPage() {
         if (!task) return
 
         // Subtasks drive the status; with none left the task keeps its current status
-        const newStatus = statusFromSubtasks(newSubtasks) ?? task.status
+        const newStatus = statusFromSubtasks(newSubtasks, task.status) ?? task.status
         const statusChanged = newStatus !== task.status
 
         const serialized = JSON.stringify(newSubtasks)
 
-        setSelectedTask(prev => prev && String(prev.id) === String(taskId) ? { ...prev, sub_tasks: serialized, status: newStatus } : prev)
         setProjectTasks(prevTasks =>
             prevTasks.map(t =>
                 String(t.id) === String(taskId) ? { ...t, sub_tasks: serialized, status: newStatus } : t
@@ -483,12 +475,14 @@ function ProjectPage() {
     // Default columns are saved the first time someone customises the board
     const withSavedColumns = async () => {
         const { columns, error } = await ensureSavedColumns(project_id, boardColumns)
+        // Keep whatever was saved, even when a later step failed, so a retry
+        // doesn't insert the same columns again
+        if (columns !== boardColumns) setBoardColumns(columns)
         if (error) {
             console.error("Error saving board columns:", error)
             columnSaveFailed()
             return null
         }
-        if (columns !== boardColumns) setBoardColumns(columns)
         return columns
     }
 
@@ -549,30 +543,42 @@ function ProjectPage() {
     // departments, lead first. Empty until that migration is applied.
     // Every row, invited ones included; projectDepartments are the ones working on it
     const [allProjectDepartments, setProjectDepartments] = useState([])
+    // task_dependencies rows: { task_id, blocker_task_id, created_at, resolved_at }
+    const [taskDependencies, setTaskDependencies] = useState([])
     const projectDepartments = allProjectDepartments.filter((d) => d.status !== "invited")
     const invitedDepartments = allProjectDepartments.filter((d) => d.status === "invited")
     const [departmentsVersion, setDepartmentsVersion] = useState(0)
     const [departmentFilter, setDepartmentFilter] = useState({ departmentId: null, isBlockedOnly: false })
-    const [searchParams, setSearchParams] = useSearchParams()
-    const taskKeyPrefixes = useTaskKeyPrefixes()
     const [hasLoadedDepartments, setHasLoadedDepartments] = useState(false)
+    // Shown on the Departments tab, so a failed load doesn't look like "no departments"
+    const [departmentsError, setDepartmentsError] = useState(null)
     useEffect(() => {
         if (!project_id) return undefined
         let cancelled = false
         const loadDepartments = async () => {
-            const { data } = await fetchProjectDepartments(project_id)
+            const { data, error } = await fetchProjectDepartments(project_id)
             if (cancelled) return
+            setDepartmentsError(error)
             setProjectDepartments(data)
             setHasLoadedDepartments(true)
         }
         loadDepartments()
         return () => { cancelled = true }
     }, [project_id, departmentsVersion])
+    // Whether you lead a department here: its named lead, or project.manage in it
+    // (the database's leads_department_on_project). Such a lead changes their
+    // department's task deadlines and part due date and adds its people.
+    const leadsDepartment = (departmentId) => projectDepartments.some((d) =>
+        String(d.team_space_id) === String(departmentId) && (d.lead_id === currentUserId || can("project.manage", d.team_space_id)))
+    const departmentsILead = projectDepartments.filter((d) => leadsDepartment(d.team_space_id))
     // Add Members offers the members of the project's department, or of all its
-    // departments on a cross-department project. Waits until those are known.
-    const memberDepartments = projectDepartments.length > 0
+    // departments on a cross-department project; a department's lead who doesn't
+    // manage the project, only their own departments' people. Waits until known.
+    const allMemberDepartments = projectDepartments.length > 0
         ? projectDepartments
         : (teamSpaceId ? [{ team_space_id: teamSpaceId, name: projectDepartmentName || "" }] : [])
+    const memberDepartments = canDeleteProject === true ? allMemberDepartments : departmentsILead
+    const canAddMembers = canDeleteProject === true || departmentsILead.length > 0
     const memberDepartmentKey = hasLoadedDepartments ? memberDepartments.map((d) => d.team_space_id).join(",") : ""
     const [departmentMemberRows, setDepartmentMemberRows] = useState([])
     const [loadedMemberKey, setLoadedMemberKey] = useState(null)
@@ -606,107 +612,34 @@ function ProjectPage() {
     const leadDepartmentId = projectDepartments[0]?.team_space_id ?? teamSpaceId
     const isCrossDepartment = projectDepartments.length > 1
     // The Departments tab also shows invites still waiting for an answer
-    const hasDepartmentsTab = isCrossDepartment || invitedDepartments.length > 0
+    // and, for its managers, how to bring in another department
+    const hasDepartmentsTab = isCrossDepartment || invitedDepartments.length > 0 || canDeleteProject === true
     // The board can show one department, or only blocked tasks; the Summary still counts everything
-    const tasksById = new Map(project_tasks.map((t) => [String(t.id), t]))
-    const departmentTasks = isCrossDepartment
-        ? project_tasks.filter((t) => matchesDepartmentFilter(t, departmentFilter, leadDepartmentId, tasksById))
-        : project_tasks
-    // The filter bar's choices, kept in the address so a filtered board can be shared
-    const taskFilters = filtersFrom(searchParams)
-    const setTaskFilters = (next) => setTaskListParams(Object.fromEntries(FILTER_KEYS.map((key) => [key, next[key]])))
-    const taskKeyOf = (task) => formatTaskKey(taskKeyPrefixes.get(task.task_key_scope), task.task_number)
-    const boardTasks = departmentTasks.filter((t) => matchesTaskFilters(t, taskFilters, {
-        currentUserId,
-        keyOf: taskKeyOf,
-        labelIdsOf: (task) => taskLabelIds.get(task.id) || [],
-    }))
-    // Board or list, and the list's sort, also kept in the address
-    const taskView = searchParams.get("view") === "list" ? "list" : "board"
-    const taskSort = parseSort(searchParams.get("sort"))
-    const setTaskListParams = (changes) => setSearchParams((prev) => {
-        const params = new URLSearchParams(prev)
-        for (const [key, value] of Object.entries(changes)) {
-            if (value) params.set(key, value)
-            else params.delete(key)
-        }
-        return params
-    }, { replace: true })
-    const nameOfUser = (userId) => {
-        const user = orgUsers.find((u) => String(u.id) === String(userId))
-        return user ? user.name || user.email : null
-    }
-    const listTasks = sortTasks(boardTasks, taskSort, { nameOf: nameOfUser })
-
-    // Saved views (hidden until migration 20261127110000 is applied)
-    const [savedViews, setSavedViews] = useState([])
-    const [savedViewsAvailable, setSavedViewsAvailable] = useState(false)
-    useEffect(() => {
-        if (!project_id) return undefined
-        let active = true
-        fetchSavedViews(project_id).then(({ data, available }) => {
-            if (!active) return
-            setSavedViews(data)
-            setSavedViewsAvailable(available)
-        })
-        return () => { active = false }
-    }, [project_id])
-    const applySavedView = (view) => setTaskListParams(paramsFromSettings(view.settings))
-    const saveCurrentView = async ({ name, isShared }) => {
-        const { data, error } = await createSavedView(project_id, { name, isShared, settings: settingsFromParams(searchParams) })
-        if (error) return "The view couldn't be saved. Please try again."
-        setSavedViews((prev) => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)))
-        return null
-    }
-    const removeSavedView = async (view) => {
-        const { error } = await deleteSavedView(view.id)
-        if (error) return "The view couldn't be deleted."
-        setSavedViews((prev) => prev.filter((v) => v.id !== view.id))
-        return null
-    }
-
-    // Bulk changes in the list view: project managers only, on the ticked tasks still shown
-    const canBulkEdit = canDeleteProject === true
-    const [selectedTaskIds, setSelectedTaskIds] = useState(() => new Set())
-    const selectedVisibleIds = listTasks.filter((t) => selectedTaskIds.has(t.id)).map((t) => t.id)
-    const toggleSelectedTask = (taskId) => setSelectedTaskIds((prev) => {
-        const next = new Set(prev)
-        if (next.has(taskId)) next.delete(taskId)
-        else next.add(taskId)
-        return next
-    })
-    const selectAllShown = (isOn) => setSelectedTaskIds(isOn ? new Set(listTasks.map((t) => t.id)) : new Set())
-    // Resolves to an error message, or null once every ticked task is saved
-    const bulkUpdateTasks = async (fields) => {
-        const ids = selectedVisibleIds
-        const before = new Map(project_tasks.filter((t) => ids.includes(t.id)).map((t) => [t.id, t]))
-        setProjectTasks((prev) => prev.map((t) => (before.has(t.id) ? { ...t, ...fields } : t)))
-        const { data, error } = await supabase.from("tasks").update(fields).in("id", ids).select("id")
-        if (!error && data?.length === ids.length) return null
-        console.error("Bulk update failed:", error)
-        // Put back the tasks that didn't save
-        const saved = new Set((data || []).map((row) => row.id))
-        setProjectTasks((prev) => prev.map((t) => (before.has(t.id) && !saved.has(t.id) ? before.get(t.id) : t)))
-        return saved.size > 0 ? `Only ${saved.size} of ${ids.length} tasks were changed.` : "The tasks couldn't be changed. Please try again."
-    }
-    const bulkAddLabel = async (labelId) => {
-        const ids = selectedVisibleIds
-        const { error } = await addLabelToTasks(ids, labelId)
-        if (error) return "The label couldn't be added. Please try again."
-        setTaskLabelIds((prev) => {
-            const next = new Map(prev)
-            for (const id of ids) {
-                const current = next.get(id) || []
-                if (!current.includes(labelId)) next.set(id, [...current, labelId])
-            }
-            return next
-        })
-        return null
-    }
+    // The tasks with what each waits on (task_dependencies); every rule about
+    // waiting and holding up reads these
+    const linkedTasks = attachDependencies(project_tasks, taskDependencies)
+    const tasksById = new Map(linkedTasks.map((t) => [String(t.id), t]))
+    // The open task, always the current copy (so live changes show in its panel)
+    const selectedTask = selectedTaskId ? tasksById.get(String(selectedTaskId)) ?? null : null
+    // Task details: the project's managers (can_manage_project) and the task's assignee
+    const canEditTask = (task) => canDeleteProject === true || Boolean(task && task.assignee_id === currentUserId)
+    const canEditTaskDetails = canEditTask(selectedTask)
+    const boardTasks = isCrossDepartment
+        ? linkedTasks.filter((t) => matchesDepartmentFilter(t, departmentFilter, leadDepartmentId, tasksById))
+        : linkedTasks
+    // The Tasks tab's view (board or list, search, quick filters, grouping,
+    // sorting); the Summary and other tabs still count every task
+    const visibleTasks = sortTasks(filterTasks(boardTasks, taskView, { me: currentUserId, keyOf: taskKeyOf }), taskView)
+    const boardTasksByColumn = groupTasksByColumn(visibleTasks, boardColumns)
+    // The tasks the Tasks tab shows, as a spreadsheet
     const exportTasksCsv = () => {
-        const csv = tasksToCsv(listTasks, {
+        const nameOf = (userId) => {
+            const user = orgUsers.find((u) => String(u.id) === String(userId))
+            return user ? user.name || user.email : null
+        }
+        const csv = tasksToCsv(visibleTasks, {
             keyOf: taskKeyOf,
-            nameOf: nameOfUser,
+            nameOf,
             labelNamesOf: (task) => labelsByIds(taskLabelIds.get(task.id) || [], orgLabels).map((l) => l.name),
         })
         // The byte-order mark makes Excel read accented names correctly
@@ -717,18 +650,21 @@ function ProjectPage() {
         link.click()
         URL.revokeObjectURL(url)
     }
-    // People to filter by: the project's members and anyone with a task here
-    const filterPeople = (() => {
-        const ids = new Set([...projectMembers.map((m) => String(m.user_id)), ...project_tasks.map((t) => String(t.assignee_id))])
-        return orgUsers
-            .filter((u) => ids.has(String(u.id)))
-            .map((u) => ({ id: u.id, name: u.name || u.email }))
-            .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }))
-    })()
-    const boardTasksByColumn = groupTasksByColumn(boardTasks, boardColumns)
+    // Cards edged red when holding another department up, amber when held up
+    const holdupRoles = isCrossDepartment ? taskHoldupRoles(linkedTasks) : new Map()
+    const HOLDUP_EDGE = { holding: "border-l-4 border-l-danger", held: "border-l-4 border-l-warning" }
     // New tasks go to the department being viewed, else yours, else the lead department
     const myProjectDepartmentId = projectDepartments.find((d) => myDepartments.some((m) => String(m.team_space_id) === String(d.team_space_id)))?.team_space_id
     const newTaskDepartmentId = departmentFilter.departmentId || myProjectDepartmentId || leadDepartmentId
+    const projectPeople = useProjectPeople(project_id, isCrossDepartment ? projectDepartments.map((d) => d.team_space_id) : [leadDepartmentId])
+    const departmentNameOf = (task) => projectDepartments.find((d) => String(d.team_space_id) === String(task.team_space_id ?? leadDepartmentId))?.name || ""
+    const listGroups = groupTasks(visibleTasks, taskView.groupBy, {
+        columns: boardColumns,
+        columnKeyOf: (t) => columnKeyForTask(t, boardColumns),
+        personName: (id) => orgUsers.find((u) => u.id === id)?.name,
+        departments: isCrossDepartment ? projectDepartments : [],
+        leadDepartmentId,
+    })
     const taskModalDepartments = isCrossDepartment ? projectDepartments : []
 
     // Same rule as the database's tasks_guard_department: the task's assignee or
@@ -740,22 +676,59 @@ function ProjectPage() {
         return canDeleteProject === true
             || task.assignee_id === currentUserId
             || task.created_by === currentUserId
-            || projectDepartments.some((d) => String(d.team_space_id) === department && d.lead_id === currentUserId)
+            || leadsDepartment(department)
             || can("project.manage", department)
     }
+    // Task deadlines: the project's managers and the task's department lead (the
+    // same rule the database's tasks_guard_due_date trigger checks)
+    const canEditTaskDeadline = (task) => canDeleteProject === true
+        || Boolean(task && leadsDepartment(task.team_space_id ?? leadDepartmentId))
     const patchTask = (taskId, changes) => {
         setProjectTasks((prev) => prev.map((t) => (String(t.id) === String(taskId) ? { ...t, ...changes } : t)))
-        setSelectedTask((prev) => (prev && String(prev.id) === String(taskId) ? { ...prev, ...changes } : prev))
     }
-    // Both resolve to an error message for TaskBlockPanel, or null once saved
+    // These resolve to an error message for TaskDependenciesPanel, or null once saved
     const handleTaskDepartmentChange = async (taskId, departmentId) => {
         const { error } = await updateTaskDepartment(taskId, departmentId)
         if (!error) patchTask(taskId, { team_space_id: departmentId })
         return error
     }
-    const handleTaskBlockSave = async (taskId, blockerId) => {
-        const { data, error } = await setTaskBlock(taskId, blockerId)
-        if (!error) patchTask(taskId, { blocked_by_task_id: data.blocked_by_task_id, blocked_at: data.blocked_at })
+    const handleAddDependency = async (taskId, blockerId) => {
+        const { data, error } = await addTaskDependency(project_id, taskId, blockerId)
+        if (!error) {
+            setTaskDependencies((prev) => [...prev.filter((d) => !(String(d.task_id) === String(taskId) && String(d.blocker_task_id) === String(blockerId))), data])
+            invalidateHoldups()
+        }
+        return error
+    }
+    // Mark as Waiting / Add dependency for the open task (design screen 05),
+    // and the notices for it and for a task of yours being unblocked
+    const [panelToast, setPanelToast] = useState(null)
+    const closePanelToast = useCallback(() => setPanelToast(null), [])
+    const taskWaiting = useTaskWaiting({
+        task: selectedTask,
+        tasks: linkedTasks,
+        departments: taskModalDepartments,
+        canSetFor: canBlockTask,
+        notify: setPanelToast,
+        onSaved: async ({ isWaiting }) => {
+            if (isWaiting && selectedTask) patchTask(selectedTask.id, { status: "waiting", column_id: null })
+            const { data, error } = await fetchTaskDependencies(project_id)
+            if (!error) setTaskDependencies(data)
+            invalidateHoldups()
+        },
+    })
+    // Change assignee / Adjust due date: open those pickers in the panel
+    const openPanelControl = (selector) => {
+        const control = document.querySelector(selector)
+        control?.focus()
+        control?.click()
+    }
+    const handleRemoveDependency = async (taskId, blockerId) => {
+        const { error } = await removeTaskDependency(taskId, blockerId)
+        if (!error) {
+            setTaskDependencies((prev) => prev.filter((d) => !(String(d.task_id) === String(taskId) && String(d.blocker_task_id) === String(blockerId))))
+            invalidateHoldups()
+        }
         return error
     }
 
@@ -802,13 +775,20 @@ function ProjectPage() {
         if (!taskId) return
         const task = project_tasks.find(t => String(t.id) === String(taskId))
         if (!task) return
+        const message = await moveTask(task, column)
+        if (message) showBoardNotice(message)
+    }
 
-        // Any task can be moved to any column; ticking subtasks still updates its status automatically
+    // Moves a task to a board column (its status follows). Resolves to a
+    // message for the person (a failure, or a note that it still shows under
+    // Overdue), or null. Used by dragging on the board and by the task panel.
+    const moveTask = async (task, column) => {
+        const taskId = task.id
+        // Any task can be moved to any column; ticking checklist items still updates its status automatically
         const newStatus = column.base_status
         const isOverdue = isTaskOverdue({ ...task, status: newStatus })
         if (columnKeyForTask(task, boardColumns) === column.key) {
-            if (isOverdue) showBoardNotice(`"${task.title}" is already in ${column.name} — it shows under Overdue until it's done or its due date changes.`)
-            return
+            return isOverdue ? `"${task.title}" is already in ${column.name}. It shows under Overdue until it's done or its due date changes.` : null
         }
 
         // column_id only exists once the custom-columns migration has been run
@@ -830,11 +810,10 @@ function ProjectPage() {
             setProjectTasks(prevTasks =>
                 prevTasks.map(t => (String(t.id) === String(taskId) ? { ...t, ...previous } : t))
             )
-            showBoardNotice(`Couldn't move "${task.title}". You may not have permission to edit this project.`)
-            return
+            return `Couldn't move "${task.title}". You may not have permission to edit this project.`
         }
-        if (isOverdue) showBoardNotice(`"${task.title}" moved to ${column.name}. It stays under Overdue until it's done or its due date changes.`)
-        if (newStatus === task.status) return // moved between columns of the same status
+        const notice = isOverdue ? `"${task.title}" moved to ${column.name}. It stays under Overdue until it's done or its due date changes.` : null
+        if (newStatus === task.status) return notice // moved between columns of the same status
         const userData = { user: await getSessionUser() }
         const logEntry = {
             entity_type: "task", entity_id: taskId, actor_id: userData?.user?.id,
@@ -843,32 +822,158 @@ function ProjectPage() {
         }
         const { data: newLog } = await supabase.from("activity_log").insert(logEntry).select("*, actor:users(name, email)").single()
         if (newLog) setActivityLog(prev => [newLog, ...prev])
+        return notice
     }
 
-    const handleDeleteTask = async (taskId, taskTitle) => {
-        if (!window.confirm("Are you sure you want to delete this task?")) return;
+    // Saves some of a task's fields from the task panel: shown at once, put
+    // back if the save fails. The database logs the change itself.
+    // Resolves to an error message, or null once saved.
+    // A follow-up made from a template record joins the board at once
+    const addCreatedFollowUp = (task) => setProjectTasks((prev) => (prev.some((t) => String(t.id) === String(task.id)) ? prev : [task, ...prev]))
 
-        // Optimistically remove from UI
-        setProjectTasks(prev => prev.filter(t => t.id !== taskId));
+    const saveTask = async (taskId, changes) => {
+        const task = project_tasks.find((t) => String(t.id) === String(taskId))
+        if (!task) return "This task is no longer here."
+        const previous = Object.fromEntries(Object.keys(changes).map((key) => [key, task[key] ?? null]))
+        patchTask(taskId, changes)
+        const { error } = await saveTaskFields(taskId, changes)
+        if (error) patchTask(taskId, previous)
+        return error
+    }
 
-        const { error } = await supabase
-            .from("tasks")
-            .delete()
-            .eq("id", taskId);
+    // A new subtask of `parent`: in the same project and department
+    const addSubtask = async (parent, title) => {
+        if (!organizationId) return "Couldn't find your organization. Reload the page and try again."
+        const { data, error } = await insertTask(newSubtaskFields({ ...parent, organization_id: parent.organization_id || organizationId }, title, currentUserId))
+        if (error) return error
+        setProjectTasks((prev) => (prev.some((t) => String(t.id) === String(data.id)) ? prev : [data, ...prev]))
+        return null
+    }
 
-        if (error) {
-            console.error("Error deleting task:", error);
-            // Revert state if needed, but keeping it simple here
-        } else {
-            const userData = { user: await getSessionUser() }
-            const logEntry = {
-                entity_type: "task", entity_id: taskId, actor_id: userData?.user?.id,
-                action: "deleted",
-                new_state: { project_id: project_id, title: taskTitle }
-            };
-            const { data: newLog } = await supabase.from("activity_log").insert(logEntry).select("*, actor:users(name, email)").single();
-            if (newLog) setActivityLog(prev => [newLog, ...prev]);
+    // Ticking a subtask moves it to the first Done column; unticking, to the first Backlog one
+    const toggleSubtask = async (subtask, isDone) => {
+        const column = boardColumns.find((c) => c.base_status === (isDone ? "done" : "todo"))
+        if (!column) return "This board has no column for that."
+        const message = await moveTask(subtask, column)
+        return message?.startsWith("Couldn't") ? message : null
+    }
+
+    // B / L / F on the Tasks tab: board, list, filter; F on the Timeline too
+    // (not while a panel or form is open)
+    useEffect(() => {
+        if (activeTab !== "tasks" && activeTab !== "timeline") return undefined
+        const isTasksTab = activeTab === "tasks"
+        const onKey = (e) => {
+            if (e.defaultPrevented || document.querySelector("[role='dialog']")) return
+            if (isTasksTab && matchesShortcut(e, "b")) { e.preventDefault(); setSelectedTaskIds(new Set()); taskViews.change({ mode: "board" }) }
+            else if (isTasksTab && matchesShortcut(e, "l")) { e.preventDefault(); taskViews.change({ mode: "list" }) }
+            else if (matchesShortcut(e, "f")) { e.preventDefault(); document.getElementById("task-filter")?.focus() }
         }
+        window.addEventListener("keydown", onKey)
+        return () => window.removeEventListener("keydown", onKey)
+    })
+
+    // Adds a task from a board column's or a list group's "+ Add task": it
+    // takes that column, assignee, priority or department. With "Mine" on, it's
+    // yours, so it doesn't vanish from the view. Resolves to an error message, or null.
+    const quickAddTask = async (title, defaults = {}) => {
+        if (!organizationId) return "Couldn't find your organization. Reload the page and try again."
+        const column = defaults.column
+        const assigneeId = defaults.assignee_id ?? (taskView.quick.includes("mine") ? currentUserId : null)
+        const { data, error } = await insertTask({
+            title,
+            project_id,
+            organization_id: organizationId,
+            created_by: currentUserId,
+            status: column?.base_status || "todo",
+            ...(column?.id && columnsAvailable ? { column_id: column.id } : {}),
+            priority: defaults.priority || "medium",
+            assignee_id: assigneeId,
+            ...(isCrossDepartment ? { team_space_id: defaults.team_space_id || newTaskDepartmentId } : {}),
+        })
+        if (error) return error
+        setProjectTasks((prev) => (prev.some((t) => String(t.id) === String(data.id)) ? prev : [data, ...prev]))
+        return null
+    }
+
+    // Changing several tasks at once (List view). Each resolves to { message, isError }.
+    const selectedTaskList = project_tasks.filter((t) => selectedTaskIds.has(t.id))
+    const toggleTaskSelection = (id) => setSelectedTaskIds((prev) => {
+        const next = new Set(prev)
+        if (next.has(id)) next.delete(id)
+        else next.add(id)
+        return next
+    })
+    const setTasksSelected = (ids, isSelected) => setSelectedTaskIds((prev) => {
+        const next = new Set(prev)
+        ids.forEach((id) => (isSelected ? next.add(id) : next.delete(id)))
+        return next
+    })
+    // Applies a bulk change to the tasks it reached, and offers to put each back
+    const applyBulk = async (changes, verb) => {
+        const before = new Map(selectedTaskList.map((t) => [t.id, Object.fromEntries(Object.keys(changes).map((key) => [key, t[key] ?? null]))]))
+        const results = await updateTasks([...before.keys()], changes)
+        const changed = results.filter((r) => !r.error).map((r) => r.id)
+        const changedSet = new Set(changed)
+        setProjectTasks((prev) => prev.map((t) => (changedSet.has(t.id) ? { ...t, ...changes } : t)))
+        const summary = bulkSummary(results, verb)
+        if (changed.length === 0) return summary
+        return {
+            ...summary,
+            undo: async () => {
+                const reverted = await Promise.all(changed.map(async (id) => ({ id, ...(await saveTaskFields(id, before.get(id))) })))
+                const back = new Set(reverted.filter((r) => !r.error).map((r) => r.id))
+                setProjectTasks((prev) => prev.map((t) => (back.has(t.id) ? { ...t, ...before.get(t.id) } : t)))
+                return bulkSummary(reverted, "Put back")
+            },
+        }
+    }
+    const bulkMove = (column) => applyBulk(columnsAvailable ? { status: column.base_status, column_id: column.id || null } : { status: column.base_status }, "Moved")
+    const bulkSave = (changes) => applyBulk(changes, "Changed")
+
+    // Deleting: the tasks go at once and are deleted when the Undo toast has
+    // gone; if that fails, the ones that weren't deleted come back with a message
+    const deleteWithUndo = (tasks) => {
+        if (tasks.length === 0) return
+        const ids = tasks.map((t) => t.id)
+        const idSet = new Set(ids)
+        const subtaskCount = project_tasks.filter((t) => t.parent_task_id && idSet.has(t.parent_task_id) && !idSet.has(t.id)).length
+        ids.forEach((id) => hiddenTaskIds.current.add(id))
+        setProjectTasks((prev) => prev.filter((t) => !idSet.has(t.id)))
+        setSelectedTaskIds((prev) => new Set([...prev].filter((id) => !idSet.has(id))))
+        if (selectedTaskId && idSet.has(selectedTaskId)) closeTask()
+        const what = tasks.length === 1 ? `“${tasks[0].title}”` : `${tasks.length} tasks`
+        const keeps = subtaskCount > 0 ? ` ${subtaskCount} subtask${subtaskCount === 1 ? " stays" : "s stay"}.` : ""
+        const restore = (list) => {
+            list.forEach((t) => hiddenTaskIds.current.delete(t.id))
+            setProjectTasks((prev) => [...list.filter((t) => !prev.some((p) => p.id === t.id)), ...prev])
+        }
+        undoable.offer({
+            message: `Deleted ${what}.${keeps}`,
+            undo: () => restore(tasks),
+            commit: async () => {
+                const results = await deleteTasks(ids)
+                ids.forEach((id) => hiddenTaskIds.current.delete(id))
+                const failed = new Set(results.filter((r) => r.error).map((r) => r.id))
+                if (failed.size > 0) {
+                    restore(tasks.filter((t) => failed.has(t.id)))
+                    showBoardNotice(bulkSummary(results, "Deleted").message)
+                }
+                const user = await getSessionUser()
+                const deleted = tasks.filter((t) => !failed.has(t.id))
+                if (deleted.length > 0 && user) {
+                    const { data: logs } = await supabase.from("activity_log").insert(deleted.map((t) => ({
+                        entity_type: "task", entity_id: t.id, actor_id: user.id, action: "deleted",
+                        new_state: { project_id, title: t.title },
+                    }))).select("*, actor:users(name, email)")
+                    if (logs?.length) setActivityLog((prev) => [...logs, ...prev])
+                }
+            },
+        })
+    }
+    const bulkDelete = async () => {
+        deleteWithUndo(selectedTaskList)
+        return null
     }
 
     // Resolves to an error message for ProjectDeadline, or null once saved.
@@ -916,7 +1021,6 @@ function ProjectPage() {
             return "Couldn't save the deadline. Only project managers and admins can change it."
         }
         const withDeadline = t => (String(t.id) === String(taskId) ? { ...t, due_date: nextDate } : t)
-        setSelectedTask(prev => (prev ? withDeadline(prev) : prev))
         setProjectTasks(prev => prev.map(withDeadline))
         return null
     }
@@ -926,7 +1030,7 @@ function ProjectPage() {
         if (!project_id) return
         const { data, error } = await supabase
             .from("project_files")
-            .select("id, project_id, name, type, size, path, url, uploaded_by, created_at")
+            .select("id, project_id, task_id, name, type, size, path, url, uploaded_by, created_at")
             .eq("project_id", project_id)
             .order("created_at", { ascending: false })
         if (!error) setProjectFiles(await withSignedUrls(data || []))
@@ -990,6 +1094,8 @@ function ProjectPage() {
             if (project) {
                 setProjectName(project.name || "")
                 setProjectDueDate(project.due_date || "")
+                setProjectDescription(project.description || "")
+                setProjectState({ status: project.status || "active", closed_at: project.closed_at || null, closed_by: project.closed_by || null })
                 if (project.team_space_id) setTeamSpaceId(project.team_space_id)
             }
             // Always found, even when the project or its lead department can't be read
@@ -1029,42 +1135,16 @@ function ProjectPage() {
 
         const fetchTasks = async () => {
             if (!project_id) return
-            const queryTasks = (columns) => supabase
-                .from("tasks")
-                .select(columns)
-                .eq("project_id", project_id)
-                .order("created_at", { ascending: false })
-            // Newest columns first; 42703 means a migration isn't applied yet, so drop its columns
-            let data = null
-            let error = null
-            for (const columns of [
-                `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PHASE1_TASK_COLUMNS}, ${TYPE_DETAIL_COLUMNS}`,
-                `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PHASE1_TASK_COLUMNS}`,
-                `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}`,
-                `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}`,
-                `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}`,
-                `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}`,
-                TASK_COLUMNS,
-            ]) {
-                ({ data, error } = await queryTasks(columns))
-                if (error?.code !== "42703") break
-            }
+            const [{ data, error }, dependencies] = await Promise.all([loadProjectTasks(project_id), fetchTaskDependencies(project_id)])
+            if (!dependencies.error) setTaskDependencies(dependencies.data)
             if (error) { console.error("Error fetching tasks:", error) }
             else {
                 // Show statuses as stored; they're only derived when subtasks are edited
                 const corrected = data || [];
-                setProjectTasks(corrected);
-                loadLabels(corrected.map(t => t.id));
-                const urlParams = new URLSearchParams(window.location.search);
-                const taskIdParam = urlParams.get("task_id");
-                if (taskIdParam) {
-                    const taskToOpen = corrected.find(t => String(t.id) === String(taskIdParam));
-                    if (taskToOpen) {
-                        setSelectedTask(taskToOpen);
-                        setActiveTab("tasks");
-                    }
-                }
+                setProjectTasks(corrected.filter((t) => !hiddenTaskIds.current.has(t.id)));
+                loadLabels(corrected.map((t) => t.id));
             }
+            setIsTasksLoaded(true)
         }
 
         const fetchActivity = async () => {
@@ -1090,21 +1170,51 @@ function ProjectPage() {
         fetchProjectMembers()
     }, [project_id])
 
-    // Live feed: any task change in this project (by anyone, including the
-    // database's own task log) reloads Recent Activity
+    // Live: any task change in this project (by anyone, including the database's
+    // own task log and automatic unblocking) reloads the tasks and Recent
+    // Activity, so the board and the Departments tab show who is holding things
+    // up without a refresh; a change to its departments (an invite answered, a
+    // part signed off) reloads those.
+    // What the live reload compares with, to tell you when a task of yours is unblocked
+    const tasksSeenRef = useRef([]) // with their waits (blocked_by)
+    const currentUserRef = useRef(null)
+    useEffect(() => {
+        tasksSeenRef.current = attachDependencies(project_tasks, taskDependencies)
+        currentUserRef.current = currentUserId
+    }, [project_tasks, taskDependencies, currentUserId])
     useEffect(() => {
         if (!project_id) return
         let reloadTimer = null
         const reload = () => {
             clearTimeout(reloadTimer)
             reloadTimer = setTimeout(async () => {
-                const { data, error } = await fetchProjectActivity(project_id)
-                if (!error) setActivityLog(data)
+                const [activity, tasks, dependencies] = await Promise.all([fetchProjectActivity(project_id), loadProjectTasks(project_id), fetchTaskDependencies(project_id)])
+                if (!activity.error) setActivityLog(activity.data)
+                if (!dependencies.error) setTaskDependencies(dependencies.data)
+                if (tasks.error) { console.error("Reloading tasks failed:", tasks.error); return }
+                const fresh = tasks.data || []
+                const unblocked = dependencies.error
+                    ? []
+                    : newlyUnblocked(tasksSeenRef.current, attachDependencies(fresh, dependencies.data), currentUserRef.current)
+                if (unblocked.length > 0) {
+                    setPanelToast({
+                        type: "success",
+                        title: "Task unblocked",
+                        message: unblocked.length === 1
+                            ? `You can continue working on “${unblocked[0].title}”.`
+                            : `${unblocked.length} of your tasks can go ahead.`,
+                    })
+                }
+                setProjectTasks(fresh.filter((t) => !hiddenTaskIds.current.has(t.id)))
+                invalidateHoldups()
             }, ACTIVITY_RELOAD_DELAY_MS)
         }
+        const reloadDepartments = () => setDepartmentsVersion((v) => v + 1)
         const channel = supabase
-            .channel(`project-activity-${project_id}`)
+            .channel(`project-live-${project_id}`)
             .on("postgres_changes", { event: "*", schema: "public", table: "tasks", filter: `project_id=eq.${project_id}` }, reload)
+            .on("postgres_changes", { event: "*", schema: "public", table: "project_departments", filter: `project_id=eq.${project_id}` }, reloadDepartments)
+            .on("postgres_changes", { event: "*", schema: "public", table: "task_dependencies", filter: `project_id=eq.${project_id}` }, reload)
             .subscribe()
         return () => {
             clearTimeout(reloadTimer)
@@ -1192,9 +1302,10 @@ function ProjectPage() {
         const { data: deleted, error } = await supabase.from("project_files").delete().eq("id", f.id).select("id")
         if (error || !deleted?.length) {
             if (error) console.error("Deleting file failed:", error)
-            setUploadError(`Couldn't delete "${f.name}". You may not have permission.`)
+            const message = `Couldn't delete "${f.name}". You may not have permission.`
+            setUploadError(message)
             setConfirmDeleteId(null)
-            return
+            return message
         }
         const { error: storageError } = await supabase.storage.from("project-files").remove([f.path])
         if (storageError) console.error("Removing the stored file failed:", storageError)
@@ -1211,6 +1322,7 @@ function ProjectPage() {
             if (newLog) setActivityLog(prev => [newLog, ...prev])
         }
         setConfirmDeleteId(null); fetchFiles()
+        return null
     }
 
     const uploadTaskFile = async (file, taskId) => {
@@ -1290,11 +1402,11 @@ function ProjectPage() {
                 <div className="bg-raised px-md py-sm flex items-center justify-between gap-md border-t border-line/30">
                     <div className="min-w-0">
                         <p className="text-sm text-white font-semibold truncate">{pendingFile?.name}</p>
-                        <p className="text-[11px] text-muted">{formatBytes(pendingFile?.size)}</p>
+                        <p className="text-caption text-muted">{formatBytes(pendingFile?.size)}</p>
                     </div>
                     <div className="flex items-center gap-sm shrink-0">
                         <button type="button" onClick={cancelPending} className="px-md py-sm rounded-lg border border-line text-muted hover:bg-line text-sm font-semibold transition-colors cursor-pointer">Cancel</button>
-                        <button type="button" onClick={confirmUpload} disabled={uploading} className="px-md py-sm rounded-lg bg-[var(--primary-color)] text-on-accent font-bold hover:opacity-90 active:scale-95 cursor-pointer flex items-center gap-xs disabled:opacity-60">
+                        <button type="button" onClick={confirmUpload} disabled={uploading} className="px-md py-sm rounded-lg bg-[var(--primary-color)] text-on-accent font-semibold hover:opacity-90 active:scale-95 cursor-pointer flex items-center gap-xs disabled:opacity-60">
                             {uploading
                                 ? <><PlanetLoader className="text-[16px]" /> Uploading…</>
                                 : <><span className="material-symbols-outlined text-[16px]">cloud_upload</span> Confirm Upload</>}
@@ -1313,11 +1425,42 @@ function ProjectPage() {
         || null
 
     // Name and deadline: shown at once when saved, otherwise placeholder bars until the fetch returns
-    const projectHeading = project_name || isProjectLoaded
-        ? (project_name
-            ? <ProjectName key={project_name} name={project_name} canEdit={canDeleteProject === true} onSave={handleNameSave} />
-            : <h2 className="font-headline-xl text-2xl text-primary leading-tight shrink-0">Project not found</h2>)
-        : <div className="h-8 w-56 rounded-md bg-line animate-pulse" aria-label="Loading project" />
+    const isProjectTitleLoading = !project_name && !isProjectLoaded
+    // The task filter bar: the same filters (and saved views) on the board,
+    // the list and the timeline
+    const taskFilterBar = (isTimeline) => (
+        <TaskViewToolbar
+            isTimeline={isTimeline}
+            view={taskView}
+            onChange={(changes) => {
+                if (changes.mode === "board") setSelectedTaskIds(new Set())
+                taskViews.change(changes)
+            }}
+            shownCount={visibleTasks.length}
+            totalCount={boardTasks.length}
+            hasDepartments={isCrossDepartment}
+            people={projectPeople}
+            departmentFilter={isCrossDepartment && <DepartmentFilterBar departments={projectDepartments} filter={departmentFilter} onChange={setDepartmentFilter} />}
+            // Saved views also set Board/List, grouping and sorting, which the
+            // timeline doesn't show, so they're offered on the Tasks tab only
+            views={!isTimeline && taskViews.isSavingAvailable && (
+                <SavedViewsMenu
+                    views={taskViews.savedViews}
+                    activeViewId={taskViews.activeViewId}
+                    currentView={taskView}
+                    meId={currentUserId}
+                    canShare={canDeleteProject === true}
+                    onApply={taskViews.apply}
+                    onCreate={taskViews.create}
+                    onUpdate={taskViews.update}
+                    onDelete={taskViews.remove}
+                    onReset={taskViews.reset}
+                />
+            )}
+        />
+    )
+    const clearTaskFilters = () => { taskViews.change(CLEARED_FILTERS); setDepartmentFilter({ departmentId: null, isBlockedOnly: false }) }
+
     const isDeadlinePending = !project_due_date && (!isProjectLoaded || canDeleteProject === null)
     const projectDeadline = isDeadlinePending
         ? <div className="h-7 w-32 rounded-full bg-line animate-pulse" aria-label="Loading deadline" />
@@ -1327,80 +1470,129 @@ function ProjectPage() {
         <div className="bg-canvas min-h-screen text-white font-sans antialiased">
             <Sidebar onCollapsedChange={setSidebarCollapsed} />
             <Header />
-            <main className={`${sidebarCollapsed ? "ml-[72px]" : "ml-[260px]"} p-lg h-[calc(100vh-64px)] overflow-y-auto scroll-hide transition-all duration-300 ease-out`}>
+            <main className={`${sidebarCollapsed ? "md:ml-[72px]" : "md:ml-[260px]"} p-4 md:p-lg h-[calc(100vh-64px)] overflow-y-auto scroll-hide transition-all duration-300 ease-out`}>
+                {recordView && (
+                    <RecordScreen
+                        projectId={project_id}
+                        definition={workspace.definition}
+                        people={projectPeople}
+                        currentUserId={currentUserId}
+                        canEdit={canAddTasks === true}
+                        canManage={canDeleteProject === true}
+                        tasks={project_tasks}
+                        columns={boardColumns}
+                        onTaskCreated={addCreatedFollowUp}
+                    />
+                )}
+                {/* The tabs stay mounted under a record page, so Back finds them as they were */}
+                <div hidden={Boolean(recordView)}>
                 {/* Project Header */}
                 <div className="mb-lg">
-                    <div className="flex items-center gap-md flex-wrap">
-                        {projectHeading}
-                        {projectDeadline}
-                    </div>
-                    {/* Sub-Tabs Navigation */}
-                    <div className="flex items-center gap-sm mt-xl mb-lg">
-                        {[
-                            { id: "summary", label: "Summary", icon: "dashboard" },
-                            { id: "tasks", label: "Orbit", icon: "view_kanban" },
-                            // Only projects shared by more than one department
-                            ...(hasDepartmentsTab ? [{ id: "departments", label: "Departments", icon: "lan" }] : []),
-                            { id: "calendar", label: "Calendar", icon: "calendar_month" },
-                            { id: "files", label: "Public Files", icon: "folder" },
-                            { id: "members", label: "Members", icon: "group" },
-                            { id: "sprint", label: "Sprint", icon: "directions_run" },
-                            { id: "messages", label: "Messages", icon: "chat" }
-                        ].map(tab => (
-                            <button
-                                key={tab.id}
-                                type="button"
-                                onClick={() => setActiveTab(tab.id)}
-                                className={`flex items-center gap-2 px-4 py-2 rounded-md font-label-md text-xs transition-colors cursor-pointer ${activeTab === tab.id
-                                    ? "bg-primary-accent text-on-accent font-bold shadow-sm"
-                                    : "text-muted hover:text-white hover:bg-line/50"
-                                    }`}
-                            >
-                                <span className="material-symbols-outlined text-[18px]">{tab.icon}</span>
-                                {tab.label}
-                            </button>
-                        ))}
-
-                        {/* Trash — only when the server allows deleting this project */}
-                        {canDeleteProject === true && (
-                            <button
-                                type="button"
-                                title="Delete this project"
-                                onClick={() => setShowDeleteConfirm(true)}
-                                className="ml-auto flex items-center gap-1.5 px-3 py-2 rounded-md text-muted hover:text-red-400 hover:bg-red-950/20 transition-colors cursor-pointer text-[13px] font-medium"
-                            >
-                                <span className="material-symbols-outlined text-[18px]">delete</span>
-                                Delete project
-                            </button>
+                    <PageHeader
+                        title={project_name ? <ProjectName key={project_name} name={project_name} canEdit={canDeleteProject === true} onSave={handleNameSave} /> : "Project not found"}
+                        isTitleLoading={isProjectTitleLoading}
+                        meta={(
+                            <>
+                                {projectDeadline}
+                                {projectState.status === "closed" && (
+                                    <span className="px-2.5 py-1 rounded-full border border-line text-caption font-semibold text-soft flex items-center gap-1" title="Closed from the Resolve tab; its managers can reopen it there">
+                                        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">lock</span>
+                                        Closed
+                                    </span>
+                                )}
+                                {isCrossDepartment && (
+                                    <ProjectHealthPill
+                                        health={projectHealth({ departments: projectDepartments, tasks: linkedTasks, projectDueDate: project_due_date })}
+                                        onOpen={() => setActiveTab("departments")}
+                                    />
+                                )}
+                            </>
                         )}
-                        {canDeleteProject === false && (
-                            // Compact pill; the full reason shows in a tooltip on hover or focus
-                            <span
-                                tabIndex={0}
-                                aria-describedby="delete-locked-reason"
-                                className="group relative ml-auto shrink-0 flex items-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-panel px-2.5 py-1.5 text-[12px] font-medium text-muted cursor-help outline-none hover:text-red-400 hover:border-red-500/40 hover:bg-red-950/20 focus-visible:text-red-400 focus-visible:border-red-500/40 focus-visible:bg-red-950/20 focus-visible:ring-2 focus-visible:ring-red-500/30 transition-colors"
-                            >
-                                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">lock</span>
-                                Delete locked
-                                <span
-                                    id="delete-locked-reason"
-                                    role="tooltip"
-                                    className="pointer-events-none absolute right-0 top-full z-50 mt-2 w-64 whitespace-normal rounded-lg border border-line bg-surface1 px-3 py-2 text-left text-[12px] font-normal leading-relaxed text-soft shadow-xl opacity-0 translate-y-1 transition-all duration-150 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0"
-                                >
-                                    {/* Every project has a department; its name may just not be readable here */}
-                                    Only an admin or team lead of {lockedDepartmentName
-                                        ? <span className="text-white font-semibold">{lockedDepartmentName}</span>
-                                        : "this project's department"} can delete this project.
-                                </span>
-                            </span>
-                        )}
-                    </div>
+                    >
+                        {/* Tabs scroll sideways on a phone */}
+                        <Tabs
+                            label="Project sections"
+                            value={activeTab}
+                            onChange={setActiveTab}
+                            items={templateTabs ? templateTabs.main : [
+                                { id: "summary", label: "Summary", icon: "dashboard" },
+                                { id: "tasks", label: "Orbit", icon: "view_kanban" },
+                                // Only projects shared by more than one department
+                                ...(hasDepartmentsTab ? [{ id: "departments", label: "Departments", icon: "lan" }] : []),
+                                { id: "timeline", label: "Timeline", icon: "view_timeline" },
+                                { id: "resolve", label: "Resolve", icon: "bolt" },
+                                { id: "sprint", label: "Sprint", icon: "directions_run" },
+                            ]}
+                            // The rest sit under "More" (the open one shows in the row)
+                            overflow={templateTabs ? templateTabs.overflow : [
+                                { id: "files", label: "Public Files", icon: "folder" },
+                                { id: "members", label: "Members", icon: "group" },
+                                { id: "messages", label: "Messages", icon: "chat" },
+                            ]}
+                            end={canDeleteProject === null ? null : (
+                                <>
+                                    {/* Trash — only when the server allows deleting this project */}
+                                    {canDeleteProject === true && (
+                                        <button
+                                            type="button"
+                                            title="Delete this project"
+                                            onClick={() => setShowDeleteConfirm(true)}
+                                            aria-label="Delete this project"
+                                            className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-md text-muted hover:text-danger hover:bg-danger/10 transition-colors cursor-pointer text-ui font-medium"
+                                        >
+                                            <span className="material-symbols-outlined text-[18px]">delete</span>
+                                            <span className="hidden lg:inline">Delete project</span>
+                                        </button>
+                                    )}
+                                    {canDeleteProject === false && (
+                                        // Compact pill; the full reason shows in a tooltip on hover or focus
+                                        <span
+                                            tabIndex={0}
+                                            aria-describedby="delete-locked-reason"
+                                            className="group relative shrink-0 flex items-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-panel px-2.5 py-1.5 text-small font-medium text-muted cursor-help outline-none hover:text-danger hover:border-danger/40 hover:bg-danger/10 focus-visible:text-danger focus-visible:border-danger/40 focus-visible:bg-danger/10 focus-visible:ring-2 focus-visible:ring-danger/30 transition-colors"
+                                        >
+                                            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">lock</span>
+                                            Delete locked
+                                            <span
+                                                id="delete-locked-reason"
+                                                role="tooltip"
+                                                className="pointer-events-none absolute right-0 top-full z-50 mt-2 w-64 whitespace-normal rounded-lg border border-line bg-surface1 px-3 py-2 text-left text-small font-normal leading-relaxed text-soft shadow-xl opacity-0 translate-y-1 transition-all duration-150 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0"
+                                            >
+                                                {/* Every project has a department; its name may just not be readable here */}
+                                                Only an admin or team lead of {lockedDepartmentName
+                                                    ? <span className="text-white font-semibold">{lockedDepartmentName}</span>
+                                                    : "this project's department"} can delete this project.
+                                            </span>
+                                        </span>
+                                    )}
+                                </>
+                            )}
+                        />
+                    </PageHeader>
                 </div>
                 {/* Tab Contents */}
                 <div id="content-area">
+                    {workspace.status === "error" && <p role="alert" className="mb-md text-small text-danger">{workspace.error}</p>}
+                    {/* A template's own tabs (Overview, its tables, Reports) */}
+                    {activeTemplateTab && (
+                        <WorkspaceTabContent
+                            tab={activeTemplateTab}
+                            definition={workspace.definition}
+                            projectId={project_id}
+                            people={projectPeople}
+                            currentUserId={currentUserId}
+                            canEdit={canAddTasks === true}
+                            canManage={canDeleteProject === true}
+                            tasks={project_tasks}
+                            onTaskCreated={addCreatedFollowUp}
+                        />
+                    )}
                     {/* Summary Tab */}
-                    {activeTab === "summary" && (
+                    {activeTab === "summary" && isOrdinaryProject && (
                         <div className="tab-pane block" id="section-summary">
+                            {projectDescription && (
+                                <p className="mb-lg max-w-3xl text-sm text-soft leading-relaxed">{projectDescription}</p>
+                            )}
                             <div className="bento-grid">
                                 {/* Task Status Overview */}
                                 <div className="col-span-12 bg-raised border border-line p-xl rounded-xl mb-lg">
@@ -1450,54 +1642,54 @@ function ProjectPage() {
                                         ) : (
                                             visibleActivity.map(activity => (
                                                 <div key={activity.id} className="flex gap-sm">
-                                                    <div className="w-8 h-8 shrink-0 rounded-full overflow-hidden bg-line flex items-center justify-center font-bold text-xs text-muted uppercase">
+                                                    <div className="w-8 h-8 shrink-0 rounded-full overflow-hidden bg-line flex items-center justify-center font-semibold text-xs text-muted uppercase">
                                                         <PersonPhoto userId={activity.actor_id} fallback={activity.actor?.name?.charAt(0) || '?'} />
                                                     </div>
                                                     <div className="flex-1">
                                                         <p className="text-xs leading-snug">
-                                                            <span className="text-primary font-bold">{activity.actor?.name || 'Unknown User'}</span>
+                                                            <span className="text-primary font-semibold">{activity.actor?.name || 'Unknown User'}</span>
                                                             {' '}
                                                             {activity.action === "created" && activity.entity_type === "project" && (
-                                                                <>created the project <span className="text-primary-fixed-dim font-bold">{activity.new_state?.project_name}</span></>
+                                                                <>created the project <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.project_name}</span></>
                                                             )}
                                                             {activity.action === "created" && activity.entity_type !== "project" && (
-                                                                <>created task <span className="text-primary-fixed-dim font-bold">{activity.new_state?.title}</span></>
+                                                                <>created task <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.title}</span></>
                                                             )}
                                                             {activity.action === "updated" && (
-                                                                <>updated task <span className="text-primary-fixed-dim font-bold">{activity.new_state?.title}</span></>
+                                                                <>updated task <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.title}</span></>
                                                             )}
                                                             {activity.action === "member_added" && (
-                                                                <>added <span className="text-primary-fixed-dim font-bold">{activity.new_state?.name || "a member"}</span> to the project</>
+                                                                <>added <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.name || "a member"}</span> to the project</>
                                                             )}
                                                             {activity.action === "deleted" && (
-                                                                <>deleted task <span className="text-error font-bold">{activity.new_state?.title}</span></>
+                                                                <>deleted task <span className="text-error font-semibold">{activity.new_state?.title}</span></>
                                                             )}
                                                             {activity.action === "status_changed" && (
-                                                                <>moved task <span className="text-primary-fixed-dim font-bold">{activity.new_state?.title}</span> to <span className="text-white capitalize border border-line rounded px-1">{activity.new_state?.status?.replace("_", " ")}</span></>
+                                                                <>moved task <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.title}</span> to <span className="text-white capitalize border border-line rounded px-1">{activity.new_state?.status?.replace("_", " ")}</span></>
                                                             )}
                                                             {activity.action === "priority_changed" && (
-                                                                <>changed priority of task <span className="text-primary-fixed-dim font-bold">{activity.new_state?.title}</span> to <span className="text-white capitalize border border-line rounded px-1">{activity.new_state?.priority}</span></>
+                                                                <>changed priority of task <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.title}</span> to <span className="text-white capitalize border border-line rounded px-1">{activity.new_state?.priority}</span></>
                                                             )}
                                                             {activity.action === "file_added" && (
-                                                                <>uploaded file <span className="text-primary-fixed-dim font-bold">{activity.new_state?.name}</span></>
+                                                                <>uploaded file <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.name}</span></>
                                                             )}
                                                             {activity.action === "file_removed" && (
-                                                                <>deleted file <span className="text-error font-bold">{activity.new_state?.name}</span></>
+                                                                <>deleted file <span className="text-error font-semibold">{activity.new_state?.name}</span></>
                                                             )}
                                                             {activity.action === "sprint_started" && (
-                                                                <>started <span className="text-primary-fixed-dim font-bold">{activity.new_state?.name}</span> with {activity.new_state?.totalTasks} task{activity.new_state?.totalTasks === 1 ? "" : "s"}{activity.new_state?.committedPoints > 0 && ` (${activity.new_state.committedPoints} pts)`}</>
+                                                                <>started <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.name}</span> with {activity.new_state?.totalTasks} task{activity.new_state?.totalTasks === 1 ? "" : "s"}{activity.new_state?.committedPoints > 0 && ` (${activity.new_state.committedPoints} pts)`}</>
                                                             )}
-                                                            {["department_invited", "department_joined", "department_declined"].includes(activity.action) && (
-                                                                <>{{ department_invited: "invited", department_joined: "accepted the invite for", department_declined: "declined the invite for" }[activity.action]} <span className="text-primary-fixed-dim font-bold">{activity.new_state?.department || "a department"}</span>{activity.action === "department_invited" ? " to work on this project" : ""}</>
+                                                            {["department_invited", "department_joined", "department_declined", "department_added", "department_removed"].includes(activity.action) && (
+                                                                <>{{ department_invited: "invited", department_joined: "accepted the invite for", department_declined: "declined the invite for", department_added: "added", department_removed: "removed" }[activity.action]} <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.department || "a department"}</span>{activity.action === "department_invited" ? " to work on this project" : ""}</>
                                                             )}
                                                             {activity.action === "department_nudged" && (
-                                                                <>nudged <span className="text-primary-fixed-dim font-bold">{activity.new_state?.department || "a department"}</span> about this project</>
+                                                                <>nudged <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.department || "a department"}</span> about this project</>
                                                             )}
                                                             {activity.action === "sprint_completed" && (
-                                                                <>completed {activity.new_state?.name ? <span className="text-primary-fixed-dim font-bold">{activity.new_state.name}</span> : "a sprint"} with <span className="text-accent-ink font-bold">{activity.new_state?.completionPercent}%</span> done ({activity.new_state?.completedCount}/{activity.new_state?.totalTasks} tasks)</>
+                                                                <>completed {activity.new_state?.name ? <span className="text-primary-fixed-dim font-semibold">{activity.new_state.name}</span> : "a sprint"} with <span className="text-accent-ink font-semibold">{activity.new_state?.completionPercent}%</span> done ({activity.new_state?.completedCount}/{activity.new_state?.totalTasks} tasks)</>
                                                             )}
                                                         </p>
-                                                        <p className="text-muted text-[10px] mt-xs">{new Date(activity.created_at).toLocaleString()}</p>
+                                                        <p className="text-muted text-micro mt-xs">{new Date(activity.created_at).toLocaleString()}</p>
                                                     </div>
                                                 </div>
                                             ))
@@ -1509,19 +1701,69 @@ function ProjectPage() {
                     )}
 
                     {/* Sprint Tab */}
+                    {activeTab === "departments" && departmentsError && (
+                        <p role="alert" className="mb-md text-xs text-danger">{departmentsError} Reload the page to try again.</p>
+                    )}
                     {activeTab === "departments" && hasDepartmentsTab && (
                         <DepartmentsTab
                             projectId={project_id}
                             projectDueDate={project_due_date}
                             departments={projectDepartments}
                             invitedDepartments={invitedDepartments}
-                            tasks={project_tasks}
+                            tasks={linkedTasks}
                             orgUsers={orgUsers}
+                            memberIds={isMembersLoaded ? projectMembers.map((m) => m.user_id) : null}
                             currentUserId={currentUserId}
                             canManage={canDeleteProject === true}
+                            leadsDepartment={leadsDepartment}
                             onResolve={(departmentId) => { setDepartmentFilter({ departmentId, isBlockedOnly: false }); setActiveTab("tasks") }}
-                            onOpenTask={setSelectedTask}
+                            onOpenTask={openTask}
                             onDepartmentsChanged={() => setDepartmentsVersion((v) => v + 1)}
+                        />
+                    )}
+                    {activeTab === "timeline" && (
+                        <div className="space-y-lg">
+                            {taskFilterBar(true)}
+                            <ProjectTimeline
+                                tasks={visibleTasks}
+                                allTasks={linkedTasks}
+                                isFiltered={visibleTasks.length < boardTasks.length || boardTasks.length < linkedTasks.length}
+                                onClearFilters={clearTaskFilters}
+                                departments={isCrossDepartment ? projectDepartments : []}
+                                projectDueDate={project_due_date}
+                                people={orgUsers}
+                                onOpenTask={openTask}
+                            />
+                        </div>
+                    )}
+                    {activeTab === "resolve" && (
+                        <ResolveTab
+                            projectId={project_id}
+                            project={projectState}
+                            departments={projectDepartments}
+                            invitedDepartments={invitedDepartments}
+                            tasks={linkedTasks}
+                            people={orgUsers}
+                            canManage={canDeleteProject === true}
+                            canNudge={canDeleteProject === true || projectDepartments.some((d) => d.lead_id && d.lead_id === currentUserId)}
+                            canComplete={canAddTasks === true}
+                            canReassign={canEditTask}
+                            canChangeDueDate={canEditTaskDeadline}
+                            onCompleteTask={async (task) => {
+                                const done = boardColumns.find((c) => c.base_status === "done")
+                                if (!done) return "This board has no Done column."
+                                const message = await moveTask(task, done)
+                                return message?.startsWith("Couldn't") ? message : null
+                            }}
+                            onOpenTask={openTaskAt}
+                            onShowDepartmentTasks={(departmentId) => { setDepartmentFilter({ departmentId, isBlockedOnly: false }); setActiveTab("tasks") }}
+                            onGoToDepartments={hasDepartmentsTab ? () => setActiveTab("departments") : null}
+                            onStatusChanged={(status) => setProjectState((prev) => ({
+                                ...prev,
+                                status,
+                                closed_at: status === "closed" ? new Date().toISOString() : null,
+                                closed_by: status === "closed" ? currentUserId : null,
+                            }))}
                         />
                     )}
                     {activeTab === "sprint" && (
@@ -1531,7 +1773,7 @@ function ProjectPage() {
                             onTasksChange={setProjectTasks}
                             canManage={canDeleteProject === true}
                             members={projectMembers}
-                            onOpenTask={setSelectedTask}
+                            onOpenTask={openTask}
                             onActivityLogged={reloadActivity}
                         />
                     )}
@@ -1550,106 +1792,78 @@ function ProjectPage() {
                     {/* Tasks Tab — Orbit Board */}
                     {activeTab === "tasks" && (
                         <div className="tab-pane block" id="section-tasks">
-                            <div className="flex items-center gap-md flex-wrap">
-                                {isCrossDepartment && <DepartmentFilterBar departments={projectDepartments} filter={departmentFilter} onChange={setDepartmentFilter} />}
-                                <div role="group" aria-label="Show tasks as" className="ml-auto inline-flex rounded-lg border border-line overflow-hidden">
-                                    {[{ value: "board", label: "Board", icon: "view_kanban" }, { value: "list", label: "List", icon: "table_rows" }].map((option) => (
-                                        <button
-                                            key={option.value}
-                                            type="button"
-                                            aria-pressed={taskView === option.value}
-                                            onClick={() => setTaskListParams({ view: option.value === "board" ? "" : option.value })}
-                                            className={`flex items-center gap-1 px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors ${taskView === option.value ? "bg-[var(--primary-color)]/15 text-white" : "text-muted hover:text-white"}`}
-                                        >
-                                            <span className="material-symbols-outlined text-[16px]">{option.icon}</span>
-                                            {option.label}
-                                        </button>
-                                    ))}
+                            <div className="flex items-start gap-md">
+                                <div className="flex-1 min-w-0">
+                                    {taskFilterBar(false)}
                                 </div>
-                                <button
-                                    type="button"
-                                    onClick={() => { setCreateTaskInitialStatus("todo"); setIsCreateTaskModalOpen(true) }}
-                                    className="flex items-center gap-1.5 px-3 py-1.5 btn-primary-accent rounded-lg text-sm font-semibold cursor-pointer"
-                                >
-                                    <span className="material-symbols-outlined text-[18px]">add</span>
-                                    Add Task
-                                </button>
-                            </div>
-                            <div className="mt-md flex items-start gap-2 flex-wrap">
-                                {savedViewsAvailable && (
-                                    <SavedViewsMenu
-                                        views={savedViews}
-                                        params={searchParams}
-                                        currentUserId={currentUserId}
-                                        canShare={canDeleteProject === true}
-                                        canManage={canDeleteProject === true}
-                                        onApply={applySavedView}
-                                        onSave={saveCurrentView}
-                                        onDelete={removeSavedView}
-                                    />
+                                <Button variant="secondary" size="sm" icon="download" aria-label="Export CSV" title="Download the tasks shown as a CSV file" onClick={exportTasksCsv} disabled={visibleTasks.length === 0}>
+                                    <span className="hidden sm:inline">Export CSV</span>
+                                </Button>
+                                {canAddTasks === true && (
+                                    <Button variant="primary" size="sm" icon="add" aria-label="Add Task" onClick={() => { setCreateTaskInitialStatus("todo"); setIsCreateTaskModalOpen(true) }}>
+                                        <span className="hidden sm:inline">Add Task</span>
+                                    </Button>
                                 )}
-                                <TaskFilterBar
-                                    filters={taskFilters}
-                                    onChange={setTaskFilters}
-                                    people={filterPeople}
-                                    labels={orgLabels}
-                                    shownCount={boardTasks.length}
-                                    totalCount={departmentTasks.length}
-                                />
                             </div>
                             {boardNotice && (
-                                <div role="status" className="mt-md px-md py-sm rounded-lg border border-[#f59e0b]/40 bg-[#f59e0b]/10 text-[#f59e0b] text-xs">
+                                <div role="status" className="mt-md px-md py-sm rounded-lg border border-warning/40 bg-warning/10 text-warning text-xs">
                                     {boardNotice}
                                 </div>
                             )}
                             {canDeleteProject === true && !columnsAvailable && (
-                                <p className="mt-md text-[12px] text-muted">
+                                <p className="mt-md text-small text-muted">
                                     Custom columns need a database update: run the <span className="text-white">20261026100000_project_columns</span> migration in Supabase.
                                 </p>
                             )}
-                            {taskView === "list" ? (
-                                <div className="mt-md space-y-sm">
-                                    <div className="flex items-center justify-end gap-2">
-                                        {canBulkEdit && selectedVisibleIds.length === 0 && listTasks.length > 0 && (
-                                            <p className="mr-auto text-xs text-muted">Tick tasks to change several at once.</p>
-                                        )}
-                                        <button
-                                            type="button"
-                                            onClick={exportTasksCsv}
-                                            disabled={listTasks.length === 0}
-                                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-line text-xs font-semibold text-soft hover:text-white hover:border-accent-ink cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                                        >
-                                            <span className="material-symbols-outlined text-[16px]">download</span>
-                                            Export CSV
-                                        </button>
-                                    </div>
-                                    {canBulkEdit && selectedVisibleIds.length > 0 && (
-                                        <BulkEditBar
-                                            count={selectedVisibleIds.length}
-                                            people={filterPeople}
-                                            labels={orgLabels}
-                                            onUpdate={bulkUpdateTasks}
-                                            onAddLabel={bulkAddLabel}
-                                            onClear={() => setSelectedTaskIds(new Set())}
-                                        />
-                                    )}
-                                    <TaskListView
-                                        tasks={listTasks}
-                                        sort={taskSort}
-                                        onSort={(column) => setTaskListParams({ sort: sortParam(nextSort(taskSort, column)) })}
-                                        keyOf={taskKeyOf}
-                                        nameOf={nameOfUser}
-                                        labels={orgLabels}
-                                        labelIdsOf={(task) => taskLabelIds.get(task.id) || []}
-                                        onOpen={setSelectedTask}
-                                        canSelect={canBulkEdit}
-                                        selectedIds={selectedTaskIds}
-                                        onToggle={toggleSelectedTask}
-                                        onToggleAll={selectAllShown}
-                                    />
-                                </div>
-                            ) : (
-                            <div className="flex gap-md overflow-x-auto scroll-hide pb-md mt-md" style={{ minHeight: 'calc(100vh - 280px)' }}>
+                            {!isTasksLoaded && (taskView.mode === "list" ? <ListSkeleton /> : <BoardSkeleton />)}
+                            {isTasksLoaded && visibleTasks.length === 0 && (
+                                <TasksEmptyState
+                                    isFiltered={boardTasks.length > 0}
+                                    canAdd={canAddTasks === true}
+                                    onClear={clearTaskFilters}
+                                    onAdd={() => { setCreateTaskInitialStatus("todo"); setIsCreateTaskModalOpen(true) }}
+                                />
+                            )}
+                            {isTasksLoaded && taskView.mode === "list" && (
+                                <TaskListView
+                                    groups={listGroups}
+                                    isGrouped={taskView.groupBy !== "none"}
+                                    selectedIds={selectedTaskIds}
+                                    canQuickAdd={canAddTasks === true}
+                                    onQuickAdd={quickAddTask}
+                                    onToggleMany={setTasksSelected}
+                                    columns={boardColumns}
+                                    columnKeyOf={(t) => columnKeyForTask(t, boardColumns)}
+                                    people={projectPeople}
+                                    departmentName={departmentNameOf}
+                                    parentOf={(t) => parentOf(t, tasksById)}
+                                    isCrossDepartment={isCrossDepartment}
+                                    can={{ edit: canEditTask, move: canAddTasks === true, editDeadline: canEditTaskDeadline }}
+                                    handlers={{
+                                        onOpen: openTask,
+                                        onToggleSelect: toggleTaskSelection,
+                                        onMove: moveTask,
+                                        onSave: (task, changes) => saveTask(task.id, changes),
+                                        onDeadline: (task, date) => handleTaskDeadlineSave(task.id, date),
+                                        onNotice: showBoardNotice,
+                                    }}
+                                />
+                            )}
+                            {taskView.mode === "list" && selectedTaskList.length > 0 && (
+                                <BulkBar
+                                    count={selectedTaskList.length}
+                                    columns={boardColumns}
+                                    people={projectPeople}
+                                    canDelete={selectedTaskList.some((t) => canDeleteProject === true || t.created_by === currentUserId)}
+                                    onMove={bulkMove}
+                                    onSave={bulkSave}
+                                    onDelete={bulkDelete}
+                                    onClear={() => setSelectedTaskIds(new Set())}
+                                />
+                            )}
+                            {isTasksLoaded && taskView.mode === "board" && (
+                            // On phones the board scrolls a column at a time
+                            <div className="flex gap-md overflow-x-auto scroll-hide pb-md mt-md snap-x snap-mandatory md:snap-none scroll-px-4" style={{ minHeight: 'calc(100vh - 280px)' }}>
                                 {[...boardColumns, OVERDUE_COLUMN].map((column, columnIndex) => {
                                     const columnTasks = boardTasksByColumn[column.key] ?? [];
                                     // "Overdue" is derived from the due date, not a column you can drop into
@@ -1678,13 +1892,13 @@ function ProjectPage() {
                                                     handleDrop(e, column)
                                                 }
                                             } : undefined}
-                                            className={`orbit-column flex-shrink-0 w-[280px] flex flex-col rounded-xl transition-all duration-200 bg-raised/50 border ${isDropTarget ? 'border-accent-ink bg-[var(--primary-color)]/5' : 'border-line/30'} ${draggingColumnKey === column.key ? 'opacity-50' : ''}`}
+                                            className={`orbit-column snap-start flex-shrink-0 w-[85vw] max-w-[320px] sm:w-[280px] flex flex-col rounded-xl transition-all duration-200 bg-raised/50 border ${isDropTarget ? 'border-accent-ink bg-[var(--primary-color)]/5' : 'border-line/30'} ${draggingColumnKey === column.key ? 'opacity-50' : ''}`}
                                         >
                                             {/* Column Header */}
                                             <BoardColumnHeader
                                                 column={column}
                                                 count={columnTasks.length}
-                                                dotColor={column.isOverdue ? "bg-error" : STATUS_DOT[column.base_status]}
+                                                dotColor={column.isOverdue ? "bg-error" : statusInfo(column.base_status).dot}
                                                 editable={editable}
                                                 canMoveLeft={columnIndex > 0}
                                                 canMoveRight={columnIndex < boardColumns.length - 1}
@@ -1709,99 +1923,53 @@ function ProjectPage() {
                                                         draggable
                                                         onDragStart={(e) => handleDragStart(e, task.id)}
                                                         onDragEnd={() => setDragOverColumn(null)}
-                                                        onClick={() => setSelectedTask(task)}
-                                                        className="bg-raised border border-line rounded-lg p-md cursor-grab active:cursor-grabbing hover:border-accent-ink/50 transition-all group"
+                                                        onClick={() => openTask(task)}
+                                                        className={`bg-raised border border-line rounded-lg p-md cursor-grab active:cursor-grabbing hover:border-accent-ink/50 transition-all group ${HOLDUP_EDGE[holdupRoles.get(String(task.id))] || ""}`}
                                                     >
                                                         {/* Type and priority */}
                                                         <div className="mb-sm flex items-center flex-wrap gap-xs">
                                                             <TaskTypeIcon type={task.type} />
                                                             {task.type === "bug" && <SeverityBadge severity={task.severity} />}
-                                                            <span className={`inline-flex items-center gap-xs px-sm py-[2px] rounded text-[10px] font-bold uppercase ${task.priority === 'urgent' ? 'bg-error/15 text-error' :
-                                                                task.priority === 'high' ? 'bg-[#f59e0b]/15 text-[#f59e0b]' :
+                                                            <span className={`inline-flex items-center gap-xs px-sm py-[2px] rounded text-micro font-semibold uppercase ${task.priority === 'urgent' ? 'bg-error/15 text-error' :
+                                                                task.priority === 'high' ? 'bg-warning/15 text-warning' :
                                                                     task.priority === 'medium' ? 'bg-tertiary/15 text-tertiary' :
                                                                         'bg-primary-fixed-dim/15 text-primary-fixed-dim'
                                                                 }`}>
                                                                 <span className={`w-1.5 h-1.5 rounded-sm ${task.priority === 'urgent' ? 'bg-error' :
-                                                                    task.priority === 'high' ? 'bg-[#f59e0b]' :
+                                                                    task.priority === 'high' ? 'bg-warning' :
                                                                         task.priority === 'medium' ? 'bg-tertiary' :
                                                                             'bg-primary-fixed-dim'
                                                                     }`}></span>
                                                                 {task.priority || 'Normal'}
                                                             </span>
                                                             {/* In the Overdue column, show the task's real status */}
-                                                            {column.key === "overdue" && STATUS_LABELS[task.status] && (
-                                                                <span className="inline-flex items-center px-sm py-[2px] rounded text-[10px] font-bold uppercase bg-line text-soft">
-                                                                    {STATUS_LABELS[task.status]}
+                                                            {column.key === "overdue" && (
+                                                                <span className="inline-flex items-center px-sm py-[2px] rounded text-micro font-semibold uppercase bg-line text-soft">
+                                                                    {statusLabel(task.status, { board: true })}
                                                                 </span>
                                                             )}
                                                         </div>
 
-                                                        {/* Project Name */}
-                                                        <p className="text-[11px] text-muted mb-[2px]">{project_name}</p>
+                                                        {/* Key, and the parent when it's a subtask */}
+                                                        <TaskCardContext task={task} parent={parentOf(task, tasksById)} />
 
                                                         {/* Task Title */}
-                                                        <h4 className="text-sm text-white font-bold leading-snug mb-xs">{task.title}</h4>
+                                                        <h4 className="text-sm text-white font-semibold leading-snug mb-xs">{task.title}</h4>
                                                         <LabelChips labelIds={taskLabelIds.get(task.id) || []} labels={orgLabels} />
                                                         {task.type === "epic"
                                                             ? <EpicCardProgress epic={task} tasks={project_tasks} />
                                                             : epicOf(task, project_tasks) && <div className="mb-xs"><EpicChip epic={epicOf(task, project_tasks)} /></div>}
 
                                                         {/* Waiting on another department / holding others up */}
-                                                        {isCrossDepartment && <TaskDependencyNote task={task} tasks={project_tasks} departments={projectDepartments} />}
+                                                        <TaskDependencyNote task={task} tasks={linkedTasks} departments={isCrossDepartment ? projectDepartments : []} />
 
                                                         {/* Description */}
                                                         {task.description && (
-                                                            <p className="text-[11px] text-muted/70 leading-relaxed mb-md" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{task.description}</p>
+                                                            <p className="text-caption text-muted/70 leading-relaxed mb-md" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{task.description}</p>
                                                         )}
 
-                                                        {/* Sub-tasks Progress Bar */}
-                                                        {(() => {
-                                                            let subtasksList = [];
-                                                            if (task.sub_tasks) {
-                                                                if (Array.isArray(task.sub_tasks)) {
-                                                                    subtasksList = task.sub_tasks;
-                                                                } else if (typeof task.sub_tasks === "string") {
-                                                                    const trimmed = task.sub_tasks.trim();
-                                                                    if (trimmed && trimmed !== "null" && trimmed !== "undefined") {
-                                                                        try {
-                                                                            const parsed = JSON.parse(trimmed);
-                                                                            if (Array.isArray(parsed)) {
-                                                                                subtasksList = parsed;
-                                                                            } else {
-                                                                                console.warn("Malformed sub_tasks (expected array) for task", task.id, parsed);
-                                                                                subtasksList = [];
-                                                                            }
-                                                                        } catch (e) {
-                                                                            console.warn("Malformed sub_tasks for task", task.id, e);
-                                                                            subtasksList = [];
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                            if (subtasksList.length === 0) return null;
-
-                                                            const completedCount = subtasksList.filter(st => st.done).length;
-                                                            const totalCount = subtasksList.length;
-                                                            const percent = (completedCount / totalCount) * 100;
-
-                                                            return (
-                                                                <div className="mb-md">
-                                                                    <div className="flex items-center justify-between text-[10px] text-muted mb-1 font-medium">
-                                                                        <span className="flex items-center gap-xs">
-                                                                            <span className="material-symbols-outlined text-[12px]">format_list_bulleted</span>
-                                                                            Sub-tasks
-                                                                        </span>
-                                                                        <span>{completedCount}/{totalCount}</span>
-                                                                    </div>
-                                                                    <div className="w-full bg-surface1 rounded-full h-1 overflow-hidden">
-                                                                        <div
-                                                                            className="bg-[var(--primary-color)] h-full transition-all duration-300"
-                                                                            style={{ width: `${percent}%` }}
-                                                                        ></div>
-                                                                    </div>
-                                                                </div>
-                                                            );
-                                                        })()}
+                                                        {/* Subtasks and checklist progress */}
+                                                        <TaskCardProgress task={task} tasks={linkedTasks} />
 
                                                         {/* Footer */}
                                                         <div className="flex items-center justify-between mt-auto pt-sm border-t border-line/20">
@@ -1811,7 +1979,7 @@ function ProjectPage() {
                                                                     return task.assignee_id ? (
                                                                         <div className="relative w-5 h-5 rounded-full bg-surface1 border border-line flex items-center justify-center" title={assignee?.name || 'Assigned'}>
                                                                             {/* Clipped on its own so the away dot can sit outside the circle */}
-                                                                            <span className="w-full h-full rounded-full overflow-hidden flex items-center justify-center text-[9px] font-bold text-muted uppercase">
+                                                                            <span className="w-full h-full rounded-full overflow-hidden flex items-center justify-center text-micro font-semibold text-muted uppercase">
                                                                                 <PersonPhoto userId={task.assignee_id} fallback={assignee?.name?.charAt(0) || '?'} />
                                                                             </span>
                                                                             <AwayDot person={awayPeriods.get(task.assignee_id)} />
@@ -1821,7 +1989,7 @@ function ProjectPage() {
                                                             </div>
                                                             <div className="flex items-center gap-sm text-muted">
                                                                 {task.due_date && (
-                                                                    <span className="flex items-center gap-[3px] text-[10px]">
+                                                                    <span className="flex items-center gap-[3px] text-micro">
                                                                         <span className="material-symbols-outlined text-[13px]">calendar_today</span>
                                                                         {task.due_date.includes('T') || task.due_date.includes(' ')
                                                                             ? new Date(task.due_date).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true })
@@ -1830,7 +1998,7 @@ function ProjectPage() {
                                                                 )}
                                                                 <button
                                                                     type="button"
-                                                                    onClick={(e) => { e.stopPropagation(); handleDeleteTask(task.id, task.title); }}
+                                                                    onClick={(e) => { e.stopPropagation(); deleteWithUndo([task]); }}
                                                                     className="text-muted hover:text-error transition-colors cursor-pointer opacity-0 group-hover:opacity-100"
                                                                     title="Delete Task"
                                                                 >
@@ -1843,150 +2011,29 @@ function ProjectPage() {
                                                 {columnTasks.length === 0 && (
                                                     <div className="flex flex-col items-center justify-center py-xl text-center opacity-40">
                                                         <span className="material-symbols-outlined text-[32px] text-muted mb-xs">drag_indicator</span>
-                                                        <p className="text-[11px] text-muted">{column.isOverdue ? "No overdue tasks" : "Drag tasks here"}</p>
+                                                        <p className="text-caption text-muted">{column.isOverdue ? "No overdue tasks" : "Drag tasks here"}</p>
                                                     </div>
                                                 )}
                                             </div>
+                                            {!column.isOverdue && canAddTasks === true && (
+                                                <div className="px-sm pb-sm">
+                                                    <QuickAddTask onAdd={(title) => quickAddTask(title, { column })} />
+                                                </div>
+                                            )}
                                         </div>
                                     )
                                 })}
                                 {canManageColumns && <AddColumnTile columns={boardColumns} onAdd={handleAddColumn} saving={columnSaving} />}
                             </div>
                             )}
+                            <DependencySummaryBar
+                                tasks={linkedTasks}
+                                departments={taskModalDepartments}
+                                hasAnyDependency={taskDependencies.some((d) => !d.resolved_at)}
+                                viewLabel={hasDepartmentsTab ? "View dependencies" : "View timeline"}
+                                onView={() => setActiveTab(hasDepartmentsTab ? "departments" : "timeline")}
+                            />
                         </div>
-                    )}
-
-                    {selectedDateEvents && (
-                        <>
-                            {/* Backdrop */}
-                            <div
-                                className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm"
-                                onClick={() => setSelectedDateEvents(null)}
-                            ></div>
-                            {/* Sidebar */}
-                            <div className="fixed top-0 right-0 z-50 w-1/2 h-full bg-raised border-l border-line shadow-2xl flex flex-col transform transition-transform duration-300">
-                                <div className="flex items-center justify-between p-lg border-b border-line/20 shrink-0">
-                                    <h2 className="font-headline-md text-white">
-                                        Schedule for {selectedDateEvents.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
-                                    </h2>
-                                    <div className="flex items-center gap-sm relative">
-                                        <button
-                                            className="text-muted hover:text-white cursor-pointer w-8 h-8 flex items-center justify-center rounded-full hover:bg-line transition-colors relative"
-                                            onClick={() => setSidebarActionMenuOpen(!sidebarActionMenuOpen)}
-                                        >
-                                            <span className="material-symbols-outlined">add</span>
-                                        </button>
-                                        {sidebarActionMenuOpen && (
-                                            <>
-                                                <div className="fixed inset-0 z-40" onClick={() => setSidebarActionMenuOpen(false)}></div>
-                                                <div className="font-body-md absolute right-0 top-full mt-1 w-48 bg-surface1 border border-line rounded-lg shadow-xl z-[70] overflow-hidden">
-                                                    {canAddTasks === true && (
-                                                        <button
-                                                            className="w-full text-left px-4 py-3 hover:bg-line transition-colors flex items-center gap-3 text-sm font-medium text-white cursor-pointer"
-                                                            onClick={() => { setSidebarActionMenuOpen(false); setCreatingInSidebar('task'); }}
-                                                        >
-                                                            <span className="material-symbols-outlined text-[18px]">task</span> Add Task
-                                                        </button>
-                                                    )}
-                                                    <button
-                                                        className="w-full text-left px-4 py-3 hover:bg-line transition-colors flex items-center gap-3 text-sm font-medium text-white cursor-pointer"
-                                                        onClick={() => { setSidebarActionMenuOpen(false); setCreatingInSidebar('meeting'); }}
-                                                    >
-                                                        <span className="material-symbols-outlined text-[18px]">event</span> Add Meeting
-                                                    </button>
-                                                </div>
-                                            </>
-                                        )}
-                                        <button className="text-muted hover:text-white cursor-pointer w-8 h-8 flex items-center justify-center rounded-full hover:bg-line transition-colors" onClick={() => { setSelectedDateEvents(null); setCreatingInSidebar(null); setSidebarActionMenuOpen(false); }}>
-                                            <span className="material-symbols-outlined">close</span>
-                                        </button>
-                                    </div>
-                                </div>
-                                <div className="p-lg overflow-y-auto flex-1 scroll-hide space-y-md">
-                                    {creatingInSidebar === 'task' ? (
-                                        <div className="h-full flex flex-col">
-                                            <button onClick={() => setCreatingInSidebar(null)} className="mb-4 text-sm font-medium text-muted flex items-center gap-1 hover:text-white transition-colors cursor-pointer w-fit">
-                                                <span className="material-symbols-outlined text-[16px]">arrow_back</span> Back to schedule
-                                            </button>
-                                            <CreateTaskModal
-                                                projectId={project_id}
-                                                organizationId={organizationId}
-                                                teamSpaceId={teamSpaceId}
-                                                departments={taskModalDepartments}
-                                                defaultDepartmentId={newTaskDepartmentId}
-                                                initialStatus="todo"
-                                                initialDate={selectedDateEvents ? `${selectedDateEvents.getFullYear()}-${String(selectedDateEvents.getMonth() + 1).padStart(2, '0')}-${String(selectedDateEvents.getDate()).padStart(2, '0')}T09:00` : ""}
-                                                isInline={true}
-                                                onClose={() => setCreatingInSidebar(null)}
-                                                onCreated={(newTask) => {
-                                                    setProjectTasks(prev => [newTask, ...prev])
-                                                    setCreatingInSidebar(null)
-                                                }}
-                                            />
-                                        </div>
-                                    ) : creatingInSidebar === 'meeting' ? (
-                                        <div className="h-full flex flex-col">
-                                            <button onClick={() => setCreatingInSidebar(null)} className="mb-4 text-sm font-medium text-muted flex items-center gap-1 hover:text-white transition-colors cursor-pointer w-fit">
-                                                <span className="material-symbols-outlined text-[16px]">arrow_back</span> Back to schedule
-                                            </button>
-                                            <ScheduleMeetingModal
-                                                organizer={currentUserId && organizationId ? { id: currentUserId, organization_id: organizationId } : null}
-                                                defaultDate={selectedDateEvents || new Date()}
-                                                onClose={() => setCreatingInSidebar(null)}
-                                                onSaved={(meeting) => {
-                                                    setCreatingInSidebar(null)
-                                                    window.dispatchEvent(new CustomEvent(MEETING_SAVED_EVENT, { detail: meeting }))
-                                                }}
-                                            />
-                                        </div>
-                                    ) : (() => {
-                                        const formatYMD = (date) => {
-                                            if (!date) return ""
-                                            const y = date.getFullYear()
-                                            const m = String(date.getMonth() + 1).padStart(2, '0')
-                                            const d = String(date.getDate()).padStart(2, '0')
-                                            return `${y}-${m}-${d}`
-                                        }
-                                        const dateString = formatYMD(selectedDateEvents);
-                                        const dayTasks = project_tasks.filter(t => t.due_date && t.due_date.substring(0, 10) === dateString);
-                                        const combined = [
-                                            ...dayTasks.map(t => ({ ...t, isTask: true, sortTime: new Date(t.due_date).getTime(), originalDateStr: t.due_date }))
-                                        ].sort((a, b) => a.sortTime - b.sortTime);
-
-                                        if (combined.length === 0) {
-                                            return <p className="text-muted text-center italic py-md">Nothing scheduled for this day.</p>;
-                                        }
-
-                                        return combined.map(item => (
-                                            <div
-                                                key={(item.isEvent ? 'evt-' : 'tsk-') + item.id}
-                                                onClick={() => {
-                                                    if (!item.isEvent) {
-                                                        setSelectedTask(item);
-                                                    }
-                                                }}
-                                                className={`bg-raised p-md rounded-xl border border-line/20 flex flex-col gap-xs ${!item.isEvent ? 'cursor-pointer hover:border-primary-fixed-dim/50 transition-colors hover:shadow-lg' : ''}`}
-                                            >
-                                                <div className="flex items-center justify-between">
-                                                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded flex items-center gap-1 ${item.isEvent ? 'bg-[#9c27b0]/20 text-[#9c27b0]' : 'bg-primary-fixed-dim/20 text-primary-fixed-dim'
-                                                        }`}>
-                                                        <span className="material-symbols-outlined text-[12px]">{item.isEvent ? 'event' : 'task'}</span>
-                                                        {item.isEvent ? 'Event' : 'Task'}
-                                                    </span>
-                                                    <span className="text-xs text-muted font-medium">
-                                                        {(item.originalDateStr.includes('T') || item.originalDateStr.includes(' '))
-                                                            ? new Date(item.sortTime).toLocaleString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
-                                                            : 'All Day'}
-                                                    </span>
-                                                </div>
-                                                <h3 className="text-base text-white font-semibold mt-1">{item.title}</h3>
-                                                {item.description && <p className="text-xs text-muted line-clamp-2">{item.description}</p>}
-                                            </div>
-                                        ));
-                                    })()}
-                                </div>
-                            </div>
-                        </>
                     )}
 
                     {/* Public Files Tab */}
@@ -1998,13 +2045,13 @@ function ProjectPage() {
                                     <div className="flex items-center gap-sm">
                                         <span className="material-symbols-outlined text-primary-fixed-dim">move_to_inbox</span>
                                         <h3 className="font-headline-md text-lg">Project Files</h3>
-                                        <span className="text-[11px] text-muted">
+                                        <span className="text-caption text-muted">
                                             {projectFiles.length} file{projectFiles.length !== 1 ? "s" : ""}
                                         </span>
                                     </div>
                                     <button type="button"
                                         onClick={() => { if (showUploadZone) { cancelPending(); setShowUploadZone(false) } else setShowUploadZone(true) }}
-                                        className="flex items-center gap-xs text-[11px] text-primary-fixed-dim font-label-md uppercase tracking-wide hover:underline cursor-pointer">
+                                        className="flex items-center gap-xs text-caption text-primary-fixed-dim font-label-md uppercase tracking-wide hover:underline cursor-pointer">
                                         <span className="material-symbols-outlined text-[16px]">{showUploadZone ? "close" : "upload"}</span>
                                         {showUploadZone ? "Close" : "Upload"}
                                     </button>
@@ -2024,8 +2071,8 @@ function ProjectPage() {
                                                 onClick={() => fileInputRef.current?.click()}>
                                                 <span className="material-symbols-outlined text-muted text-6xl">upload_file</span>
                                                 <p className="text-sm text-white font-semibold">Drop a file here or click to browse</p>
-                                                <p className="text-[12px] text-muted text-center">JPG · PNG · PDF · DOCX · XLSX · ZIP · CSV and more</p>
-                                                <p className="text-[11px] text-muted/70 text-center">Max file size: {MAX_FILE_SIZE_MB} MB · Files are screened for viruses and disguised executables</p>
+                                                <p className="text-small text-muted text-center">JPG · PNG · PDF · DOCX · XLSX · ZIP · CSV and more</p>
+                                                <p className="text-caption text-muted/70 text-center">Max file size: {MAX_FILE_SIZE_MB} MB · Files are screened for viruses and disguised executables</p>
                                             </div>
                                         )}
                                         {pendingFile && renderPreUploadPreview()}
@@ -2038,7 +2085,7 @@ function ProjectPage() {
                                     <div className="flex flex-col items-center justify-center py-16 gap-3 text-center">
                                         <span className="material-symbols-outlined text-muted text-5xl">folder_open</span>
                                         <p className="text-muted text-sm">No files uploaded yet.</p>
-                                        <p className="text-[12px] text-muted">Click <strong>Upload</strong> above to add the first file.</p>
+                                        <p className="text-small text-muted">Click <strong>Upload</strong> above to add the first file.</p>
                                     </div>
                                 ) : (
                                     <div className="space-y-sm">
@@ -2060,7 +2107,7 @@ function ProjectPage() {
                                                             )}
                                                             <div>
                                                                 <p className={`text-sm ${isConfirming ? "text-error" : "text-primary"}`}>{f.name}</p>
-                                                                <p className="text-muted text-[11px]">
+                                                                <p className="text-muted text-caption">
                                                                     {f.uploaded_by ? `Added by ${f.uploaded_by}` : "Uploaded"}
                                                                     {f.size ? ` · ${formatBytes(f.size)}` : ""}
                                                                     {f.created_at ? ` · ${new Date(f.created_at).toLocaleDateString()}` : ""}
@@ -2083,17 +2130,17 @@ function ProjectPage() {
                                                     </div>
                                                     {isConfirming && (
                                                         <div className="flex items-center justify-between px-sm py-sm bg-error/10 border-t border-error/20">
-                                                            <div className="flex items-center gap-xs text-error text-[13px] font-semibold">
+                                                            <div className="flex items-center gap-xs text-error text-ui font-semibold">
                                                                 <span className="material-symbols-outlined text-[16px]">warning</span>
                                                                 Are you sure you want to delete this file?
                                                             </div>
                                                             <div className="flex items-center gap-sm">
                                                                 <button type="button"
                                                                     onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(null) }}
-                                                                    className="px-md py-[5px] rounded-lg border border-line text-muted hover:bg-line text-[12px] font-semibold transition-colors cursor-pointer">No, keep it</button>
+                                                                    className="px-md py-[5px] rounded-lg border border-line text-muted hover:bg-line text-small font-semibold transition-colors cursor-pointer">No, keep it</button>
                                                                 <button type="button"
                                                                     onClick={(e) => { e.stopPropagation(); deleteFile(f) }}
-                                                                    className="px-md py-[5px] rounded-lg bg-error text-white text-[12px] font-bold hover:opacity-90 cursor-pointer flex items-center gap-xs">
+                                                                    className="px-md py-[5px] rounded-lg bg-error text-white text-small font-semibold hover:opacity-90 cursor-pointer flex items-center gap-xs">
                                                                     <span className="material-symbols-outlined text-[14px]">delete</span>Yes, delete
                                                                 </button>
                                                             </div>
@@ -2121,10 +2168,7 @@ function ProjectPage() {
                         />
                     )}
 
-                    {/* Calendar Tab */}
-                    {activeTab === "calendar" && (
-                        <ProjectCalendar tasks={project_tasks} onPickDay={setSelectedDateEvents} onOpenTask={setSelectedTask} />
-                    )}
+                </div>
                 </div>
             </main>
             {/* ── Floating button: only where the tab's main action has no other home.
@@ -2132,17 +2176,17 @@ function ProjectPage() {
             {(() => {
                 const fabConfig = {
                     files:   { icon: "upload",      label: "Upload File",    action: () => { setShowUploadZone(true); window.scrollTo({ top: 0, behavior: "smooth" }) } },
-                    members: { icon: "person_add",  label: "Add Member",     action: () => setShowAddMemberModal(true) },
+                    ...(canAddMembers ? { members: { icon: "person_add", label: "Add Member", action: () => setShowAddMemberModal(true) } } : {}),
                 }
                 const cfg = fabConfig[activeTab]
-                if (!cfg) return null
+                if (!cfg || recordView) return null
                 return (
                     <button
                         type="button"
                         onClick={cfg.action}
                         className="fixed bottom-[96px] right-lg w-14 h-14 bg-primary-fixed-dim text-on-primary rounded-full shadow-[0_8px_32px_rgba(182,255,51,0.3)] flex items-center justify-center hover:scale-105 transition-transform active:scale-95 group z-30 cursor-pointer"
                     >
-                        <span className="material-symbols-outlined text-[28px] font-bold">{cfg.icon}</span>
+                        <span className="material-symbols-outlined text-[28px] font-semibold">{cfg.icon}</span>
                         <span className="absolute right-full mr-md px-md py-sm bg-raised text-white font-label-md text-xs rounded shadow-xl opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap border border-line">
                             {cfg.label}
                         </span>
@@ -2156,112 +2200,52 @@ function ProjectPage() {
                     onCreated={(newTask) => { setProjectTasks(prev => [newTask, ...prev]) }} />
             )}
 
-            {/* Task Details Sidebar */}
+            {/* Task panel (?task_id=…) */}
             {selectedTask && (
-                <div className="fixed inset-0 z-[60] flex justify-end">
-                    {/* Backdrop */}
-                    <div
-                        className="absolute inset-0 bg-canvas/80 backdrop-blur-sm transition-opacity"
-                        onClick={() => setSelectedTask(null)}
-                    ></div>
-
-                    {/* Sidebar */}
-                    <div className="relative w-1/2 bg-raised shadow-2xl h-full overflow-y-auto flex flex-col transform transition-transform duration-300 border-l border-line">
-                        {/* Header */}
-                        <div className="flex items-center justify-between p-lg border-b border-line/30 bg-surface1">
-                            <h2 className="font-headline-md text-white font-bold flex items-center gap-sm">
-                                <span className="material-symbols-outlined">task</span>
-                                Task Details
-                            </h2>
-                            <button
-                                className="text-muted hover:text-white hover:bg-line w-8 h-8 rounded flex items-center justify-center transition-colors cursor-pointer"
-                                onClick={() => setSelectedTask(null)}
-                            >
-                                <span className="material-symbols-outlined">close</span>
-                            </button>
-                        </div>
-
-                        {/* Content */}
-                        <div className="p-lg space-y-xl flex-1">
-                            {/* A change that didn't save (the board's notice, which this panel covers) */}
-                            {boardNotice && (
-                                <div role="status" className="px-md py-sm rounded-lg border border-[#f59e0b]/40 bg-[#f59e0b]/10 text-[#f59e0b] text-xs">
-                                    {boardNotice}
-                                </div>
+                <TaskPanel
+                    key={selectedTask.id}
+                    task={selectedTask}
+                    parent={parentOf(selectedTask, tasksById)}
+                    subtasks={subtasksOf(linkedTasks, selectedTask.id)}
+                    projectName={project_name}
+                    linkUrl={`${window.location.origin}/project_page/${project_id}?task_id=${selectedTask.id}`}
+                    columns={boardColumns}
+                    columnKey={columnKeyForTask(selectedTask, boardColumns)}
+                    departmentId={selectedTask.team_space_id ?? leadDepartmentId}
+                    people={orgUsers}
+                    awayPeriods={awayPeriods}
+                    files={projectFiles.filter((f) => String(f.task_id) === String(selectedTask.id))}
+                    uploadState={{ isUploading: taskUploading, error: taskUploadError }}
+                    can={{
+                        edit: canEditTaskDetails,
+                        move: canAddTasks === true,
+                        editDeadline: canEditTaskDeadline(selectedTask),
+                        addSubtasks: canAddTasks === true && canHaveSubtasks(selectedTask),
+                        delete: canDeleteProject === true || selectedTask.created_by === currentUserId,
+                    }}
+                    historyVersion={[
+                        selectedTask.updated_at || `${selectedTask.status}|${selectedTask.title}`,
+                        // A dependency added, removed or ended doesn't touch the task row
+                        ...(selectedTask.blocked_by || []).map((e) => `${e.id}:${e.resolved_at || ""}`),
+                    ].join("|")}
+                    focusControl={panelFocus && panelFocus.taskId === String(selectedTask.id) ? panelFocus.control : null}
+                    onFocusHandled={clearPanelFocus}
+                    statusNote={selectedTask.status === "waiting" ? waitingLabel(selectedTask, linkedTasks, taskModalDepartments) : null}
+                    notice={<UnblockedBanner task={selectedTask} tasks={linkedTasks} departments={taskModalDepartments} onOpenTask={openTask} />}
+                    detailsExtra={(
+                        <>
+                        {/* Work item type, a bug's severity, and labels */}
+                        <div className="mt-4 flex flex-wrap gap-2">
+                            <TaskTypePicker type={selectedTask.type} canEdit={canEditTaskDetails} onChange={(type) => updateTaskType(selectedTask.id, type)} />
+                            {selectedTask.type === "bug" && "severity" in selectedTask && (
+                                <SeverityPicker
+                                    severity={selectedTask.severity}
+                                    canEdit={canEditTaskDetails}
+                                    onChange={(severity) => updateTaskFields(selectedTask.id, { severity }, "The severity couldn't be saved. Please try again.")}
+                                />
                             )}
-                            <div>
-                                <h1 className="font-headline-lg text-white font-bold mb-sm leading-tight">{selectedTask.title}</h1>
-                                <TaskKeyBar task={selectedTask} className="mb-md" />
-                                <div className="flex flex-wrap gap-sm">
-                                    <TaskTypePicker type={selectedTask.type} canEdit={canEditTaskDetails} onChange={(type) => updateTaskType(selectedTask.id, type)} />
-                                    {selectedTask.type === "bug" && "severity" in selectedTask && (
-                                        <SeverityPicker
-                                            severity={selectedTask.severity}
-                                            canEdit={canEditTaskDetails}
-                                            onChange={(severity) => updateTaskFields(selectedTask.id, { severity }, "The severity couldn't be saved. Please try again.")}
-                                        />
-                                    )}
-                                    {(() => {
-                                        const isOverdue = isTaskOverdue(selectedTask);
-                                        const displayStatus = isOverdue ? 'overdue' : selectedTask.status;
-                                        return (
-                                            <span className={`px-md py-1.5 border rounded text-xs uppercase font-bold tracking-wider flex items-center gap-xs ${isOverdue ? 'bg-error/10 border-error/30 text-error' : 'bg-surface1 border border-line/50 text-muted'
-                                                }`}>
-                                                <span className="material-symbols-outlined text-[14px]">{isOverdue ? 'error' : 'flag'}</span>
-                                                {displayStatus.replace('_', ' ')}
-                                            </span>
-                                        );
-                                    })()}
-                                    <div className="relative">
-                                        <button
-                                            className={`px-md py-1.5 rounded border text-xs font-bold uppercase tracking-wider flex items-center gap-xs cursor-pointer hover:opacity-80 transition-opacity ${selectedTask.priority === 'urgent' ? 'bg-error/10 border-error/30 text-error' :
-                                                selectedTask.priority === 'high' ? 'bg-[#f59e0b]/10 border-[#f59e0b]/30 text-[#f59e0b]' :
-                                                    selectedTask.priority === 'medium' ? 'bg-tertiary/10 border-tertiary/30 text-tertiary' :
-                                                        'bg-primary-fixed-dim/10 border-primary-fixed-dim/30 text-primary-fixed-dim'
-                                                }`}
-                                            onClick={() => setPriorityDropdownOpen(!priorityDropdownOpen)}
-                                        >
-                                            <span className="material-symbols-outlined text-[14px]">bolt</span>
-                                            {selectedTask.priority || 'Normal'}
-                                        </button>
-                                        {priorityDropdownOpen && (
-                                            <>
-                                                <div className="fixed inset-0 z-40" onClick={() => setPriorityDropdownOpen(false)}></div>
-                                                <div className="font-body-md absolute left-0 top-full mt-1 w-32 bg-surface1 border border-line rounded-lg shadow-xl z-[70] overflow-hidden flex flex-col">
-                                                    {['low', 'medium', 'high', 'urgent'].map(p => (
-                                                        <button
-                                                            key={p}
-                                                            className={`text-left px-4 py-2 hover:bg-line transition-colors text-xs font-bold uppercase cursor-pointer ${selectedTask.priority === p ? 'text-primary' : 'text-white'}`}
-                                                            onClick={() => {
-                                                                updateTaskPriority(selectedTask.id, p);
-                                                                setPriorityDropdownOpen(false);
-                                                            }}
-                                                        >
-                                                            {p}
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            </>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div>
-                                <h3 className="font-label-md text-muted uppercase tracking-wider mb-sm flex items-center gap-xs">
-                                    <span className="material-symbols-outlined text-[16px]">description</span>
-                                    Description
-                                </h3>
-                                {selectedTask.description ? (
-                                    <p className="text-sm text-white whitespace-pre-wrap leading-relaxed bg-panel p-md rounded-xl border border-line/20">{selectedTask.description}</p>
-                                ) : (
-                                    <div className="bg-canvas p-md rounded-xl border border-line/20 border-dashed flex flex-col items-center justify-center gap-sm text-center">
-                                        <span className="material-symbols-outlined text-muted/50 text-3xl">notes</span>
-                                        <p className="text-xs text-muted/70 italic">No description provided for this task.</p>
-                                    </div>
-                                )}
-                            </div>
-
+                        </div>
+                        <div className="mt-4">
                             <TaskLabelsSection
                                 labelIds={taskLabelIds.get(selectedTask.id) || []}
                                 labels={orgLabels}
@@ -2269,19 +2253,42 @@ function ProjectPage() {
                                 onToggle={(label, isOn) => toggleTaskLabel(selectedTask.id, label, isOn)}
                                 onCreate={(name, color) => createTaskLabel(selectedTask.id, name, color)}
                             />
-
+                        </div>
+                        <TaskWaitingSection
+                            task={selectedTask}
+                            tasks={linkedTasks}
+                            departments={taskModalDepartments}
+                            can={{
+                                markWaiting: canAddTasks === true && taskWaiting.choices.length > 0,
+                                addDependency: taskWaiting.choices.length > 0,
+                                changeAssignee: canEditTaskDetails,
+                                adjustDueDate: canEditTaskDeadline(selectedTask),
+                            }}
+                            onOpenTask={openTask}
+                            onMarkWaiting={() => taskWaiting.open("waiting")}
+                            onAddDependency={() => taskWaiting.open("dependency")}
+                            onChangeAssignee={() => openPanelControl("#task-assignee")}
+                            onAdjustDueDate={() => openPanelControl("#task-due-date button")}
+                        />
+                        {selectedTask.record_id && (
+                            <FollowUpTaskSection task={selectedTask} canEdit={canAddTasks === true} onSave={(changes) => saveTask(selectedTask.id, changes)} />
+                        )}
+                        </>
+                    )}
+                    mainExtra={(
+                        <>
                             {selectedTask.type === "epic" ? (
-                                <EpicTasksSection epic={selectedTask} tasks={project_tasks} keyOf={taskKeyOf} onOpenTask={setSelectedTask} />
+                                <EpicTasksSection epic={selectedTask} tasks={project_tasks} keyOf={taskKeyOf} onOpenTask={openTask} />
                             ) : "epic_id" in selectedTask && (
                                 <EpicPicker
                                     task={selectedTask}
                                     epics={epicsIn(project_tasks)}
                                     canEdit={canEditTaskDetails}
                                     onChange={(epicId) => updateTaskFields(selectedTask.id, { epic_id: epicId }, "The task couldn't be moved to that epic. Please try again.")}
-                                    onOpenEpic={setSelectedTask}
+                                    onOpenEpic={openTask}
                                 />
                             )}
-
+                            {/* Relates to / duplicates; "waits on" is the dependencies section */}
                             <TaskLinksSection
                                 key={`links-${selectedTask.id}`}
                                 taskId={selectedTask.id}
@@ -2290,293 +2297,59 @@ function ProjectPage() {
                                 canEdit={canEditTaskDetails}
                                 onOpenTask={(taskId) => {
                                     const linked = project_tasks.find((t) => String(t.id) === String(taskId))
-                                    if (linked) setSelectedTask(linked)
+                                    if (linked) openTask(linked)
                                 }}
                             />
-
-                            <div>
-                                <h3 className="font-label-md text-muted uppercase tracking-wider mb-sm flex items-center gap-xs">
-                                    <span className="material-symbols-outlined text-[16px]">{selectedTask.type === "story" ? "fact_check" : "format_list_bulleted"}</span>
-                                    {/* A story's checklist is what must be true for it to count as done */}
-                                    {selectedTask.type === "story" ? "Acceptance criteria" : "Sub-tasks"}
-                                </h3>
-                                {(() => {
-                                    const canEditSubtasks = canEditTaskDetails;
-                                    let subtasksList = [];
-                                    if (selectedTask.sub_tasks) {
-                                        if (Array.isArray(selectedTask.sub_tasks)) {
-                                            subtasksList = selectedTask.sub_tasks;
-                                        } else if (typeof selectedTask.sub_tasks === "string") {
-                                            const trimmed = selectedTask.sub_tasks.trim();
-                                            if (trimmed && trimmed !== "null" && trimmed !== "undefined") {
-                                                try {
-                                                    const parsed = JSON.parse(trimmed);
-                                                    if (Array.isArray(parsed)) {
-                                                        subtasksList = parsed;
-                                                    } else {
-                                                        console.warn("Malformed sub_tasks (expected array) for task", selectedTask.id, parsed);
-                                                        subtasksList = [];
-                                                    }
-                                                } catch (e) {
-                                                    console.warn("Malformed sub_tasks for task", selectedTask.id, e);
-                                                    subtasksList = [];
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    const handleToggleSubtask = (stId) => {
-                                        const updated = subtasksList.map(st =>
-                                            st.id === stId ? { ...st, done: !st.done } : st
-                                        );
-                                        updateTaskSubtasks(selectedTask.id, updated);
-                                    };
-
-                                    const handleDeleteSubtask = (stId) => {
-                                        const updated = subtasksList.filter(st => st.id !== stId);
-                                        updateTaskSubtasks(selectedTask.id, updated);
-                                    };
-
-                                    const handleAddSubtask = (e) => {
-                                        e.preventDefault();
-                                        if (!newSubtaskTitle.trim()) return;
-                                        const newSub = {
-                                            id: Math.random().toString(36).substring(2, 9),
-                                            title: newSubtaskTitle.trim(),
-                                            done: false
-                                        };
-                                        updateTaskSubtasks(selectedTask.id, [...subtasksList, newSub]);
-                                        setNewSubtaskTitle("");
-                                    };
-
-                                    return (
-                                        <div className="space-y-sm bg-panel p-md rounded-xl border border-line/20">
-                                            {subtasksList.length > 0 ? (
-                                                <div className="space-y-xs max-h-48 overflow-y-auto pr-xs">
-                                                    {subtasksList.map(st => (
-                                                        <div key={st.id} className="flex items-center justify-between gap-sm group/sub">
-                                                            <label className="flex items-center gap-sm cursor-pointer flex-1 py-0.5">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => { if (canEditSubtasks) handleToggleSubtask(st.id) }}
-                                                                    disabled={!canEditSubtasks}
-                                                                    className={`check-btn ${!st.done ? '!bg-transparent !shadow-none !border !border-line hover:!bg-line' : ''} disabled:opacity-50 disabled:cursor-not-allowed !p-0 !w-4 !h-4 !rounded flex items-center justify-center shrink-0`}
-                                                                    title={st.done ? "Mark as incomplete" : "Mark as done"}
-                                                                >
-                                                                    <svg className={`check-icon transition-opacity ${!st.done ? 'opacity-0' : 'opacity-100'} !w-3 !h-3`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
-                                                                    </svg>
-                                                                </button>
-                                                                <span className={`text-sm text-white leading-tight transition-all ${st.done ? 'line-through text-muted/50' : ''}`}>
-                                                                    {st.title}
-                                                                </span>
-                                                            </label>
-                                                            {canEditSubtasks && (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => handleDeleteSubtask(st.id)}
-                                                                    className="text-muted hover:text-white opacity-0 group-hover/sub:opacity-100 transition-opacity cursor-pointer flex items-center justify-center p-0.5 rounded hover:bg-line"
-                                                                >
-                                                                    <span className="material-symbols-outlined text-[16px]">delete</span>
-                                                                </button>
-                                                            )}
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            ) : (
-                                                <p className="text-xs text-muted/60 italic pb-xs">{selectedTask.type === "story" ? "No acceptance criteria yet. Add what must be true for this story to be done." : "No sub-tasks yet."}</p>
-                                            )}
-                                            {canEditSubtasks && (
-                                                <form onSubmit={handleAddSubtask} className="flex items-center gap-xs pt-xs border-t border-line/10">
-                                                    <input
-                                                        type="text"
-                                                        placeholder={selectedTask.type === "story" ? "Add a criterion, e.g. Users can reset their password" : "Add a sub-task..."}
-                                                        value={newSubtaskTitle}
-                                                        onChange={(e) => setNewSubtaskTitle(e.target.value)}
-                                                        className="flex-1 bg-canvas border border-line/20 rounded px-sm py-[5px] text-sm text-white placeholder-muted/40 focus:outline-none focus:border-primary/50"
-                                                    />
-                                                    <button
-                                                        type="submit"
-                                                        className="bg-primary text-on-primary hover:bg-primary/90 text-xs font-bold px-sm py-[7px] rounded flex items-center gap-xs cursor-pointer transition-colors"
-                                                    >
-                                                        <span className="material-symbols-outlined text-[14px]">add</span> Add
-                                                    </button>
-                                                </form>
-                                            )}
-                                        </div>
-                                    );
-                                })()}
-                            </div>
-
-                            <div>
-                                <div className="flex items-center justify-between mb-sm">
-                                    <h3 className="font-label-md text-muted uppercase tracking-wider flex items-center gap-xs">
-                                        <span className="material-symbols-outlined text-[16px]">attach_file</span>
-                                        Attachments
-                                    </h3>
-                                    {canEditTaskDetails && (
-                                        <div>
-                                            <input
-                                                ref={taskFileInputRef}
-                                                type="file"
-                                                accept={ACCEPTED}
-                                                className="hidden"
-                                                onChange={(e) => {
-                                                    if (e.target.files?.[0]) {
-                                                        uploadTaskFile(e.target.files[0], selectedTask.id);
-                                                    }
-                                                }}
-                                            />
-                                            <button
-                                                type="button"
-                                                disabled={taskUploading}
-                                                onClick={() => taskFileInputRef.current?.click()}
-                                                className="flex items-center gap-xs text-xs text-primary font-bold hover:underline cursor-pointer disabled:opacity-50"
-                                            >
-                                                {taskUploading ? (
-                                                    <>
-                                                        <PlanetLoader className="text-[14px]" />
-                                                        Uploading…
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <span className="material-symbols-outlined text-[14px]">add</span>
-                                                        Attach File
-                                                    </>
-                                                )}
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
-                                {taskUploadError && (
-                                    <p className="text-xs text-error mb-xs">{taskUploadError}</p>
-                                )}
-                                {canEditTaskDetails && !taskUploadError && (
-                                    <p className="text-[10px] text-muted/60 mb-xs">Max file size: {MAX_FILE_SIZE_MB} MB · Files are screened for viruses and disguised executables</p>
-                                )}
-                                {(() => {
-                                    const taskFiles = projectFiles.filter(f => String(f.task_id) === String(selectedTask.id));
-                                    return (
-                                        <div className="space-y-xs bg-panel p-md rounded-xl border border-line/20">
-                                            {taskFiles.length > 0 ? (
-                                                <div className="space-y-xs max-h-48 overflow-y-auto pr-xs">
-                                                    {taskFiles.map(f => {
-                                                        const { icon, color, bg } = getFileStyle(f.type);
-                                                        return (
-                                                            <div key={f.id} className="flex items-center justify-between gap-sm group/file p-1 hover:bg-line/30 rounded transition-colors">
-                                                                <div
-                                                                    onClick={() => setReviewFile(f)}
-                                                                    className="flex items-center gap-sm cursor-pointer min-w-0 flex-1"
-                                                                >
-                                                                    <div className={`w-8 h-8 ${bg} flex items-center justify-center rounded shrink-0`}>
-                                                                        <span className={`material-symbols-outlined text-[18px] ${color}`} style={{ fontVariationSettings: "'FILL' 1" }}>{icon}</span>
-                                                                    </div>
-                                                                    <div className="min-w-0">
-                                                                        <p className="text-sm font-semibold text-white truncate" title={f.name}>{f.name}</p>
-                                                                        <p className="text-[10px] text-muted">
-                                                                            {f.size ? formatBytes(f.size) : ""} {f.uploaded_by ? `· by ${f.uploaded_by}` : ""}
-                                                                        </p>
-                                                                    </div>
-                                                                </div>
-                                                                <div className="flex items-center gap-xs opacity-0 group-hover/file:opacity-100 transition-opacity shrink-0">
-                                                                    <button
-                                                                        type="button"
-                                                                        title="Preview"
-                                                                        onClick={() => setReviewFile(f)}
-                                                                        className="material-symbols-outlined text-muted hover:text-white transition-colors text-[16px] cursor-pointer"
-                                                                    >
-                                                                        visibility
-                                                                    </button>
-                                                                    <a
-                                                                        href={downloadUrl(f.url, f.name)}
-                                                                        download={f.name}
-                                                                        target="_blank"
-                                                                        rel="noreferrer"
-                                                                        title="Download"
-                                                                        className="material-symbols-outlined text-muted hover:text-white transition-colors text-[16px] cursor-pointer"
-                                                                    >
-                                                                        download
-                                                                    </a>
-                                                                    {canEditTaskDetails && (
-                                                                        <button
-                                                                            type="button"
-                                                                            title="Delete"
-                                                                            onClick={() => deleteFile(f)}
-                                                                            className="material-symbols-outlined text-muted hover:text-error transition-colors text-[16px] cursor-pointer"
-                                                                        >
-                                                                            delete
-                                                                        </button>
-                                                                    )}
-                                                                </div>
-                                                            </div>
-                                                        );
-                                                    })}
-                                                </div>
-                                            ) : (
-                                                <p className="text-xs text-muted/60 italic">No attachments yet.</p>
-                                            )}
-                                        </div>
-                                    );
-                                })()}
-                            </div>
-
-                            {isCrossDepartment && (
-                                <TaskBlockPanel
-                                    key={`${selectedTask.id}-${selectedTask.blocked_by_task_id ?? ""}`}
-                                    task={selectedTask}
-                                    tasks={project_tasks}
-                                    departments={projectDepartments}
-                                    canChangeDepartment={canEditTaskDetails || canDeleteProject === true}
-                                    canBlock={canBlockTask(selectedTask)}
-                                    onDepartmentChange={(id) => handleTaskDepartmentChange(selectedTask.id, id)}
-                                    onBlockSave={(blockerId) => handleTaskBlockSave(selectedTask.id, blockerId)}
-                                />
-                            )}
-
-                            <div className="grid grid-cols-2 gap-md">
-                                <div className="bg-raised p-md rounded-xl border border-line/20 flex flex-col gap-xs">
-                                    <h3 className="font-label-sm text-muted uppercase tracking-wider flex items-center gap-xs">
-                                        <span className="material-symbols-outlined text-[14px]">person</span> Assignee
-                                    </h3>
-                                    {(() => {
-                                        const assignee = selectedTask.assignee_id ? orgUsers.find(u => u.id === selectedTask.assignee_id) : null;
-                                        return assignee ? (
-                                            <div className="flex items-center gap-sm mt-1">
-                                                <div className="w-6 h-6 rounded-full overflow-hidden bg-surface1 border border-line/50 flex items-center justify-center text-[10px] font-bold text-muted uppercase">
-                                                    <PersonPhoto userId={assignee.id} fallback={assignee.name.charAt(0)} />
-                                                </div>
-                                                <div className="min-w-0 space-y-1">
-                                                    <p className="text-sm text-white font-semibold">{assignee.name}</p>
-                                                    <AwayBadge person={awayPeriods.get(assignee.id)} />
-                                                </div>
-                                            </div>
-                                        ) : (
-                                            <p className="text-sm text-white mt-1 italic opacity-70">Unassigned</p>
-                                        );
-                                    })()}
-                                </div>
-                                <div className="bg-raised p-md rounded-xl border border-line/20 flex flex-col gap-xs">
-                                    <h3 className="font-label-sm text-muted uppercase tracking-wider flex items-center gap-xs">
-                                        <span className="material-symbols-outlined text-[14px]">calendar_today</span> Deadline
-                                    </h3>
-                                    <TaskDeadline
-                                        key={selectedTask.id}
-                                        dueDate={selectedTask.due_date}
-                                        canEdit={canEditTaskDeadline}
-                                        onSave={(nextDate) => handleTaskDeadlineSave(selectedTask.id, nextDate)}
-                                    />
-                                </div>
-                            </div>
-
-                            <TaskComments key={selectedTask.id} taskId={selectedTask.id} />
-
-                            <div className="pt-md mt-auto flex justify-end items-center text-[11px] text-muted border-t border-line/20">
-                                <span>Created {new Date(selectedTask.created_at).toLocaleDateString()}</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                        </>
+                    )}
+                    dependencies={(
+                        <TaskDependenciesPanel
+                            key={selectedTask.id}
+                            task={selectedTask}
+                            tasks={linkedTasks}
+                            departments={isCrossDepartment ? projectDepartments : []}
+                            canChangeDepartment={canEditTaskDetails || canDeleteProject === true}
+                            canSetFor={canBlockTask}
+                            onDepartmentChange={(id) => handleTaskDepartmentChange(selectedTask.id, id)}
+                            onAddDependency={handleAddDependency}
+                            onRemoveDependency={handleRemoveDependency}
+                        />
+                    )}
+                    onClose={closeTask}
+                    onOpenTask={openTask}
+                    onSave={(changes) => saveTask(selectedTask.id, changes)}
+                    onMove={(column) => moveTask(selectedTask, column).then((m) => (m?.startsWith("Couldn't") ? m : null))}
+                    onDeadlineSave={(nextDate) => handleTaskDeadlineSave(selectedTask.id, nextDate)}
+                    onChecklistChange={(items) => updateTaskSubtasks(selectedTask.id, items)}
+                    onAddSubtask={(title) => addSubtask(selectedTask, title)}
+                    onToggleSubtask={toggleSubtask}
+                    onUpload={(file) => uploadTaskFile(file, selectedTask.id)}
+                    onPreviewFile={setReviewFile}
+                    onDeleteFile={async (f) => { const message = await deleteFile(f); setTaskUploadError(message || "") }}
+                    onDelete={(task) => deleteWithUndo([task])}
+                    onStep={(direction) => {
+                        // J / K: the next or previous task in what the Tasks tab shows
+                        const order = visibleTasks.some((t) => String(t.id) === String(selectedTask.id)) ? visibleTasks : linkedTasks
+                        const at = order.findIndex((t) => String(t.id) === String(selectedTask.id))
+                        const next = order[at + direction]
+                        if (next) openTask(next)
+                    }}
+                />
             )}
+
+            <UndoToast pending={undoable.pending} onUndo={undoable.undo} />
+            {selectedTask && taskWaiting.mode && (
+                <MarkWaitingModal
+                    key={`${selectedTask.id}-${taskWaiting.mode}`}
+                    mode={taskWaiting.mode}
+                    task={selectedTask}
+                    choices={taskWaiting.choices}
+                    departments={taskModalDepartments}
+                    onConfirm={taskWaiting.confirm}
+                    onClose={taskWaiting.close}
+                />
+            )}
+            <Toast toast={panelToast} onClose={closePanelToast} />
 
             {/* Post-upload file review modal */}
             {reviewFile && (
@@ -2596,58 +2369,31 @@ function ProjectPage() {
                 />
             )}
 
-            {/* ── Delete project confirmation modal ── */}
+            {/* ── Delete project confirmation ── */}
             {showDeleteConfirm && (
-                <div
-                    className="fixed inset-0 z-[150] flex items-center justify-center p-4"
-                    style={{ background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)" }}
-                    onClick={() => !deletingProject && setShowDeleteConfirm(false)}
-                >
-                    <div
-                        className="bg-surface1 border border-line rounded-2xl shadow-2xl w-full max-w-sm p-6"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        {/* Icon */}
-                        <div className="flex items-center justify-center w-14 h-14 rounded-full bg-red-500/10 border border-red-500/20 mx-auto mb-4">
-                            <span className="material-symbols-outlined text-red-400 text-[32px]">delete_forever</span>
-                        </div>
-
-                        {/* Text */}
-                        <h2 className="text-white font-bold text-[18px] text-center mb-2">Delete this project?</h2>
-                        <p className="text-muted text-[13px] text-center mb-1">You are about to permanently delete</p>
-                        <p className="text-white font-bold text-[15px] text-center mb-3">"{project_name}"</p>
-                        <p className="text-muted text-[12px] text-center mb-6">
-                            All tasks, files, and chat channels in this project will also be removed. This cannot be undone.
-                        </p>
-                        {deleteProjectError && (
-                            <p role="alert" className="text-red-400 text-[12px] text-center -mt-3 mb-4">{deleteProjectError}</p>
-                        )}
-
-                        {/* Buttons */}
-                        <div className="flex gap-3">
-                            <button
-                                type="button"
-                                onClick={() => { setShowDeleteConfirm(false); setDeleteProjectError("") }}
-                                disabled={deletingProject}
-                                className="flex-1 py-2.5 rounded-xl border border-line text-muted hover:bg-line hover:text-white text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
-                            >
+                <Dialog
+                    size="sm"
+                    title="Delete this project?"
+                    isDismissable={!deletingProject}
+                    onClose={() => { setShowDeleteConfirm(false); setDeleteProjectError("") }}
+                    footer={(
+                        <>
+                            <Button onClick={() => { setShowDeleteConfirm(false); setDeleteProjectError("") }} disabled={deletingProject}>
                                 No, keep it
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleDeleteProject}
-                                disabled={deletingProject}
-                                className="flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-[#ffffff] text-[13px] font-bold transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
-                            >
-                                {deletingProject ? (
-                                    <><PlanetLoader className="text-[16px]" />Deleting…</>
-                                ) : (
-                                    <><span className="material-symbols-outlined text-[16px]">delete</span>Yes, delete</>
-                                )}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                            </Button>
+                            <Button variant="danger" icon="delete" isLoading={deletingProject} onClick={handleDeleteProject}>
+                                {deletingProject ? "Deleting…" : "Yes, delete"}
+                            </Button>
+                        </>
+                    )}
+                >
+                    <p className="text-ui text-muted">
+                        You are about to permanently delete <span className="text-white font-semibold">"{project_name}"</span>. All tasks, files, and chat channels in this project will also be removed. This cannot be undone.
+                    </p>
+                    {deleteProjectError && (
+                        <p role="alert" className="text-danger text-small mt-3">{deleteProjectError}</p>
+                    )}
+                </Dialog>
             )}
 
             {/* ── Add Member modal ── */}
@@ -2659,7 +2405,9 @@ function ProjectPage() {
                 const available = addableProjectMembers(departmentMemberRows, memberDepartments, alreadyIn)
                 // Who can be added is only known once every list is in
                 const isReady = isMembersLoaded && isOrgUsersLoaded && memberDepartmentKey !== "" && loadedMemberKey === memberDepartmentKey
-                const fromWhere = isCrossDepartment ? "this project's departments" : (projectDepartmentName || "this project's department")
+                const fromWhere = canDeleteProject !== true && departmentsILead.length > 0
+                    ? departmentsILead.map((d) => d.name).join(" and ")
+                    : isCrossDepartment ? "this project's departments" : (projectDepartmentName || "this project's department")
 
                 const addMember = (user) => addProjectMember(user)
 
@@ -2676,8 +2424,8 @@ function ProjectPage() {
                             {/* Header */}
                             <div className="flex items-center justify-between px-6 py-4 border-b border-line">
                                 <div>
-                                    <h2 className="text-white font-bold text-[16px]">Add Members</h2>
-                                    <p className="text-muted text-[12px]">Pick people from {fromWhere} to add to this project</p>
+                                    <h2 className="text-white font-semibold text-large">Add Members</h2>
+                                    <p className="text-muted text-small">Pick people from {fromWhere} to add to this project</p>
                                 </div>
                                 <button onClick={() => setShowAddMemberModal(false)} className="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-white hover:bg-line transition-colors cursor-pointer">
                                     <span className="material-symbols-outlined text-[20px]">close</span>
@@ -2701,18 +2449,18 @@ function ProjectPage() {
                                 ) : available.length === 0 ? (
                                     <div className="text-center py-8">
                                         <span className="material-symbols-outlined text-muted text-4xl mb-2 block">group</span>
-                                        <p className="text-muted text-[13px]">Everyone in {fromWhere} is already on this project.</p>
+                                        <p className="text-muted text-ui">Everyone in {fromWhere} is already on this project.</p>
                                     </div>
                                 ) : (
                                     available.map(user => (
                                         <div key={user.id} className="flex items-center justify-between p-3 rounded-xl bg-raised border border-line/50 hover:border-accent-ink/30 transition-colors group">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-9 h-9 rounded-full overflow-hidden bg-line flex items-center justify-center font-bold text-[14px] text-white uppercase shrink-0">
+                                                <div className="w-9 h-9 rounded-full overflow-hidden bg-line flex items-center justify-center font-semibold text-body text-white uppercase shrink-0">
                                                     <PersonPhoto userId={user.id} fallback={user.name?.charAt(0) || "?"} />
                                                 </div>
                                                 <div>
-                                                    <p className="text-white text-[13px] font-semibold">{user.name}</p>
-                                                    <p className="text-muted text-[11px]">
+                                                    <p className="text-white text-ui font-semibold">{user.name}</p>
+                                                    <p className="text-muted text-caption">
                                                         {user.email}
                                                         {/* Which department, when the project has several */}
                                                         {isCrossDepartment && user.departments.length > 0 && ` · ${user.departments.join(", ")}`}
@@ -2721,7 +2469,7 @@ function ProjectPage() {
                                             </div>
                                             <button
                                                 onClick={() => addMember(user)}
-                                                className="px-3 py-1.5 rounded-lg bg-[var(--primary-color)]/10 border border-accent-ink/30 text-accent-ink text-[12px] font-bold hover:bg-[var(--primary-color)]/20 transition-colors cursor-pointer flex items-center gap-1"
+                                                className="px-3 py-1.5 rounded-lg bg-[var(--primary-color)]/10 border border-accent-ink/30 text-accent-ink text-small font-semibold hover:bg-[var(--primary-color)]/20 transition-colors cursor-pointer flex items-center gap-1"
                                             >
                                                 <span className="material-symbols-outlined text-[14px]">add</span>
                                                 Add
@@ -2732,7 +2480,7 @@ function ProjectPage() {
                             </div>
 
                             <div className="px-6 py-4 border-t border-line">
-                                <button onClick={() => setShowAddMemberModal(false)} className="w-full py-2.5 rounded-xl bg-line text-white text-[13px] font-semibold hover:bg-line-strong transition-colors cursor-pointer">
+                                <button onClick={() => setShowAddMemberModal(false)} className="w-full py-2.5 rounded-xl bg-line text-white text-ui font-semibold hover:bg-line-strong transition-colors cursor-pointer">
                                     Done
                                 </button>
                             </div>

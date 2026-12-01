@@ -54,7 +54,7 @@ export default function ResetTwoFactorButton({ person }) {
                     type="button"
                     onClick={confirm}
                     disabled={step === "resetting"}
-                    className="border border-red-500/40 text-red-400 hover:bg-red-500/10 text-sm px-3 py-2 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                    className="border border-danger/40 text-danger hover:bg-danger/10 text-sm px-3 py-2 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
                 >
                     {step === "resetting" ? "Resetting…" : "Reset two-factor"}
                 </button>

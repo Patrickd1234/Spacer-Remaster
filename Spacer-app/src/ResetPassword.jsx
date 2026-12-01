@@ -144,17 +144,17 @@ function ResetPassword() {
 
                 {status === "invalid" && (
                     <div className="text-center py-8 space-y-4">
-                        <div className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400 mx-auto">
+                        <div className="w-14 h-14 rounded-2xl bg-danger/10 border border-danger/30 flex items-center justify-center text-danger mx-auto">
                             <span className="material-symbols-outlined text-[32px]">link_off</span>
                         </div>
-                        <h2 className="text-2xl font-bold text-white">Invalid or Expired Link</h2>
+                        <h2 className="text-2xl font-semibold text-white">Invalid or Expired Link</h2>
                         <p className="text-muted text-sm leading-relaxed">
                             {errorMsg || "This password reset link is invalid or has expired. Please request a new link to reset your password."}
                         </p>
                         <div className="pt-2 flex flex-col gap-2">
                             <Link
                                 to="/forgot-password"
-                                className="w-full bg-accent hover:bg-accent-hover text-on-accent font-bold text-[14px] py-3 rounded-xl transition-all inline-block"
+                                className="w-full bg-accent hover:bg-accent-hover text-on-accent font-semibold text-body py-3 rounded-xl transition-all inline-block"
                             >
                                 Request New Reset Link
                             </Link>
@@ -171,8 +171,8 @@ function ResetPassword() {
                 {status === "ready" && (
                     <div className="space-y-6 animate-in fade-in zoom-in-95 duration-200">
                         <div className="text-center space-y-2">
-                            <h2 className="text-[28px] font-bold text-white tracking-tight">Set New Password</h2>
-                            <p className="text-muted text-[14px] leading-relaxed">
+                            <h2 className="text-hero font-semibold text-white tracking-tight">Set New Password</h2>
+                            <p className="text-muted text-body leading-relaxed">
                                 Enter a new secure password for{" "}
                                 <span className="text-white font-medium">{email || "your account"}</span>.
                             </p>
@@ -184,7 +184,7 @@ function ResetPassword() {
                                     type={showPassword ? "text" : "password"}
                                     id="new-password"
                                     placeholder="New password"
-                                    className="w-full bg-field border border-line focus:border-accent-ink rounded-xl px-4 py-3.5 text-white text-[14px] placeholder-muted focus:outline-none transition-colors"
+                                    className="w-full bg-field border border-line focus:border-accent-ink rounded-xl px-4 py-3.5 text-white text-body placeholder-muted focus:outline-none transition-colors"
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     required
@@ -207,7 +207,7 @@ function ResetPassword() {
                                     type={showPassword ? "text" : "password"}
                                     id="confirm-password"
                                     placeholder="Confirm new password"
-                                    className="w-full bg-field border border-line focus:border-accent-ink rounded-xl px-4 py-3.5 text-white text-[14px] placeholder-muted focus:outline-none transition-colors"
+                                    className="w-full bg-field border border-line focus:border-accent-ink rounded-xl px-4 py-3.5 text-white text-body placeholder-muted focus:outline-none transition-colors"
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
                                     required
@@ -216,7 +216,7 @@ function ResetPassword() {
                             <p className="text-muted text-xs">{PASSWORD_HINT}</p>
 
                             {errorMsg && (
-                                <p className="text-red-400 text-xs flex items-center gap-1.5 pt-1">
+                                <p className="text-danger text-xs flex items-center gap-1.5 pt-1">
                                     <span className="material-symbols-outlined text-[14px]">error</span>
                                     {errorMsg}
                                 </p>
@@ -225,7 +225,7 @@ function ResetPassword() {
                             <button
                                 type="submit"
                                 disabled={submitting || !password || !confirmPassword}
-                                className="w-full bg-accent hover:bg-accent-hover text-on-accent font-bold text-[15px] py-3.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+                                className="w-full bg-accent hover:bg-accent-hover text-on-accent font-semibold text-body py-3.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed mt-2"
                             >
                                 {submitting ? (
                                     <>
@@ -245,7 +245,7 @@ function ResetPassword() {
                         <div className="w-14 h-14 rounded-2xl bg-accent/10 border border-accent-ink/30 flex items-center justify-center text-accent-ink mx-auto">
                             <span className="material-symbols-outlined text-[32px]">check_circle</span>
                         </div>
-                        <h2 className="text-2xl font-bold text-white">Password Updated!</h2>
+                        <h2 className="text-2xl font-semibold text-white">Password Updated!</h2>
                         <p className="text-muted text-sm">
                             Your password has been changed successfully. Redirecting you to sign in…
                         </p>

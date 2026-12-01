@@ -17,10 +17,10 @@ function SubtaskProgress({ task }) {
     const done = subtasks.filter((st) => st.done).length
     return (
         <div className="mt-2">
-            <div className="flex items-center justify-between text-[10px] text-muted mb-1 font-medium">
+            <div className="flex items-center justify-between text-micro text-muted mb-1 font-medium">
                 <span className="flex items-center gap-1">
                     <span className="material-symbols-outlined text-[12px]">format_list_bulleted</span>
-                    Sub-tasks
+                    Checklist
                 </span>
                 <span>{done}/{subtasks.length}</span>
             </div>
@@ -41,13 +41,13 @@ function ScheduleItem({ item, onOpenTask, onOpenEvent }) {
             className="w-full text-left bg-surface1 p-4 rounded-xl border border-line flex flex-col gap-2 cursor-pointer hover:border-line-strong transition-all"
         >
             <div className="flex items-center justify-between">
-                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded flex items-center gap-1 ${isTask ? "bg-accent/20 text-accent-ink" : "bg-purple-500/20 text-purple-400"}`}>
+                <span className={`text-micro font-semibold uppercase tracking-wider px-2 py-0.5 rounded flex items-center gap-1 ${isTask ? "bg-accent/20 text-accent-ink" : "bg-purple-500/20 text-purple-400"}`}>
                     <span className="material-symbols-outlined text-[12px]">{isTask ? "task" : "event"}</span>
                     {isTask ? "Task" : "Event"}
                 </span>
                 <span className="text-xs text-muted font-medium">{time}</span>
             </div>
-            <h3 className="text-sm font-bold text-white mt-1">{item.title}</h3>
+            <h3 className="text-sm font-semibold text-white mt-1">{item.title}</h3>
             {item.description && <p className="text-xs text-muted line-clamp-2">{item.description}</p>}
             {isTask && <SubtaskProgress task={item.task} />}
         </button>
@@ -64,7 +64,7 @@ export function DayScheduleDrawer({ date, items, organizationId, canAddEvent, on
             <div className="w-full max-w-lg bg-raised border-l border-line shadow-2xl h-full flex flex-col text-white" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center justify-between p-6 border-b border-line bg-panel shrink-0">
                     <div>
-                        <h2 className="text-lg font-bold text-white">
+                        <h2 className="text-lg font-semibold text-white">
                             Schedule for {date.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", year: "numeric" })}
                         </h2>
                         <p className="text-xs text-muted mt-0.5">Tasks and events scheduled for this day</p>
@@ -156,23 +156,23 @@ export function TaskDetailsDrawer({ task, onClose, onSubtasksChange, onStatusCha
             <div className="w-full max-w-md bg-raised border-l border-line p-6 flex flex-col justify-between h-full overflow-y-auto text-white" onClick={(e) => e.stopPropagation()}>
                 <div>
                     <div className="flex items-center justify-between pb-4 border-b border-line mb-6">
-                        <h3 className="font-bold text-lg text-white">Task Details</h3>
+                        <h3 className="font-semibold text-lg text-white">Task Details</h3>
                         <button type="button" aria-label="Close" onClick={onClose} className="text-muted hover:text-white cursor-pointer">
                             <span className="material-symbols-outlined">close</span>
                         </button>
                     </div>
-                    <h2 className="text-xl font-bold text-white mb-2">{task.title}</h2>
+                    <h2 className="text-xl font-semibold text-white mb-2">{task.title}</h2>
                     <TaskKeyBar task={task} className="mb-3" />
                     <p className="text-sm text-muted mb-4">{task.description || "No description provided."}</p>
 
                     <div className="mb-6 space-y-3">
                         <h4 className="text-xs font-semibold text-muted uppercase tracking-wider flex items-center gap-1">
                             <span className="material-symbols-outlined text-[14px]">format_list_bulleted</span>
-                            Sub-tasks
+                            Checklist
                         </h4>
                         <div className="bg-panel p-4 rounded-xl border border-line space-y-2">
                             {subtasks.length === 0 ? (
-                                <p className="text-[11px] text-muted italic">No sub-tasks added yet.</p>
+                                <p className="text-caption text-muted italic">Nothing on the checklist yet.</p>
                             ) : (
                                 <div className="space-y-1">
                                     {subtasks.map((st) => (
@@ -194,7 +194,7 @@ export function TaskDetailsDrawer({ task, onClose, onSubtasksChange, onStatusCha
                                                 type="button"
                                                 aria-label={`Delete ${subtaskLabel(st)}`}
                                                 onClick={() => deleteSubtask(st.id)}
-                                                className="opacity-0 group-hover:opacity-100 text-muted hover:text-red-400 w-5 h-5 rounded flex items-center justify-center transition-all cursor-pointer"
+                                                className="opacity-0 group-hover:opacity-100 text-muted hover:text-danger w-5 h-5 rounded flex items-center justify-center transition-all cursor-pointer"
                                             >
                                                 <span className="material-symbols-outlined text-[14px]">delete</span>
                                             </button>
@@ -210,7 +210,7 @@ export function TaskDetailsDrawer({ task, onClose, onSubtasksChange, onStatusCha
                                     onChange={(e) => setNewSubtaskTitle(e.target.value)}
                                     className="flex-1 bg-field border border-line rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-accent-ink transition-all placeholder-muted"
                                 />
-                                <button type="submit" className="px-3 bg-faint text-white rounded-lg text-[11px] font-semibold hover:bg-faint transition-all cursor-pointer flex items-center justify-center gap-1">
+                                <button type="submit" className="px-3 bg-faint text-white rounded-lg text-caption font-semibold hover:bg-faint transition-all cursor-pointer flex items-center justify-center gap-1">
                                     <span className="material-symbols-outlined text-[14px]">add</span>
                                     Add
                                 </button>
@@ -224,10 +224,12 @@ export function TaskDetailsDrawer({ task, onClose, onSubtasksChange, onStatusCha
                             <Select
                                 value={task.status || "todo"}
                                 onChange={(e) => onStatusChange(task.id, e.target.value)}
-                                className="bg-panel border border-line text-white font-bold text-xs rounded-lg px-3 py-1.5 focus:outline-none focus:border-accent-ink uppercase cursor-pointer"
+                                className="bg-panel border border-line text-white font-semibold text-xs rounded-lg px-3 py-1.5 focus:outline-none focus:border-accent-ink uppercase cursor-pointer"
                             >
                                 <option value="todo" className="bg-raised">Backlog / To Do</option>
                                 <option value="in_progress" className="bg-raised">Doing / In Progress</option>
+                                <option value="waiting" className="bg-raised">Waiting</option>
+                                <option value="in_review" className="bg-raised">In Review</option>
                                 <option value="done" className="bg-raised">Done</option>
                             </Select>
                         </div>
@@ -236,12 +238,12 @@ export function TaskDetailsDrawer({ task, onClose, onSubtasksChange, onStatusCha
                             <Select
                                 value={task.priority || "medium"}
                                 onChange={(e) => onPriorityChange(task.id, e.target.value)}
-                                className="bg-panel border border-line text-accent-ink font-bold text-xs rounded-lg px-3 py-1.5 focus:outline-none focus:border-accent-ink uppercase cursor-pointer"
+                                className="bg-panel border border-line text-accent-ink font-semibold text-xs rounded-lg px-3 py-1.5 focus:outline-none focus:border-accent-ink uppercase cursor-pointer"
                             >
                                 <option value="low" className="bg-raised text-white">Low</option>
                                 <option value="medium" className="bg-raised text-white">Medium</option>
-                                <option value="high" className="bg-raised text-amber-400">High</option>
-                                <option value="urgent" className="bg-raised text-red-400">Urgent</option>
+                                <option value="high" className="bg-raised text-warning">High</option>
+                                <option value="urgent" className="bg-raised text-danger">Urgent</option>
                             </Select>
                         </div>
                         <div className="flex justify-between items-center py-2 border-b border-line">

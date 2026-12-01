@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
+import { Button, Chip as UiChip, Dialog, PageHeader } from "../components/ui"
 import Sidebar from "../partials/SidebarRouter"
 import Header from "../partials/header"
 import { TONE_CLASSES, categoryOf, initials, eventStart } from "./generalFormat"
@@ -16,7 +17,7 @@ export function GeneralShell({ page, section = "General Space", icon = "workspac
             <Sidebar onCollapsedChange={setSidebarCollapsed} />
             <div className="flex-1 flex flex-col min-w-0">
                 <Header breadcrumb={{ icon, label: section ? `${section} › ${page}` : page }} insetLeft={inset} />
-                <main className="flex-1 flex flex-col transition-all duration-300 ease-out" style={{ marginLeft: inset }}>
+                <main className="flex-1 flex flex-col transition-all duration-300 ease-out md:ml-[var(--inset)]" style={{ "--inset": `${inset}px` }}>
                     <div className="p-8 space-y-6 max-w-[1400px] w-full mx-auto">{children}</div>
                 </main>
             </div>
@@ -24,54 +25,28 @@ export function GeneralShell({ page, section = "General Space", icon = "workspac
     )
 }
 
+// Thin wrappers so the General Space pages use the shared building blocks
 export function PageHeading({ title, subtitle, actions = null }) {
-    return (
-        <section className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-                <h1 className="text-2xl font-semibold text-white">{title}</h1>
-                {subtitle && <p className="text-muted text-sm mt-1">{subtitle}</p>}
-            </div>
-            {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-        </section>
-    )
+    return <PageHeader title={title} description={subtitle} actions={actions} />
 }
 
 export function PrimaryButton({ icon, children, ...props }) {
-    return (
-        <button type="button" {...props} className="flex items-center gap-2 bg-accent hover:bg-accent-hover text-on-accent font-semibold text-sm px-4 py-2 rounded-lg transition-colors cursor-pointer disabled:opacity-50">
-            {icon && <span className="material-symbols-outlined text-[18px]">{icon}</span>}
-            {children}
-        </button>
-    )
+    return <Button variant="primary" icon={icon} {...props}>{children}</Button>
 }
 
 export function SecondaryButton({ icon, children, ...props }) {
-    return (
-        <button type="button" {...props} className="flex items-center gap-2 border border-line hover:border-line-strong text-white text-sm px-3 py-2 rounded-lg transition-colors cursor-pointer disabled:opacity-50">
-            {icon && <span className="material-symbols-outlined text-[18px]">{icon}</span>}
-            {children}
-        </button>
-    )
+    return <Button variant="secondary" icon={icon} {...props}>{children}</Button>
 }
 
 // Filter chip; aria-pressed tells screen readers which one is on
 export function Chip({ isActive, onClick, children }) {
-    return (
-        <button
-            type="button"
-            aria-pressed={isActive}
-            onClick={onClick}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${isActive ? "bg-accent text-on-accent border-accent-ink" : "border-line text-soft hover:text-white hover:border-line-strong"}`}
-        >
-            {children}
-        </button>
-    )
+    return <UiChip isActive={isActive} onClick={onClick}>{children}</UiChip>
 }
 
 export function CategoryTag({ categories, value }) {
     const category = categoryOf(categories, value)
     return (
-        <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-medium whitespace-nowrap ${TONE_CLASSES[category.tone]}`}>
+        <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-caption font-medium whitespace-nowrap ${TONE_CLASSES[category.tone]}`}>
             {category.label}
         </span>
     )
@@ -79,14 +54,14 @@ export function CategoryTag({ categories, value }) {
 
 export function PinnedTag() {
     return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-accent/10 text-accent-ink border border-accent-ink/30 text-[11px] font-medium">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-accent/10 text-accent-ink border border-accent-ink/30 text-caption font-medium">
             <span className="material-symbols-outlined text-[12px]">push_pin</span>
             Pinned
         </span>
     )
 }
 
-const AVATAR_SIZES = { xs: "w-5 h-5 text-[8px]", sm:"w-7 h-7 text-[10px]", md: "w-10 h-10 text-xs", lg: "w-16 h-16 text-lg" }
+const AVATAR_SIZES = { xs: "w-5 h-5 text-micro", sm:"w-7 h-7 text-micro", md: "w-10 h-10 text-xs", lg: "w-16 h-16 text-lg" }
 
 // Pass `url` when the list already has the photo's link, or `userId` to look
 // it up in the organization's photos (avatars/peoplePhotos.js)
@@ -108,7 +83,7 @@ export function DateBadge({ event }) {
     const start = eventStart(event)
     return (
         <div className="w-12 shrink-0 rounded-lg border border-line bg-raised py-1 text-center">
-            <p className="text-[10px] font-semibold uppercase text-accent-ink">{start.toLocaleDateString([], { month: "short" })}</p>
+            <p className="text-micro font-semibold uppercase text-accent-ink">{start.toLocaleDateString([], { month: "short" })}</p>
             <p className="text-lg font-semibold text-white leading-tight">{start.getDate()}</p>
         </div>
     )
@@ -116,7 +91,7 @@ export function DateBadge({ event }) {
 
 export function ErrorNote({ children, onRetry = null }) {
     return (
-        <p role="alert" className="text-red-400 text-xs flex items-center gap-1.5">
+        <p role="alert" className="text-danger text-xs flex items-center gap-1.5">
             <span className="material-symbols-outlined text-[14px]">error</span>
             {children}
             {onRetry && <button type="button" onClick={onRetry} className="underline hover:no-underline cursor-pointer">Try again</button>}
@@ -126,31 +101,7 @@ export function ErrorNote({ children, onRetry = null }) {
 
 // Centered dialog; Escape or the backdrop closes it
 export function Modal({ title, onClose, children, wide = false }) {
-    useEffect(() => {
-        const onKey = (e) => { if (e.key === "Escape") onClose() }
-        window.addEventListener("keydown", onKey)
-        return () => window.removeEventListener("keydown", onKey)
-    }, [onClose])
-
-    return (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={onClose}>
-            <div
-                role="dialog"
-                aria-modal="true"
-                aria-label={title}
-                onClick={(e) => e.stopPropagation()}
-                className={`w-full ${wide ? "max-w-2xl" : "max-w-lg"} max-h-[90vh] overflow-y-auto bg-panel border border-line rounded-xl p-6`}
-            >
-                <div className="flex items-center justify-between mb-5">
-                    <h2 className="text-lg font-semibold text-white">{title}</h2>
-                    <button type="button" onClick={onClose} aria-label="Close" className="text-muted hover:text-white cursor-pointer">
-                        <span className="material-symbols-outlined">close</span>
-                    </button>
-                </div>
-                {children}
-            </div>
-        </div>
-    )
+    return <Dialog title={title} onClose={onClose} size={wide ? "lg" : "md"}>{children}</Dialog>
 }
 
 export const INPUT_CLASS = "w-full bg-field border border-line focus:border-accent-ink rounded-lg px-3 py-2 text-white text-sm placeholder-muted focus:outline-none transition-colors"
@@ -162,7 +113,7 @@ export function Field({ label, children, hint = null }) {
         <label className="block space-y-1.5">
             <span className="text-xs font-medium text-soft">{label}</span>
             {children}
-            {hint && <span className="block text-[11px] text-muted">{hint}</span>}
+            {hint && <span className="block text-caption text-muted">{hint}</span>}
         </label>
     )
 }

@@ -196,7 +196,7 @@ export default function Select({ value, onChange, className = "", children, disa
                                 onMouseDown={(e) => e.preventDefault()}
                                 onClick={() => choose(index)}
                                 onMouseEnter={() => !option.disabled && setActiveIndex(index)}
-                                className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] select-none transition-colors ${
+                                className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-ui select-none transition-colors ${
                                     option.disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer"
                                 } ${
                                     isSelected

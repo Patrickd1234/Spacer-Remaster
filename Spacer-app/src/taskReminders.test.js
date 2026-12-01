@@ -55,3 +55,17 @@ test("accepts timestamp-style due dates", () => {
     assert.equal(due.length, 1);
     assert.match(due[0].title, /due tomorrow/);
 });
+
+test("a follow-up's own reminder shows once its time has come, dated at that time", () => {
+    const now = new Date(2026, 11, 1, 10, 0)
+    const tasks = [
+        { id: "a", title: "Send proposal", status: "todo", remind_at: new Date(2026, 11, 1, 9, 0).toISOString() },
+        { id: "b", title: "Later", status: "todo", remind_at: new Date(2026, 11, 1, 11, 0).toISOString() },
+        { id: "c", title: "Done", status: "done", remind_at: new Date(2026, 11, 1, 8, 0).toISOString() },
+    ]
+    const reminders = buildTaskReminders(tasks, now).filter((r) => r.kind === "reminder")
+    assert.deepEqual(reminders.map((r) => r.taskId), ["a"])
+    assert.equal(reminders[0].title, "Reminder: \"Send proposal\"")
+    assert.equal(reminders[0].created_at, tasks[0].remind_at)
+    assert.ok(reminders[0].id.startsWith("reminder:at:a:"))
+})

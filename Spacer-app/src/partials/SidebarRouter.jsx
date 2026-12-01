@@ -46,7 +46,7 @@ class ChatWindowBoundary extends Component {
                 <p className="text-white font-semibold text-sm">Messages couldn't open</p>
                 <p className="text-muted text-xs">Reload the page to try again.</p>
                 <div className="flex gap-2">
-                    <button type="button" onClick={() => window.location.reload()} className="px-3 py-1.5 bg-accent hover:bg-accent-hover text-on-accent font-bold text-xs rounded-lg cursor-pointer">
+                    <button type="button" onClick={() => window.location.reload()} className="px-3 py-1.5 bg-accent hover:bg-accent-hover text-on-accent font-semibold text-xs rounded-lg cursor-pointer">
                         Reload
                     </button>
                     <button type="button" onClick={this.props.onClose} className="px-3 py-1.5 border border-line text-white hover:bg-surface1 font-semibold text-xs rounded-lg cursor-pointer">
@@ -58,7 +58,7 @@ class ChatWindowBoundary extends Component {
     }
 }
 
-// P-04: new messages arrive over Realtime (migration 20261126090000); this
+// P-04: new messages arrive over Realtime (migration 20261126090001); this
 // re-fetch only catches anything missed, and is skipped while the tab is hidden
 const DM_POLL_FALLBACK_MS = 15000;
 // Newest messages loaded for an open conversation
@@ -531,11 +531,13 @@ export default function SidebarRouter(props) {
                     onClick={() => setShowChatModal(true)}
                     onPointerEnter={loadMessageHubWindow}
                     onFocus={loadMessageHubWindow}
-                    className="fixed bottom-6 right-6 z-[100] w-14 h-14 rounded-full btn-primary-accent shadow-2xl flex items-center justify-center cursor-pointer transition-all hover:scale-105 active:scale-95 group"
+                    aria-label="Open messages"
+                    title="Messages"
+                    className="fixed bottom-6 right-6 z-[100] w-12 h-12 rounded-full bg-surface1 border border-line-strong text-accent-ink shadow-xl flex items-center justify-center cursor-pointer transition-colors hover:bg-surface2 hover:text-white group"
                 >
                     <span className="material-symbols-outlined text-2xl">forum</span>
                     {getUnreadConversationsCount() > 0 && (
-                        <span className="absolute -top-1 -right-1 bg-red-500 text-[#ffffff] font-extrabold text-[10px] min-w-[20px] h-[20px] rounded-full flex items-center justify-center px-1 border-2 border-panel animate-bounce">
+                        <span className="absolute -top-1 -right-1 bg-danger-fill text-[#ffffff] font-semibold text-micro min-w-[20px] h-[20px] rounded-full flex items-center justify-center px-1 border-2 border-panel">
                             {getUnreadConversationsCount()}
                         </span>
                     )}
