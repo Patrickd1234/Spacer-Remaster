@@ -17,8 +17,10 @@ The flow follows Jira (project templates) and monday.com (board templates): pick
 | First template | **Marketing Customer Log**, then Campaign Planner, then BI, QA last (QA has no screen designs yet). |
 | Customising | **Fixed for now.** Templates ship as the specs define them. Editing a template later makes a new version; existing workspaces keep theirs. |
 
+| Required customer fields (1 Dec 2026) | **Follow the design**: full name, email, phone, customer type, lead source, first contact date and status. Revisit if it proves too strict. In definition version 2. |
+| Follow-up reminders (1 Dec 2026) | **In-app only** (the bell). Email reminders are a later feature: the email provider limits how many can be sent per day. |
+
 Calls made without asking (smallest reasonable reading; easy to change because they live in the definition):
-- Customer required fields: name, email, customer type, status. The Marketing design also stars phone, lead source and first contact date, but both specs say to confirm a stricter required-field policy before enforcing it.
 - A duplicate email in the same workspace warns and offers to open the existing customer; it does not block (the Spacer spec makes this configurable).
 - "Next follow-up" and "Last interaction" are worked out from the follow-ups and interactions, never stored, so they can't drift (Marketing spec, "avoid storing repeated derived values"). Filling "Next follow-up date" on the Add Customer form creates a follow-up.
 - An interaction's "assigned staff" defaults to the person logging it.
@@ -33,7 +35,7 @@ Calls made without asking (smallest reasonable reading; easy to change because t
 
 ## 3. Database changes (milestone T1)
 
-Migration `supabase/migrations/20261201090000_templates_foundation.sql` (rollback in `supabase/rollback/`). **Not applied to live yet**: run `npx supabase db push --remote`. Until then the app treats every project as ordinary and the gallery says the update is needed.
+Migration `supabase/migrations/20261201090000_templates_foundation.sql` (rollback in `supabase/rollback/`). Applied to live on 1 Dec 2026.
 
 | Change | What |
 |---|---|
@@ -58,8 +60,8 @@ The definition JSON lives once in `src/templates/definitions/` and is copied int
 
 | # | What | State |
 |---|---|---|
-| T1 | Foundation: the tables above; gallery, preview, Use template; the workspace's template tabs, a records table per record type (search, filters, sorting and paging in the database, archived view), an add/edit side sheet (checks beside each field, duplicate email warning, reload when someone else saved, archive and restore), a generic Overview and first-pass Reports | Code done, migration not applied |
-| T2 | Marketing Customer Log as designed: the full-page Add/Edit Customer layout, the customer profile (header, interactions, follow-ups, history), Log Interaction that can create a follow-up, follow-up details in the task panel linked to the customer (next actions as the checklist, reminder, completion note), CSV export | Planned |
+| T1 | Foundation: the tables above; gallery, preview, Use template; the workspace's template tabs, a records table per record type (search, filters, sorting and paging in the database, archived view), an add/edit side sheet (checks beside each field, duplicate email warning, reload when someone else saved, archive and restore), a generic Overview and first-pass Reports | Done (dadb38e), applied 1 Dec 2026 |
+| T2 | Marketing Customer Log as designed: the full-page Add/Edit Customer layout, the customer profile (header, interactions, follow-ups, history), Log Interaction that can create a follow-up, follow-up details in the task panel linked to the customer (next actions as the checklist, reminder, completion note), CSV export | Code done; migration `20261201100000_customer_log_v2` not applied |
 | T3 | Campaign Planner: campaigns, activities (tasks), budget and expenses, performance records, campaign files with folders | Planned |
 | T4 | Business Performance Dashboard: KPIs, periods, targets, actuals (add-only), the seven designed screens; formulas and thresholds configurable and labelled "not confirmed" until BI signs them off | Planned |
 | T5 | Executive Reporting: the nine designed screens, review and approval, versions, in-app distribution | Planned |
@@ -72,8 +74,6 @@ Each milestone: tests first for the rules and calculations, migration dry-run on
 
 | Needed by | Question |
 |---|---|
-| T2 | Required customer fields: keep the four above, or also phone, lead source, first contact date as the design stars them? |
-| T2 | Reminders: in-app only, or email too (the design shows "Email & In-app")? |
 | T3 | Campaign currency: one per organization, or per campaign with no totals across currencies? |
 | T3 | Conversion rate denominator (clicks or audience) and ROI's "attributable return". |
 | T4 | Where KPI targets and actuals come from (typed in, uploaded, connected system); each KPI's formula, which direction is good, and the On Track / At Risk / Below Target thresholds; reporting periods. |
@@ -95,3 +95,26 @@ Each milestone: tests first for the rules and calculations, migration dry-run on
 | Entry points | "Templates" in a department's header (team leads and admins), "From a template" in the Create menu, "Templates" in Ctrl+K |
 
 React compiler: in memoised render code, write `loaded ? loaded.x : null` rather than `loaded?.x`; the compiler turned `loaded?.parent_record_id` into a plain `loaded.parent_record_id` check, which crashed the Add sheet (`RecordFormPanel.jsx`).
+
+## 7. Customer Log as designed (T2)
+
+Migration `20261201100000_customer_log_v2` (rollback in `supabase/rollback/`):
+- **Definition version 2** (`definitions/marketing.customer_log.v2.json`): the design's required fields, the page layout (`sections` with a main and a side column), `page: true` for customers (they get their own pages), `newFollowUp` (a new customer's "Next follow-up date"; an interaction's "Follow-up required?"), `followUps` (follow-ups are tasks linked to a customer), and the table's worked-out columns. The one workspace made before (no records yet) moved to version 2; a workspace with records would have kept version 1.
+- `tasks.remind_at` (in-app reminder) and `tasks.completion_note`.
+- `create_record_with_follow_up()`: a record and its follow-up task in one transaction. The task goes in the board's first "to do" column and links to the customer (the new customer itself, or an interaction's customer). Any error, such as a follow-up without a date, undoes both.
+
+Dry run on live (1 Dec 2026, rolled back): the empty workspace moved to version 2; a customer without a phone was refused; a customer with a follow-up became CUS-1 with its task linked in "Created"; an interaction's follow-up linked to its customer; a follow-up without a date was refused and undid its interaction; a reminder in year 0002 was refused.
+
+Screens (inside the project page, addressed by `?record=…`, `templates/recordRoute.js`, so they can be linked and Back works; the tabs stay mounted underneath):
+
+| Address | Screen |
+|---|---|
+| `?record=new&type=customer` | Add New Customer: Customer Information and Marketing & Engagement on the left; Quick Details (first contact, next follow-up date, notes) and Tags on the right |
+| `?record=<id>` | The customer's page: badge, contact strip, Edit, Log Interaction, More (archive/restore); tabs Overview, Interactions, Follow-ups (add one there), History (who changed what); side cards Status (change it in place), Engagement Summary, Next Follow-up |
+| `?record=<id>&view=edit` | Edit Customer, same layout, saved on the loaded version |
+| `?record=<id>&view=log&type=interaction` | Log Interaction: details, Next Steps (follow-up switch, date, name); beside it the customer, their last three interactions, their notes |
+| `?task_id=<follow-up>` | The usual task panel; for a follow-up it adds who it's for (opens their page), the reminder and a completion note. Next actions are the checklist; the status is the board's columns. |
+
+Also: the Customers table opens a customer's page and adds "Last interaction" and "Next follow-up" (worked out from interactions and tasks); Export downloads the filtered records as CSV (up to 5,000; values that would start a formula are prefixed with '); the bell shows a follow-up's reminder to its assignee once its time comes (`taskReminders.js`); Overview's "Recently added" opens records.
+
+Shared form logic is `useRecordForm.js` (the side sheet and the full pages both use it); page layout helpers are in `templateRecordView.js`.

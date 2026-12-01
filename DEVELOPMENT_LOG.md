@@ -594,3 +594,13 @@ Working through the launch list one item at a time; the user reviews each before
   - Checked: `npm test` 425/425 (one earlier run showed a failure while another session was adding tests; the rerun passed), ESLint clean on the changed files, `vite build` passes. Screenshots against the fake backend: dark → light on desktop and back on phone; the button's label flips with it.
   - Code review (/code-review, local): approve; no critical or high findings.
 - Home's background is plain like the rest of the app (user request): `/` taken out of the space-backdrop pages in `src/spaceBackdrop.js` (test updated: Home is plain); only the sign-in / getting-started pages and the start-up loading and two-factor screens keep the stars. Comments in `App.jsx` / `main.jsx` and `docs/DESIGN_SYSTEM.md` ("Space background") updated.
+
+## 2026-12-01
+
+- Department templates, T2: Marketing Customer Log as designed (code in `fe607cc`, committed by a parallel session; migration `20261201100000_customer_log_v2` NOT applied yet: `npx supabase db push --remote`). Details in `Spacer-app/docs/TEMPLATES.md`, section 7.
+  - The user's decisions: required customer fields follow the design (phone, lead source, first contact date added; revisit if too strict); follow-up reminders in-app only, email later because of the daily email limit.
+  - T1's migration was already on live with one empty workspace, so the new rules are definition version 2; that workspace moved to it (a workspace with records would keep version 1).
+  - Database: `tasks.remind_at`, `tasks.completion_note`, `create_record_with_follow_up()` (a record and its follow-up task in one transaction).
+  - Screens at `?record=…` inside the project page: Add/Edit Customer as full pages, the customer's page (Overview, Interactions, Follow-ups, History; Status, Engagement Summary, Next Follow-up), Log Interaction with Next Steps; follow-up details in the task panel (who it's for, reminder, completion note); Customers table with Last interaction, Next follow-up and CSV export; bell reminders for follow-ups.
+  - Dry run on live in a rolled-back transaction: every check behaved (see the doc). Screenshots against a mocked backend found a second React compiler crash (`draft.assigneeId` with no draft), fixed by giving the add-follow-up form its own component.
+  - Checked: `npm test` 429/429, ESLint 0 errors on the changed files, `vite build` passes.
