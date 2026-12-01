@@ -1,5 +1,6 @@
 import { useState } from "react"
 import Select from "../../components/Select"
+import { isUsableDate, EARLIEST_DATE, LATEST_DATE } from "../../dateLimits"
 
 // Shown while tasks are ticked in the List view: change their status,
 // assignee, priority or due date together, or delete them. Each task is
@@ -59,7 +60,9 @@ export default function BulkBar({ count, columns, people, canDelete, onMove, onS
                         type="date"
                         disabled={isBusy}
                         aria-label="Set the due date of the selected tasks"
-                        onChange={(e) => { if (e.target.value) run(() => onSave({ due_date: e.target.value })) }}
+                        min={EARLIEST_DATE}
+                        max={LATEST_DATE}
+                        onChange={(e) => { if (isUsableDate(e.target.value)) run(() => onSave({ due_date: e.target.value })) }}
                         className="bg-transparent border-0 p-0 text-small text-white focus:outline-none focus:ring-0"
                     />
                 </label>

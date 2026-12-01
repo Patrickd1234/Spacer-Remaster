@@ -2,6 +2,7 @@ import { useState } from "react"
 import { AWAY_NOTE_MAX, awayState, dayAfter, dayKeyOf, validateAwayPeriod } from "./availability"
 import { saveMyAwayPeriod } from "./availabilityData"
 import AwayBadge from "./AwayBadge"
+import { EARLIEST_DATE, LATEST_DATE } from "../dateLimits"
 
 const INPUT_CLASS = "w-full bg-field/80 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus-border-primary-accent transition-colors [color-scheme:dark]"
 const LABEL_CLASS = "block text-xs font-semibold text-muted uppercase tracking-wider mb-1.5"
@@ -88,11 +89,11 @@ export default function AvailabilityCard({ userId, period }) {
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
                         <div>
                             <label htmlFor="away-from" className={LABEL_CLASS}>First day away</label>
-                            <input id="away-from" type="date" className={INPUT_CLASS} value={form.from} onChange={set("from")} required />
+                            <input id="away-from" type="date" min={EARLIEST_DATE} max={LATEST_DATE} className={INPUT_CLASS} value={form.from} onChange={set("from")} required />
                         </div>
                         <div>
                             <label htmlFor="away-back-on" className={LABEL_CLASS}>Back on</label>
-                            <input id="away-back-on" type="date" className={INPUT_CLASS} value={form.backOn} min={dayAfter(form.from) || undefined} onChange={set("backOn")} required />
+                            <input id="away-back-on" type="date" className={INPUT_CLASS} value={form.backOn} min={dayAfter(form.from) || EARLIEST_DATE} max={LATEST_DATE} onChange={set("backOn")} required />
                         </div>
                     </div>
                     <div>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { formatTaskDeadline } from "./deadlineLabel";
+import { isUsableDate, EARLIEST_DATE, LATEST_DATE } from "../dateLimits";
 
 // The Deadline value in the task panel. Project managers and admins can set,
 // change or clear it; everyone else only sees it. The database enforces the
@@ -34,7 +35,9 @@ export default function TaskDeadline({ dueDate, canEdit, onSave }) {
                     autoFocus
                     disabled={saving}
                     defaultValue={dueDate ? dueDate.slice(0, 10) : ""}
-                    onChange={(e) => e.target.value && save(e.target.value)}
+                    onChange={(e) => isUsableDate(e.target.value) && save(e.target.value)}
+                    min={EARLIEST_DATE}
+                    max={LATEST_DATE}
                     onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); cancel() } }}
                     aria-label="Task deadline"
                     className="bg-canvas border border-line rounded-md px-2 py-1 text-xs text-white focus:outline-none focus:border-accent-ink/50"

@@ -5,6 +5,7 @@ import {
 } from "./generalFormat"
 import { DateBadge, Modal, Field, INPUT_CLASS, PrimaryButton, SecondaryButton, ErrorNote, CategoryTag, Chip } from "./GeneralParts"
 import Select from "../components/Select"
+import { EARLIEST_DATE, LATEST_DATE } from "../dateLimits"
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 const MAX_CHIPS_PER_DAY = 3
@@ -225,7 +226,7 @@ export function EventForm({ event, defaultDate, onSubmit, onClose }) {
             <form onSubmit={handleSubmit} className="space-y-4">
                 <Field label="Title"><input className={INPUT_CLASS} value={form.title} onChange={set("title")} maxLength={200} required /></Field>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <Field label="Date"><input type="date" className={INPUT_CLASS} value={form.date} onChange={set("date")} required /></Field>
+                    <Field label="Date"><input type="date" className={INPUT_CLASS} value={form.date} min={EARLIEST_DATE} max={LATEST_DATE} onChange={set("date")} required /></Field>
                     <Field label="Category">
                         <Select className={INPUT_CLASS} value={form.category} onChange={set("category")}>
                             {EVENT_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}

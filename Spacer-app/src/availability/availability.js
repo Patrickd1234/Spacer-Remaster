@@ -6,6 +6,7 @@
 //   away_back_on  first day back (not counted as away)
 //   away_note     optional short note ("On leave")
 // Days are "YYYY-MM-DD" strings in the viewer's calendar, so they compare as text.
+import { datesProblem } from "../dateLimits.js"
 
 export const AWAY_NOTE_MAX = 80
 
@@ -78,6 +79,7 @@ export function assignWarning(person, { today, dueDate }) {
 export function validateAwayPeriod({ from, backOn, note }, today) {
     if (!DATE_RE.test(from || "")) return "Choose the first day you're away."
     if (!DATE_RE.test(backOn || "")) return "Choose the day you're back."
+    if (datesProblem(from, backOn)) return datesProblem(from, backOn)
     if (backOn <= from) return "The day you're back must be after the first day away."
     if (backOn <= today) return "That period is already over."
     if ((note || "").trim().length > AWAY_NOTE_MAX) return `Keep the note to ${AWAY_NOTE_MAX} characters.`

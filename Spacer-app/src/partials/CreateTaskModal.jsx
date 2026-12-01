@@ -3,6 +3,7 @@ import { supabase, getSessionUser } from "../supabase";
 import Select from "../components/Select";
 import { useAwayPeriods } from "../availability/availabilityData";
 import { assignWarning, assigneeOptionLabel, dayKeyOf, withAvailability } from "../availability/availability";
+import { dateProblem, EARLIEST_DATE, LATEST_DATE } from "../dateLimits";
 
 const byName = (a, b) => (a.name || "").localeCompare(b.name || "", undefined, { sensitivity: "base" });
 
@@ -232,6 +233,10 @@ export default function CreateTaskModal({ projectId, organizationId: organizatio
             setError("Please specify a task name.");
             return;
         }
+        if (dateProblem(dueDate)) {
+            setError(dateProblem(dueDate));
+            return;
+        }
 
         const finalProjectId = projectId || selectedProjectId;
 
@@ -367,7 +372,7 @@ export default function CreateTaskModal({ projectId, organizationId: organizatio
                     </div>
                     <div>
                         <Label htmlFor="task-due-date">Due Date</Label>
-                        <input id="task-due-date" className={`${fieldClass} [color-scheme:dark]`} type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+                        <input id="task-due-date" className={`${fieldClass} [color-scheme:dark]`} type="date" min={EARLIEST_DATE} max={LATEST_DATE} value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
                     </div>
                     <div>
                         <Label>Priority</Label>

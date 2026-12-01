@@ -1,5 +1,6 @@
 // Pure helpers for the General Space pages (Overview, Announcements,
 // Company Calendar, Directory). No imports, so `npm test` can load them.
+import { dateProblem } from "../dateLimits.js"
 
 export const ANNOUNCEMENT_CATEGORIES = [
     { value: "company_update", label: "Company Updates", tone: "blue" },
@@ -177,6 +178,7 @@ export function validateEvent({ title, date, startTime, endTime, allDay, meeting
     if (!title.trim()) return "Add a title."
     if (title.trim().length > TITLE_MAX) return `Keep the title under ${TITLE_MAX} characters.`
     if (!date) return "Pick a date."
+    if (dateProblem(date)) return dateProblem(date)
     if (!allDay && !startTime) return "Add a start time, or mark it as all day."
     if (!allDay && endTime && endTime < startTime) return "The end time is before the start time."
     if (meetingUrl.trim() && !isHttpsUrl(meetingUrl.trim())) return "Meeting links must start with https://"

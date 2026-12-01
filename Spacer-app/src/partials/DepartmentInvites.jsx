@@ -5,6 +5,7 @@ import { fetchMyDepartmentInvites, fetchDepartmentPeople, respondToDepartmentInv
 import { announceProjectCreated } from "../appEvents"
 import MemberPicker from "./createProject/MemberPicker"
 import { toggleMember } from "../newProject"
+import { EARLIEST_DATE, LATEST_DATE } from "../dateLimits"
 
 const fieldClass = "w-full bg-canvas border border-line rounded-lg px-3 py-2 text-ui text-white focus:outline-none focus:border-accent-ink/50 transition-all"
 const buttonClass = "px-md py-1.5 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
@@ -59,7 +60,7 @@ function AcceptForm({ invite, isSaving, onConfirm, onBack }) {
                 </label>
                 <label className="space-y-1">
                     <span className="block text-caption text-muted">Due</span>
-                    <input type="date" className={`${fieldClass} [color-scheme:dark]`} value={dueDate} max={invite.project_due_date || undefined} onChange={(e) => setDueDate(e.target.value)} />
+                    <input type="date" className={`${fieldClass} [color-scheme:dark]`} value={dueDate} min={EARLIEST_DATE} max={invite.project_due_date || LATEST_DATE} onChange={(e) => setDueDate(e.target.value)} />
                 </label>
             </div>
             <div className="space-y-1.5">

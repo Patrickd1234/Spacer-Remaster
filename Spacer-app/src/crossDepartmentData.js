@@ -1,4 +1,5 @@
 import { supabase } from "./supabase"
+import { dateProblem } from "./dateLimits"
 
 // Reads and writes for cross-department projects (migration 20261120100000).
 // Each call resolves to { error: string | null } (plus data where it reads),
@@ -185,6 +186,7 @@ export async function setDepartmentSignOff(projectId, teamSpaceId, isSignedOff) 
  * otherwise it is invited. Resolves to { status: "active" | "invited", error }.
  */
 export async function addProjectDepartment({ projectId, teamSpaceId, leadId = null, dueDate = null }) {
+    if (dateProblem(dueDate)) return { status: null, error: dateProblem(dueDate) }
     const { data, error } = await supabase.rpc("add_project_department", {
         p_project_id: projectId, p_team_space_id: teamSpaceId, p_lead_id: leadId || null, p_due_date: dueDate || null,
     })
@@ -197,6 +199,7 @@ export async function addProjectDepartment({ projectId, teamSpaceId, leadId = nu
  * department's lead). `changes`: { lead_id?, due_date? }.
  */
 export async function updateProjectDepartment(projectId, teamSpaceId, changes) {
+    if (dateProblem(changes.due_date)) return { error: dateProblem(changes.due_date) }
     const { data, error } = await supabase
         .from("project_departments")
         .update(changes)

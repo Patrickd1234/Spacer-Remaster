@@ -2,6 +2,7 @@
 // repeating events on calendars. Only imports other pure helpers, so `npm test`
 // can load it.
 import { dayKey, addDays, eventStart, isHttpsUrl, TITLE_MAX } from "../general/generalFormat.js"
+import { dateProblem } from "../dateLimits.js"
 
 export const DESCRIPTION_MAX = 250
 export const AGENDA_MAX_ITEMS = 20
@@ -82,6 +83,7 @@ export function validateMeeting(form, now = new Date(), { isNew = true } = {}) {
     if (form.title.trim().length > TITLE_MAX) return `Keep the title under ${TITLE_MAX} characters.`
     if (form.description.length > DESCRIPTION_MAX) return `Keep the description under ${DESCRIPTION_MAX} characters.`
     if (!form.date) return "Pick a date."
+    if (dateProblem(form.date)) return dateProblem(form.date)
     if (!form.time) return "Pick a start time."
     if (Number.isNaN(startOf(form).getTime())) return "That date or time isn't valid."
     if (!(form.duration > 0 && form.duration <= MAX_DURATION_MINUTES)) return "Pick a duration."

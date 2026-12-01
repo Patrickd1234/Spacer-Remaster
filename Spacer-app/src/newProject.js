@@ -7,6 +7,7 @@
 // department first. leadId undefined = that department's default lead; "" = no
 // lead. isInvite: the user can't create projects there, so it's invited.
 import { daysBetween } from "./crossDepartment.js"
+import { datesProblem } from "./dateLimits.js"
 
 /**
  * The picked departments that still fit: the lead falls back to the first
@@ -48,6 +49,8 @@ export function newProjectProblem({ name, deadline, projectLeadId, description =
     if (departments.length === 0) return "You can only create projects in a department where you're a team lead or admin."
     if (!projectLeadId) return "Please pick the project lead."
     if (!deadline && !(isDeadlineOptional && departments.length === 1)) return "Please pick the overall deadline."
+    const badDate = datesProblem(deadline, ...departments.map((d) => d.dueDate))
+    if (badDate) return badDate
     if (String(description || "").trim().length > DESCRIPTION_MAX) return `The description can be at most ${DESCRIPTION_MAX} characters.`
     const leadless = departments.find((d) => !d.isInvite && d.hasPeople && !d.leadId)
     if (leadless) return `Please pick a lead for ${nameOf(leadless.teamSpaceId)}.`

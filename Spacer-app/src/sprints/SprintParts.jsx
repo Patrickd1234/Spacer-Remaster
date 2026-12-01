@@ -3,6 +3,7 @@ import Select from "../components/Select"
 import { Modal, Field, INPUT_CLASS, PrimaryButton, SecondaryButton, ErrorNote } from "../general/GeneralParts"
 import { POINT_OPTIONS, NAME_MAX, GOAL_MAX, validateSprint, sprintTotals, dateRange } from "./sprintMath"
 import { statusGroup } from "../taskStatuses"
+import { EARLIEST_DATE, LATEST_DATE } from "../dateLimits"
 
 // Pieces of the Sprint tab. They only render and report clicks; SprintTab owns the data.
 
@@ -101,8 +102,8 @@ export function SprintFormModal({ sprint, defaults, onSubmit, onClose }) {
                     <textarea className={`${INPUT_CLASS} min-h-[72px]`} value={form.goal} onChange={set("goal")} maxLength={GOAL_MAX} placeholder="e.g. Customers can pay by card at checkout" />
                 </Field>
                 <div className="grid grid-cols-2 gap-4">
-                    <Field label="Starts"><input type="date" className={INPUT_CLASS} value={form.startsOn} onChange={set("startsOn")} required /></Field>
-                    <Field label="Ends"><input type="date" className={INPUT_CLASS} value={form.endsOn} onChange={set("endsOn")} required /></Field>
+                    <Field label="Starts"><input type="date" className={INPUT_CLASS} value={form.startsOn} min={EARLIEST_DATE} max={LATEST_DATE} onChange={set("startsOn")} required /></Field>
+                    <Field label="Ends"><input type="date" className={INPUT_CLASS} value={form.endsOn} min={EARLIEST_DATE} max={LATEST_DATE} onChange={set("endsOn")} required /></Field>
                 </div>
                 {errorMsg && <ErrorNote>{errorMsg}</ErrorNote>}
                 <div className="flex justify-end gap-2">

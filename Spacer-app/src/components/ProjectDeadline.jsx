@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { describeDeadline } from "./deadlineLabel";
+import { isUsableDate, EARLIEST_DATE, LATEST_DATE } from "../dateLimits";
 
 const TONE_CLASS = {
     normal: "border-line text-soft",
@@ -35,7 +36,9 @@ export default function ProjectDeadline({ dueDate, canEdit, onSave }) {
                     autoFocus
                     disabled={saving}
                     defaultValue={dueDate ? dueDate.slice(0, 10) : ""}
-                    onChange={(e) => e.target.value && save(e.target.value)}
+                    onChange={(e) => isUsableDate(e.target.value) && save(e.target.value)}
+                    min={EARLIEST_DATE}
+                    max={LATEST_DATE}
                     onKeyDown={(e) => e.key === "Escape" && setIsEditing(false)}
                     aria-label="Project deadline"
                     className="bg-canvas border border-line rounded-md px-2 py-1 text-xs text-white focus:outline-none focus:border-accent-ink/50 [color-scheme:dark]"

@@ -1,5 +1,6 @@
 import { supabase } from "./supabase"
 import { readable } from "./crossDepartmentData"
+import { dateProblem } from "./dateLimits"
 
 // Invites for a department to work on a project (migration
 // 20261124130000_department_invites). Each call resolves to { error } (plus
@@ -42,6 +43,7 @@ export async function fetchDepartmentPeople(teamSpaceId) {
  * memberIds null keeps the inviter's proposal.
  */
 export async function respondToDepartmentInvite({ projectId, teamSpaceId, isAccepting, leadId = null, dueDate = null, memberIds = null }) {
+    if (isAccepting && dateProblem(dueDate)) return { error: dateProblem(dueDate) }
     const { error } = await supabase.rpc("respond_to_department_invite", {
         p_project_id: projectId,
         p_team_space_id: teamSpaceId,

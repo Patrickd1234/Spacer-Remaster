@@ -1,6 +1,7 @@
 // Sprint numbers: progress, burndown, velocity and planning defaults.
 // No Supabase imports, so it runs under `node --test`.
 // Days are local "YYYY-MM-DD" strings, like the sprints' starts_on / ends_on.
+import { datesProblem } from "../dateLimits.js"
 
 // Same set as the tasks_story_points_check constraint
 export const POINT_OPTIONS = [0, 1, 2, 3, 5, 8, 13, 21]
@@ -105,6 +106,7 @@ export function validateSprint({ name, goal, startsOn, endsOn }) {
     if (name.trim().length > NAME_MAX) return `Keep the name under ${NAME_MAX} characters.`
     if ((goal || "").length > GOAL_MAX) return `Keep the goal under ${GOAL_MAX} characters.`
     if (!startsOn || !endsOn) return "Pick a start and end date."
+    if (datesProblem(startsOn, endsOn)) return datesProblem(startsOn, endsOn)
     if (endsOn < startsOn) return "The end date is before the start date."
     return null
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import Select from "./Select"
 import { setDepartmentSignOff, updateProjectDepartment, removeProjectDepartment } from "../crossDepartmentData"
 import { fetchDepartmentPeople } from "../departmentInvitesData"
+import { EARLIEST_DATE, LATEST_DATE } from "../dateLimits"
 
 const fieldClass = "w-full bg-canvas border border-line rounded-lg px-3 py-2 text-small text-white focus:outline-none focus:border-accent-ink/50 transition-all"
 const linkClass = "text-caption font-semibold hover:underline disabled:opacity-50 cursor-pointer"
@@ -47,7 +48,7 @@ function EditForm({ projectId, summary, projectDueDate, canChangeLead, onDone, o
             )}
             <label className="block space-y-1">
                 <span className="block text-caption text-muted">Due</span>
-                <input type="date" className={`${fieldClass} [color-scheme:dark]`} value={dueDate} max={projectDueDate || undefined} onChange={(e) => setDueDate(e.target.value)} />
+                <input type="date" className={`${fieldClass} [color-scheme:dark]`} value={dueDate} min={EARLIEST_DATE} max={projectDueDate || LATEST_DATE} onChange={(e) => setDueDate(e.target.value)} />
             </label>
             {error && <p role="alert" className="text-caption text-danger">{error}</p>}
             <div className="flex gap-sm">

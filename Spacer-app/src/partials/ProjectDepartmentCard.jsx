@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import Select from "../components/Select"
 import MemberPicker from "./createProject/MemberPicker"
 import { selectedMemberIds, toggleMember } from "../newProject"
+import { EARLIEST_DATE, LATEST_DATE } from "../dateLimits"
 
 const fieldClass = "w-full bg-canvas border border-line rounded-lg px-3 py-2 text-ui text-white focus:outline-none focus:border-accent-ink/50 transition-all"
 const tagClass = "shrink-0 px-2 py-0.5 rounded-full text-micro font-semibold tracking-wider"
@@ -119,7 +120,8 @@ export default function ProjectDepartmentCard({
                                 type="date"
                                 className={`${fieldClass} [color-scheme:dark]`}
                                 value={department.dueDate || ""}
-                                max={maxDate || undefined}
+                                min={EARLIEST_DATE}
+                                max={maxDate || LATEST_DATE}
                                 onChange={(e) => onChange({ dueDate: e.target.value })}
                             />
                         </label>

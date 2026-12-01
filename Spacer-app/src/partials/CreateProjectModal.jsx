@@ -14,6 +14,7 @@ import { createWorkspace } from "../templates/templatesData"
 import ProjectDepartmentCard from "./ProjectDepartmentCard"
 import useOrganizationPeople, { asLeadRows } from "./createProject/useOrganizationPeople"
 import DepartmentPicker from "./createProject/DepartmentPicker"
+import { EARLIEST_DATE, LATEST_DATE } from "../dateLimits"
 
 const fieldClass = "w-full bg-canvas border border-line rounded-lg px-3 py-2 text-ui text-white focus:outline-none focus:border-accent-ink/50 transition-all placeholder:text-muted/50"
 const nameOfTeam = (teamSpaces, id) => teamSpaces.find((t) => String(t.id) === String(id))?.name || "Department"
@@ -181,7 +182,7 @@ export default function CreateProjectModal({ onClose, template = null, initialDe
                 </div>
                 <div>
                     <FieldLabel htmlFor="deadline">Overall deadline {isDeadlineOptional ? <span className="text-muted">(optional)</span> : <Required />}</FieldLabel>
-                    <input id="deadline" className={`${fieldClass} [color-scheme:dark]`} type="date" value={deadline} onChange={(e) => changeDeadline(e.target.value)} />
+                    <input id="deadline" className={`${fieldClass} [color-scheme:dark]`} type="date" value={deadline} min={EARLIEST_DATE} max={LATEST_DATE} onChange={(e) => changeDeadline(e.target.value)} />
                     <p className="text-caption text-muted mt-1.5">All department due dates must be on or before this date.</p>
                 </div>
                 <div>

@@ -3,6 +3,7 @@ import Select from "../../components/Select"
 import PersonPhoto from "../../avatars/PersonPhoto"
 import { TaskKeyText } from "../TaskKeyBar"
 import QuickAddTask from "./QuickAddTask"
+import { isUsableDate, EARLIEST_DATE, LATEST_DATE } from "../../dateLimits"
 
 // The List view: tasks in groups (status, assignee, priority, department or
 // none), each row editable where it sits like a ClickUp list or a Jira list:
@@ -106,7 +107,13 @@ function TaskRow({ task, ctx }) {
                     value={due}
                     disabled={!can.editDeadline(task)}
                     aria-label={`Due date of ${task.title}`}
-                    onChange={(e) => run(() => handlers.onDeadline(task, e.target.value || null))}
+                    min={EARLIEST_DATE}
+                    max={LATEST_DATE}
+                    onChange={(e) => {
+                        // Saved once it's a whole usable date (or cleared), not on every key of the year
+                        const next = e.target.value
+                        if (next === "" || isUsableDate(next)) run(() => handlers.onDeadline(task, next || null))
+                    }}
                     className={`w-full min-h-[30px] bg-transparent hover:bg-surface2/70 border border-transparent hover:border-line rounded-md px-1.5 py-0.5 text-small focus:outline-none focus:border-accent-ink/60 disabled:hover:bg-transparent disabled:hover:border-transparent ${isOverdue ? "text-danger font-semibold" : due ? "text-soft" : "text-muted"}`}
                 />
             </td>
