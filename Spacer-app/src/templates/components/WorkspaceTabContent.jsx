@@ -1,6 +1,7 @@
 import { EmptyState } from "../../components/ui"
 import RecordsTab from "./RecordsTab"
 import { WorkspaceOverview, WorkspaceReports } from "./WorkspaceSummaryTabs"
+import { RecordStatsRow, WorkspaceBudgetTab, WorkspacePerformanceTab } from "./WorkspaceCampaignTabs"
 
 /**
  * The content of one of a template's own tabs on the project page (the
@@ -15,6 +16,8 @@ export default function WorkspaceTabContent({ tab, definition, projectId, people
         }
         case "records":
             return (
+                <div className="space-y-4">
+                {tab.stats && <RecordStatsRow projectId={projectId} recordTypeKey={tab.recordType} stats={tab.stats} />}
                 <RecordsTab
                     key={tab.recordType}
                     projectId={projectId}
@@ -27,9 +30,14 @@ export default function WorkspaceTabContent({ tab, definition, projectId, people
                     tasks={tasks}
                     onTaskCreated={onTaskCreated}
                 />
+                </div>
             )
         case "reports":
             return <WorkspaceReports projectId={projectId} definition={definition} />
+        case "budget":
+            return <WorkspaceBudgetTab projectId={projectId} definition={definition} />
+        case "performance":
+            return <WorkspacePerformanceTab projectId={projectId} />
         default:
             return <EmptyState isFramed icon="help" title={`This template's "${tab.label}" tab isn't supported by this version of Spacer.`} />
     }

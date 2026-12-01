@@ -49,6 +49,32 @@ function TagsInput({ id, value, onChange, isDisabled, describedBy }) {
     )
 }
 
+// Several options picked by toggling chips (a campaign's channels)
+function MultiChoiceInput({ id, field, value, onChange, isDisabled, describedBy, hasError }) {
+    const picked = new Set(value)
+    const toggle = (option) => onChange(picked.has(option) ? value.filter((v) => v !== option) : [...value, option])
+    return (
+        <div id={id} role="group" aria-describedby={describedBy} aria-label={field.label} className={`flex flex-wrap gap-2 rounded-lg ${hasError ? "ring-1 ring-danger/70 p-1" : ""}`}>
+            {field.options.map((option) => {
+                const isOn = picked.has(option.value)
+                return (
+                    <button
+                        key={option.value}
+                        type="button"
+                        aria-pressed={isOn}
+                        disabled={isDisabled}
+                        onClick={() => toggle(option.value)}
+                        className={`h-8 px-3 rounded-lg border text-small font-medium transition-colors cursor-pointer disabled:opacity-60 ${isOn ? "border-accent-ink/60 bg-accent/10 text-white" : "border-line text-soft hover:text-white hover:bg-line/60"}`}
+                    >
+                        {isOn && <span className="material-symbols-outlined text-[14px] align-[-2px] mr-1" aria-hidden="true">check</span>}
+                        {option.label}
+                    </button>
+                )
+            })}
+        </div>
+    )
+}
+
 /** The input for one template field; `people` [{ id, name }] for person fields */
 export default function RecordFieldInput({ field, value, onChange, onBlur, error, people = [], isDisabled = false }) {
     const id = `field-${field.key}`
@@ -83,6 +109,9 @@ export default function RecordFieldInput({ field, value, onChange, onBlur, error
         case "tags":
             input = <TagsInput id={id} value={value} onChange={onChange} isDisabled={isDisabled} describedBy={describedBy} />
             break
+        case "multichoice":
+            input = <MultiChoiceInput id={id} field={field} value={value} onChange={onChange} isDisabled={isDisabled} describedBy={describedBy} hasError={Boolean(error)} />
+            break
         case "boolean":
             input = <input {...common} type="checkbox" className="w-4 h-4 accent-[rgb(var(--c-accent))]" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
             break
@@ -102,7 +131,7 @@ export default function RecordFieldInput({ field, value, onChange, onBlur, error
     }
 
     return (
-        <div className={field.type === "longtext" || field.type === "tags" ? "sm:col-span-2" : ""}>
+        <div className={["longtext", "tags", "multichoice"].includes(field.type) ? "sm:col-span-2" : ""}>
             <label htmlFor={id} className="block text-small text-soft mb-1.5">
                 {field.label}
                 {field.required && <span className="text-danger" aria-hidden="true"> *</span>}

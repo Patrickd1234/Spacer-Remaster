@@ -12,8 +12,9 @@ import { ToneChip } from "./TemplateParts"
  * one. Archived records open read-only; managers can restore them. Saves are
  * checked against the version that was loaded (useRecordForm).
  */
-export default function RecordFormPanel({ projectId, recordType, parentType = null, parentChoices = [], record = null, people, currentUserId, canEdit, canManage, onClose, onSaved, onOpenRecord }) {
-    const form = useRecordForm({ projectId, recordType, parentType, record, currentUserId, canEdit })
+// fixedParentId: the parent is given (an expense added on its campaign's page), so no picker
+export default function RecordFormPanel({ projectId, recordType, parentType = null, parentChoices = [], fixedParentId = null, record = null, people, currentUserId, canEdit, canManage, onClose, onSaved, onOpenRecord }) {
+    const form = useRecordForm({ projectId, recordType, parentType, record, fixedParentId, currentUserId, canEdit })
     const [isConfirmingDiscard, setIsConfirmingDiscard] = useState(false)
     const panelRef = useRef(null)
     const loaded = form.loaded
@@ -66,7 +67,7 @@ export default function RecordFormPanel({ projectId, recordType, parentType = nu
 
                 <div className="flex-1 overflow-y-auto px-5 py-4 space-y-6">
                     <RecordFormNotices form={form} recordType={recordType} onOpenRecord={onOpenRecord} />
-                    {parentType && <ParentPicker form={form} parentType={parentType} choices={parentChoices} />}
+                    {parentType && !fixedParentId && <ParentPicker form={form} parentType={parentType} choices={parentChoices} />}
                     {formSections(recordType).map((section) => (
                         <div key={section.key} className="space-y-4">
                             <FieldGrid form={form} fields={section.fields} people={people} />

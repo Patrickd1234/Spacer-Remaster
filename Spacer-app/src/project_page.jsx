@@ -87,6 +87,8 @@ const TASK_KEY_COLUMNS = "task_key_scope, task_number"
 const PANEL_TASK_COLUMNS = "column_id, parent_task_id, updated_at"
 // A template workspace's follow-ups (migrations 20261201090000, 20261201100000)
 const FOLLOW_UP_TASK_COLUMNS = "record_id, remind_at, completion_note"
+// An activity's type and channel (migration 20261201110000)
+const ACTIVITY_TASK_COLUMNS = "template_fields"
 // Tabs every project has, which a link may open (?tab=…)
 const LINKABLE_TABS = ["summary", "tasks", "timeline", "resolve"]
 
@@ -98,6 +100,7 @@ const ACTIVITY_RELOAD_DELAY_MS = 500
 async function loadProjectTasks(projectId) {
     let result = { data: null, error: null }
     for (const columns of [
+        `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PANEL_TASK_COLUMNS}, ${FOLLOW_UP_TASK_COLUMNS}, ${ACTIVITY_TASK_COLUMNS}`,
         `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PANEL_TASK_COLUMNS}, ${FOLLOW_UP_TASK_COLUMNS}`,
         `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PANEL_TASK_COLUMNS}`,
         `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}`,
@@ -2123,7 +2126,7 @@ function ProjectPage() {
                             onAdjustDueDate={() => openPanelControl("#task-due-date button")}
                         />
                         {selectedTask.record_id && (
-                            <FollowUpTaskSection task={selectedTask} canEdit={canAddTasks === true} onSave={(changes) => saveTask(selectedTask.id, changes)} />
+                            <FollowUpTaskSection task={selectedTask} config={workspace.definition ? workspace.definition.followUps ?? null : null} canEdit={canAddTasks === true} onSave={(changes) => saveTask(selectedTask.id, changes)} />
                         )}
                         </>
                     )}

@@ -18,6 +18,8 @@ The flow follows Jira (project templates) and monday.com (board templates): pick
 | Customising | **Fixed for now.** Templates ship as the specs define them. Editing a template later makes a new version; existing workspaces keep theirs. |
 
 | Required customer fields (1 Dec 2026) | **Follow the design**: full name, email, phone, customer type, lead source, first contact date and status. Revisit if it proves too strict. In definition version 2. |
+| Campaign currency (1 Dec 2026) | **Per campaign.** Money is never added up across currencies: totals are shown per currency. |
+| Campaign formulas (1 Dec 2026, Claude's suggestion, the user agreed to start from it) | Conversion rate = conversions ÷ clicks; cost per lead = spent ÷ leads; ROI = (revenue recorded on performance records − spent) ÷ spent; spend rate = spent ÷ budget. Each is "N/A" when what it divides by is zero or missing. Worked out in the app (`campaignMetrics.js`), never stored, so changing one is one edit. |
 | Follow-up reminders (1 Dec 2026) | **In-app only** (the bell). Email reminders are a later feature: the email provider limits how many can be sent per day. |
 
 Calls made without asking (smallest reasonable reading; easy to change because they live in the definition):
@@ -62,7 +64,8 @@ The definition JSON lives once in `src/templates/definitions/` and is copied int
 |---|---|---|
 | T1 | Foundation: the tables above; gallery, preview, Use template; the workspace's template tabs, a records table per record type (search, filters, sorting and paging in the database, archived view), an add/edit side sheet (checks beside each field, duplicate email warning, reload when someone else saved, archive and restore), a generic Overview and first-pass Reports | Done (dadb38e), applied 1 Dec 2026 |
 | T2 | Marketing Customer Log as designed: the full-page Add/Edit Customer layout, the customer profile (header, interactions, follow-ups, history), Log Interaction that can create a follow-up, follow-up details in the task panel linked to the customer (next actions as the checklist, reminder, completion note), CSV export | Code done; migration `20261201100000_customer_log_v2` not applied |
-| T3 | Campaign Planner: campaigns, activities (tasks), budget and expenses, performance records, campaign files with folders | Planned |
+| T3a | Campaign Planner: campaigns, activities (tasks with a type and channel), budget and expenses, performance records, workspace-wide Budget and Performance | Code done; migration `20261201110000_campaign_planner` not applied |
+| T3b | Campaign files with folders (the design's Files tab) | Planned |
 | T4 | Business Performance Dashboard: KPIs, periods, targets, actuals (add-only), the seven designed screens; formulas and thresholds configurable and labelled "not confirmed" until BI signs them off | Planned |
 | T5 | Executive Reporting: the nine designed screens, review and approval, versions, in-app distribution | Planned |
 | T6 | QA: Project Task Tracker, Test Case Template, Test Execution Tracker (needs screen designs first) | Planned |
@@ -74,8 +77,8 @@ Each milestone: tests first for the rules and calculations, migration dry-run on
 
 | Needed by | Question |
 |---|---|
-| T3 | Campaign currency: one per organization, or per campaign with no totals across currencies? |
-| T3 | Conversion rate denominator (clicks or audience) and ROI's "attributable return". |
+| T3b | Campaign files: size and type limits, and whether folders can nest. |
+| T3a | Campaign cover image (the design has one): add it with the files work in T3b? |
 | T4 | Where KPI targets and actuals come from (typed in, uploaded, connected system); each KPI's formula, which direction is good, and the On Track / At Risk / Below Target thresholds; reporting periods. |
 | T5 | Who reviews and approves executive reports; one reviewer or several in turn; whether "Changes Requested" is a status (the BI spec has it, the Spacer spec doesn't); email or in-app distribution; export format. |
 | T6 | Screen designs for the QA templates; whether a failed test must link a defect; who may approve a release and whether people may approve their own. |
@@ -118,3 +121,21 @@ Screens (inside the project page, addressed by `?record=…`, `templates/recordR
 Also: the Customers table opens a customer's page and adds "Last interaction" and "Next follow-up" (worked out from interactions and tasks); Export downloads the filtered records as CSV (up to 5,000; values that would start a formula are prefixed with '); the bell shows a follow-up's reminder to its assignee once its time comes (`taskReminders.js`); Overview's "Recently added" opens records.
 
 Shared form logic is `useRecordForm.js` (the side sheet and the full pages both use it); page layout helpers are in `templateRecordView.js`.
+
+## 8. Campaign Planner (T3a)
+
+Migration `20261201110000_campaign_planner` (rollback in `supabase/rollback/`):
+- **The definition** (`definitions/marketing.campaign_planner.v1.json`), now available in the gallery. Record types: campaign (its own pages), expense and performance record (children of a campaign, added in the side sheet on its page). Activities are tasks linked to a campaign with a type (required) and channel. The board's columns: Not Started, In Progress, In Review, Completed.
+- **Rules across fields**, checked by `template_record_check()` and `templateEngine.js` alike: a campaign's end date can't be before its start date; a campaign needs an owner once it leaves Draft. Earlier definitions have no rules, so nothing changes for them.
+- **`tasks.template_fields`**: an activity's type and channel, checked against the definition by `tasks_guard_record()` (only on a task linked to a record).
+
+Dry run on live (1 Dec 2026, rolled back): a new campaign workspace got the four columns; a draft without an owner saved, then Active without an owner was refused and with one saved; an end date before the start and a campaign without channels were refused; an expense and a performance record (PRF-1) saved; an activity with a type and channel saved, an unknown type and a type on an unlinked task were refused; Customer Log records still saved. The badge, summary-strip and stats keys were added to the definition after that run; they only steer screens.
+
+Screens:
+- **Campaigns** (landing): Total, Active, Upcoming (draft or planned, starting within 30 days) and Completed over every campaign, then the campaigns table (channels as text), with Add campaign and Export.
+- **Add / Edit Campaign**: Campaign Information and Target Audience on the left; Channels (toggle chips, at least one) and Budget (amount and currency) on the right.
+- **A campaign's page**: status badge, description, a strip with Objective, Timeline, Channels and Owner; tabs Overview, Activities (type and channel shown and asked for), Budget (total, spent, remaining, spend rate; budget against spend; spend by category; expense records with a total), Performance (six totals; one metric's trend at a time with a hover readout; Key Figures with the formulas written under each; performance records), History.
+- **Activities** (workspace tab): the project's board with the four columns; the task panel of an activity shows its campaign, type, channel, reminder and completion note.
+- **Budget** and **Performance** (workspace tabs): one row per campaign in its own currency, totals per currency, the agreed rates per campaign.
+
+Generic engine additions used here: `rules`, `multichoice` fields, `badgeField`, `summaryFields`, `profileTabs` (overview, workItems, budget, performance, history), `addInPanel` children, a records tab's `stats`, and `followUps.fields`.

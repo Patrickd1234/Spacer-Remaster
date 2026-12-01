@@ -11,11 +11,20 @@ export function ToneChip({ tone = "muted", children }) {
 }
 
 /** One field's value as it reads in a table cell or a details list */
-export function FieldValue({ field, value, peopleById }) {
+// isCompact: several options as one line of text (table cells)
+export function FieldValue({ field, value, peopleById, isCompact = false }) {
     if (isEmptyValue(value)) return <span className="text-faint">—</span>
     if (field.type === "choice") {
         const option = optionOf(field, value)
         return option?.tone ? <ToneChip tone={option.tone}>{option.label}</ToneChip> : <span>{option?.label ?? value}</span>
+    }
+    if (field.type === "multichoice" && isCompact) return <span>{valueText(field, value, peopleById)}</span>
+    if (field.type === "multichoice") {
+        return (
+            <span className="flex flex-wrap gap-1">
+                {value.map((v) => <ToneChip key={v} tone="muted">{optionOf(field, v)?.label ?? v}</ToneChip>)}
+            </span>
+        )
     }
     if (field.type === "tags") {
         return (

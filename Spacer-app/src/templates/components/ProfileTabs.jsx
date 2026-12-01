@@ -37,17 +37,25 @@ export function ChildRecordsList({ childType, rows, isLoading, peopleById, onOpe
 
 const dueClass = (task) => (task.due_date && isOpenStatus(task.status) && task.due_date < new Date().toISOString().slice(0, 10) ? "text-danger" : "text-soft")
 
-// Adding one follow-up: its own component, so its draft exists only while it's open
-function AddFollowUpForm({ record, people, columns, currentUserId, onAdded, onCancel }) {
+// Adding one follow-up (or activity): its own component, so its draft exists
+// only while it's open. `config` is the definition's followUps: label, and the
+// work item's own fields (an activity's type and channel), kept in
+// tasks.template_fields.
+function AddFollowUpForm({ record, config, people, columns, currentUserId, onAdded, onCancel }) {
     const [title, setTitle] = useState("")
     const [dueDate, setDueDate] = useState("")
     const [assigneeId, setAssigneeId] = useState(record.owner_id ?? currentUserId ?? "")
+    const ownFields = config?.fields ?? []
+    const [extra, setExtra] = useState({})
     const [problems, setProblems] = useState({})
     const [message, setMessage] = useState(null)
     const [isSaving, setIsSaving] = useState(false)
 
     const add = async () => {
         const found = followUpProblems({ isOn: true, title, dueDate })
+        for (const field of ownFields) {
+            if (field.required && !extra[field.key]) found[field.key] = `${field.label} is required.`
+        }
         setProblems(found)
         if (Object.keys(found).length > 0) return
         setIsSaving(true)
@@ -63,6 +71,7 @@ function AddFollowUpForm({ record, people, columns, currentUserId, onAdded, onCa
             assignee_id: assigneeId || null,
             due_date: dueDate,
             record_id: record.id,
+            ...(ownFields.length ? { template_fields: Object.fromEntries(Object.entries(extra).filter(([, v]) => v)) } : {}),
         })
         setIsSaving(false)
         if (error) { setMessage(error); return }
@@ -73,7 +82,7 @@ function AddFollowUpForm({ record, people, columns, currentUserId, onAdded, onCa
         <div className="border-t border-line p-4 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_160px_180px] gap-3">
                 <div>
-                    <label htmlFor="new-follow-up-title" className="sr-only">Follow-up</label>
+                    <label htmlFor="new-follow-up-title" className="sr-only">{config?.label ?? "Follow-up"}</label>
                     <input id="new-follow-up-title" autoFocus className={inputClass(problems.follow_up_title)} placeholder="What needs to happen?" maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
                     {problems.follow_up_title && <p className="text-caption text-danger mt-1">{problems.follow_up_title}</p>}
                 </div>
@@ -87,30 +96,49 @@ function AddFollowUpForm({ record, people, columns, currentUserId, onAdded, onCa
                     {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </Select>
             </div>
+            {ownFields.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {ownFields.map((field) => (
+                        <div key={field.key}>
+                            <Select aria-label={field.label} className={inputClass(problems[field.key])} value={extra[field.key] ?? ""} onChange={(e) => setExtra({ ...extra, [field.key]: e.target.value })}>
+                                <option value="">{field.required ? `${field.label} (required)` : `${field.label}: none`}</option>
+                                {field.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                            </Select>
+                            {problems[field.key] && <p className="text-caption text-danger mt-1">{problems[field.key]}</p>}
+                        </div>
+                    ))}
+                </div>
+            )}
             {message && <p role="alert" className="text-small text-danger">{message}</p>}
             <div className="flex justify-end gap-2">
                 <Button size="sm" onClick={onCancel}>Cancel</Button>
-                <Button size="sm" variant="primary" icon="check" isLoading={isSaving} onClick={add}>Add follow-up</Button>
+                <Button size="sm" variant="primary" icon="check" isLoading={isSaving} onClick={add}>Add {(config?.label ?? "follow-up").toLowerCase()}</Button>
             </div>
         </div>
     )
 }
 
-/** A record's follow-ups (tasks linked to it): open first; a row opens the task; add one below */
-export function FollowUpsList({ record, tasks, people, peopleById, columns, canAdd, currentUserId, onOpenTask, onTaskCreated }) {
+/** A record's follow-ups or activities (tasks linked to it): open first; a row opens the task; add one below */
+export function FollowUpsList({ record, config = null, tasks, people, peopleById, columns, canAdd, currentUserId, onOpenTask, onTaskCreated }) {
+    const ownFields = config?.fields ?? []
+    const label = config?.label ?? "Follow-up"
+    const plural = config?.plural ?? "Follow-ups"
     const [isAdding, setIsAdding] = useState(false)
     const sorted = [...tasks].sort((a, b) => Number(isOpenStatus(b.status)) - Number(isOpenStatus(a.status)) || String(a.due_date ?? "9").localeCompare(String(b.due_date ?? "9")))
     const columnName = (task) => columns.find((c) => c.id && c.id === task.column_id)?.name ?? statusLabel(task.status, { board: true })
 
     return (
         <div>
-            {sorted.length === 0 && !isAdding && <EmptyState icon="event_upcoming" title="No follow-ups yet." />}
+            {sorted.length === 0 && !isAdding && <EmptyState icon="event_upcoming" title={`No ${plural.toLowerCase()} yet.`} />}
             {sorted.length > 0 && (
                 <ul className="divide-y divide-line/60">
                     {sorted.map((task) => (
                         <li key={task.id}>
                             <button type="button" className={rowClass} onClick={() => onOpenTask(task.id)}>
                                 <span className={`flex-1 min-w-[160px] font-medium ${isOpenStatus(task.status) ? "text-white" : "text-muted line-through"}`}>{task.title}</span>
+                                {ownFields.map((field) => (
+                                    <span key={field.key}><FieldValue field={field} value={task.template_fields ? task.template_fields[field.key] ?? null : null} /></span>
+                                ))}
                                 <span className="text-soft">{columnName(task)}</span>
                                 <span className={dueClass(task)}>{task.due_date ? valueText({ type: "date" }, task.due_date) : "No date"}</span>
                                 <span className="text-soft">{peopleById.get(task.assignee_id)?.name ?? "Unassigned"}</span>
@@ -122,6 +150,7 @@ export function FollowUpsList({ record, tasks, people, peopleById, columns, canA
             {canAdd && (isAdding ? (
                 <AddFollowUpForm
                     record={record}
+                    config={config}
                     people={people}
                     columns={columns}
                     currentUserId={currentUserId}
@@ -130,7 +159,7 @@ export function FollowUpsList({ record, tasks, people, peopleById, columns, canA
                 />
             ) : (
                 <div className="border-t border-line p-3">
-                    <Button size="sm" variant="ghost" icon="add" onClick={() => setIsAdding(true)}>Add follow-up</Button>
+                    <Button size="sm" variant="ghost" icon="add" onClick={() => setIsAdding(true)}>Add {label.toLowerCase()}</Button>
                 </div>
             ))}
         </div>

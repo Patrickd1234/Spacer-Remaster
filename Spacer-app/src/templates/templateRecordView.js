@@ -116,6 +116,11 @@ export function initialsOf(name) {
 }
 
 const SUBTITLE_FIELDS = 2
+const SUBTITLE_MAX = 140
+const shortText = (text) => {
+    const value = String(text ?? "").trim()
+    return value.length > SUBTITLE_MAX ? `${value.slice(0, SUBTITLE_MAX).trimEnd()}…` : value
+}
 const CONTACT_TYPES = new Set(["email", "phone"])
 
 /**
@@ -125,7 +130,11 @@ const CONTACT_TYPES = new Set(["email", "phone"])
  * and the contact strip (email, phone, then the other short texts).
  */
 export function profileSummary(recordType, values) {
-    const badgeField = recordType.fields.find((f) => f.type === "choice" && f.key !== recordType.statusField) ?? null
+    const badgeField = (recordType.badgeField && recordType.fields.find((f) => f.key === recordType.badgeField))
+        ?? recordType.fields.find((f) => f.type === "choice" && f.key !== recordType.statusField) ?? null
+    // A type may name its summary strip (a campaign: objective, timeline, channels, owner)
+    const strip = (recordType.summaryFields ?? []).map((key) => recordType.fields.find((f) => f.key === key)).filter(Boolean)
+        .map((field) => ({ field, value: values[field.key] }))
     const texts = recordType.fields.filter((f) => f.type === "text" && f.key !== recordType.titleField)
     const ordered = [...texts.filter((f) => /title|role/.test(f.key)), ...texts.filter((f) => !/title|role/.test(f.key))]
     const subtitleFields = ordered.filter((f) => !isEmptyValue(values[f.key])).slice(0, SUBTITLE_FIELDS)
@@ -135,7 +144,11 @@ export function profileSummary(recordType, values) {
     ]
     return {
         badgeField,
-        subtitle: subtitleFields.map((f) => String(values[f.key]).trim()).join(" · "),
-        contacts: contactFields.filter((f) => !isEmptyValue(values[f.key])).map((field) => ({ field, value: values[field.key] })),
+        // With a named strip, the subtitle is the first long text (a campaign's description)
+        subtitle: strip.length
+            ? shortText(values[recordType.fields.find((f) => f.type === "longtext")?.key])
+            : subtitleFields.map((f) => String(values[f.key]).trim()).join(" · "),
+        contacts: strip.length ? [] : contactFields.filter((f) => !isEmptyValue(values[f.key])).map((field) => ({ field, value: values[field.key] })),
+        strip,
     }
 }

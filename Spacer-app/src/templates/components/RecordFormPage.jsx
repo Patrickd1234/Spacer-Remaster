@@ -55,7 +55,7 @@ export default function RecordFormPage({ projectId, recordType, record = null, p
                 icon={isNew ? recordType.icon : "edit"}
                 title={isNew ? `Add New ${label}` : `Edit ${label}`}
                 description={isNew
-                    ? `Create a new ${label.toLowerCase()} record and track their journey.`
+                    ? `Fill in the new ${label.toLowerCase()}'s details. Required fields are marked *.`
                     : `Update ${record.title}'s details. Saved changes show in its history.`}
                 onBack={cancel}
             />

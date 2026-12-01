@@ -1,36 +1,15 @@
-import { useEffect, useState } from "react"
 import PlanetLoader from "../../components/PlanetLoader"
 import { Button, EmptyState } from "../../components/ui"
 import { timeAgo } from "../../activityLabels"
 import { isOpenStatus } from "../../taskStatuses"
-import { fetchWorkspaceSummary, SUMMARY_LIMIT } from "../templatesData"
+import { SUMMARY_LIMIT } from "../templatesData"
+import useWorkspaceRows from "../useWorkspaceRows"
 import { countByOption, overviewCounts } from "../templateFormat"
 import { recordTypeOf } from "../templateEngine"
 import { barClass } from "../templateClasses"
 import useRecordRoute from "../useRecordRoute"
 
 const DAY_MS = 24 * 60 * 60 * 1000
-
-// Every open record of the workspace, for the Overview and Reports tabs
-function useWorkspaceRows(projectId) {
-    const [reloadKey, setReloadKey] = useState(0)
-    const requestKey = `${projectId}|${reloadKey}`
-    const [state, setState] = useState({ key: null, rows: [], error: null })
-    useEffect(() => {
-        let active = true
-        fetchWorkspaceSummary(projectId).then(({ data, error }) => { if (active) setState({ key: `${projectId}|${reloadKey}`, rows: data, error }) })
-        return () => { active = false }
-    }, [projectId, reloadKey])
-    // Loading until the answer for this request arrives
-    return {
-        isLoading: state.key !== requestKey,
-        rows: state.rows,
-        error: state.error,
-        // Counts then cover only the newest records; say so rather than show a wrong total
-        isCapped: state.rows.length >= SUMMARY_LIMIT,
-        reload: () => setReloadKey((k) => k + 1),
-    }
-}
 
 function CappedNote({ isCapped }) {
     if (!isCapped) return null

@@ -5,6 +5,7 @@ import { EARLIEST_DATE, LATEST_DATE, isUsableDate, DATE_RANGE_MESSAGE } from "..
 import { fetchRecord } from "../templatesData"
 import { withRecordRoute } from "../recordRoute"
 import { inputClass } from "../templateClasses"
+import Select from "../../components/Select"
 
 const NOTE_MAX = 1000
 const pad = (n) => String(n).padStart(2, "0")
@@ -18,10 +19,12 @@ const toLocalInput = (instant) => {
 /**
  * In the task panel of a follow-up (a task linked to a record, such as a
  * customer): who it's for, an in-app reminder for the assignee (email
- * reminders are a later feature), and a note on how it ended. `onSave` is the
- * panel's own save, resolving to an error message or null.
+ * reminders are a later feature), and a note on how it ended. `config` is the
+ * definition's followUps: an activity also has its own fields (type, channel),
+ * kept in tasks.template_fields. `onSave` is the panel's own save, resolving
+ * to an error message or null.
  */
-export default function FollowUpTaskSection({ task, canEdit, onSave }) {
+export default function FollowUpTaskSection({ task, config = null, canEdit, onSave }) {
     const [, setSearchParams] = useSearchParams()
     const [record, setRecord] = useState(null)
     const [remindAt, setRemindAt] = useState(toLocalInput(task.remind_at))
@@ -52,16 +55,32 @@ export default function FollowUpTaskSection({ task, canEdit, onSave }) {
         return next
     })
     const savedNote = task.completion_note ?? ""
+    const ownFields = config ? config.fields ?? [] : []
+    const ownValues = task.template_fields ?? {}
+    const saveOwnField = (key, value) => {
+        const next = { ...ownValues, [key]: value || undefined }
+        save({ template_fields: JSON.parse(JSON.stringify(next)) })
+    }
 
     return (
-        <section aria-label="Follow-up" className="mt-5 pt-4 border-t border-line space-y-4">
+        <section aria-label={config?.label ?? "Follow-up"} className="mt-5 pt-4 border-t border-line space-y-4">
             <div>
                 <p className="text-caption text-muted mb-1">For</p>
-                <button type="button" className="inline-flex items-center gap-1.5 text-ui text-white hover:underline underline-offset-2 cursor-pointer" onClick={openRecord}>
-                    <span className="material-symbols-outlined text-[16px] text-muted" aria-hidden="true">person</span>
+                <button type="button" className="inline-flex items-start gap-1.5 text-ui text-white text-left hover:underline underline-offset-2 cursor-pointer" onClick={openRecord}>
+                    <span className="material-symbols-outlined text-[16px] text-muted mt-0.5" aria-hidden="true">link</span>
                     {record ? `${record.title} (${record.record_key})` : "Open the record"}
                 </button>
             </div>
+            {ownFields.map((field) => (
+                <div key={field.key}>
+                    <label htmlFor={`work-item-${field.key}`} className="block text-caption text-muted mb-1">{field.label}</label>
+                    <Select id={`work-item-${field.key}`} disabled={!canEdit || isSaving} className={inputClass(false)} value={ownValues[field.key] ?? ""} onChange={(e) => saveOwnField(field.key, e.target.value)}>
+                        {!field.required && <option value="">None</option>}
+                        {field.required && !ownValues[field.key] && <option value="">{`Pick a ${field.label.toLowerCase()}`}</option>}
+                        {field.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </Select>
+                </div>
+            ))}
             <div>
                 <label htmlFor="follow-up-remind-at" className="block text-caption text-muted mb-1">Reminder (in the bell)</label>
                 <input

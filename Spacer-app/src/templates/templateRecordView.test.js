@@ -120,3 +120,18 @@ test("a profile's header: the first choice besides status as the badge, job and 
     assert.equal(summary.subtitle, "Product Designer · NovaTech")
     assert.deepEqual(summary.contacts.map((c) => c.field.key), ["email", "phone", "location"])
 })
+
+test("a type can name its badge and the fields of its summary strip", () => {
+    const campaignType = {
+        titleField: "name", statusField: "status", badgeField: "status", summaryFields: ["objective", "channels", "owner"],
+        fields: [
+            { key: "name", label: "Name", type: "text" }, { key: "objective", label: "Objective", type: "choice", options: [{ value: "a", label: "A" }] },
+            { key: "status", label: "Status", type: "choice", options: [{ value: "active", label: "Active" }] },
+            { key: "channels", label: "Channels", type: "multichoice", options: [] }, { key: "owner", label: "Owner", type: "user" },
+        ],
+    }
+    const summary = profileSummary(campaignType, { name: "Launch", objective: "a", status: "active", channels: ["email"], owner: "" })
+    assert.equal(summary.badgeField.key, "status")
+    assert.deepEqual(summary.strip.map((s) => s.field.key), ["objective", "channels", "owner"], "named fields show even when empty")
+    assert.equal(summary.contacts.length, 0)
+})

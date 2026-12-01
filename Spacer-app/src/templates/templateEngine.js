@@ -104,6 +104,10 @@ function typeProblem(field, value) {
         case "date": return isUsableDate(value) ? null : DATE_RANGE_MESSAGE
         case "datetime": return isUsableDate(value) && !Number.isNaN(new Date(value).getTime()) ? null : DATE_RANGE_MESSAGE
         case "choice": return optionOf(field, value) ? null : `Pick one of the ${label} options.`
+        case "multichoice": {
+            if (!Array.isArray(value) || value.some((v) => !optionOf(field, v))) return `Pick from the ${label} options.`
+            return new Set(value).size === value.length ? null : `Each ${label} option only once.`
+        }
         case "user": return UUID.test(String(value)) ? null : "Pick someone from the list."
         case "number": {
             const number = Number(value)
@@ -122,6 +126,14 @@ function typeProblem(field, value) {
     }
 }
 
+// Rules across fields (the definition's `rules`); the database checks the same.
+// dateOrder: `end` not before `start`; requiredWhen: `field` filled while
+// `whenField` is one of `in`. Each returns [fieldKey, message] or null.
+const RULES = {
+    dateOrder: (rule, values) => (values[rule.start] && values[rule.end] && String(values[rule.end]) < String(values[rule.start]) ? [rule.end, rule.message] : null),
+    requiredWhen: (rule, values) => (rule.in.includes(values[rule.whenField]) && isEmptyValue(values[rule.field]) ? [rule.field, rule.message] : null),
+}
+
 /** { fieldKey: message } for every field that would be refused; {} when all is well */
 export function validateRecord(recordType, values) {
     const problems = {}
@@ -131,6 +143,10 @@ export function validateRecord(recordType, values) {
             ? (field.required ? `${field.label} is required.` : null)
             : typeProblem(field, value)
         if (problem) problems[field.key] = problem
+    }
+    for (const rule of recordType.rules ?? []) {
+        const broken = RULES[rule.type]?.(rule, values)
+        if (broken && !problems[broken[0]]) problems[broken[0]] = broken[1]
     }
     return problems
 }
@@ -155,6 +171,7 @@ export function workspaceTabs(definition) {
             icon: tab.icon,
             kind: tab.kind,
             recordType: tab.recordType ?? null,
+            stats: tab.stats ?? null,
         })),
         overflow: BUILT_IN_OVERFLOW,
     }

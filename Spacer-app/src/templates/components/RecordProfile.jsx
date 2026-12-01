@@ -11,6 +11,25 @@ import { FieldValue, ToneChip } from "./TemplateParts"
 import { DetailList, PageCard, RecordPageTop } from "./RecordPageParts"
 import { ChildRecordsList, FollowUpsList, RecordHistory } from "./ProfileTabs"
 import RecordFormPanel from "./RecordFormPanel"
+import { CampaignBudgetView, CampaignPerformanceView } from "./CampaignViews"
+import { budgetSummary } from "../campaignMetrics"
+
+// The summary strip's items; a start and end date pair reads as one Timeline
+function stripItems(strip, peopleById) {
+    const dates = strip.filter((s) => s.field.type === "date")
+    const items = []
+    for (const { field, value } of strip) {
+        if (field.type === "date" && dates.length === 2) {
+            if (field.key !== dates[0].field.key) continue
+            const [from, to] = dates.map((d) => valueText(d.field, d.value))
+            items.push({ key: "timeline", label: "Timeline", value: `${from} – ${to}` })
+            continue
+        }
+        const label = field.label.replace(/^Campaign /, "")
+        items.push({ key: field.key, label: label.charAt(0).toUpperCase() + label.slice(1), value: <FieldValue field={field} value={value} peopleById={peopleById} /> })
+    }
+    return items
+}
 
 function Stat({ icon, value, label }) {
     return (
@@ -25,13 +44,20 @@ function Stat({ icon, value, label }) {
  * A record's own page (the customer profile design): header with its badge
  * and actions, contact strip, then Overview, its child records, Follow-ups and
  * History; on the side its status, engagement counts and the next follow-up.
+ * A type's `profileTabs` replace those tabs (a campaign: Overview,
+ * Activities, Budget, Performance, History).
  */
 export default function RecordProfile({ projectId, definition, recordType, record, onRecordChange, people, peopleById, currentUserId, canEdit, canManage, tasks, columns, route, onTaskCreated }) {
     const children = childTypesOf(definition, recordType.key)
     const hasFollowUps = definition.followUps?.recordType === recordType.key
+    const workItems = hasFollowUps ? definition.followUps : null
+    const workLabel = workItems?.label ?? "Follow-up"
+    const workPlural = workItems?.plural ?? "Follow-ups"
+    // Children added on this page in the side sheet (expenses) have no Log page of their own
+    const loggable = children.filter((t) => !t.addInPanel)
     const [tab, setTab] = useState("overview")
     const [childRows, setChildRows] = useState({ key: null, byType: {} })
-    const [openChild, setOpenChild] = useState(null) // { type, record }
+    const [openChild, setOpenChild] = useState(null) // { type, record }; record null adds one
     const [message, setMessage] = useState(null)
     const [childReload, setChildReload] = useState(0)
     const values = recordValues(recordType, record)
@@ -72,17 +98,35 @@ export default function RecordProfile({ projectId, definition, recordType, recor
             ? { label: "Restore", icon: "unarchive", onClick: () => save(() => restoreRecord(record)) }
             : { label: "Archive", icon: "archive", onClick: () => save(() => archiveRecord(record)) }] : []),
     ]
-    const tabs = [
-        { id: "overview", label: "Overview", icon: "dashboard" },
-        ...children.map((t) => ({ id: `child:${t.key}`, label: `${t.plural}${isChildLoading ? "" : ` (${rowsOf(t.key).length})`}`, icon: t.icon })),
-        ...(hasFollowUps ? [{ id: "follow_ups", label: `${definition.followUps.plural} (${followUps.length})`, icon: "event_upcoming" }] : []),
-        { id: "history", label: "History", icon: "history" },
-    ]
+    const workItemsTab = { id: "follow_ups", label: `${workPlural} (${followUps.length})`, icon: recordType.profileTabs ? "view_kanban" : "event_upcoming" }
+    const tabs = recordType.profileTabs
+        ? recordType.profileTabs.flatMap((t) => {
+            if (t.kind === "overview") return [{ id: "overview", label: "Overview", icon: "dashboard" }]
+            if (t.kind === "workItems") return hasFollowUps ? [workItemsTab] : []
+            if (t.kind === "history") return [{ id: "history", label: "History", icon: "history" }]
+            return [{ id: `view:${t.kind}`, label: t.label, icon: t.icon }]
+        })
+        : [
+            { id: "overview", label: "Overview", icon: "dashboard" },
+            ...children.map((t) => ({ id: `child:${t.key}`, label: `${t.plural}${isChildLoading ? "" : ` (${rowsOf(t.key).length})`}`, icon: t.icon })),
+            ...(hasFollowUps ? [workItemsTab] : []),
+            { id: "history", label: "History", icon: "history" },
+        ]
+    const profileView = (kind) => (recordType.profileTabs ?? []).find((t) => t.kind === kind) ?? null
+    const childTypeOf = (key) => children.find((t) => t.key === key) ?? null
+    const canAddChild = canEdit && !isArchived
+    const addChild = (type) => setOpenChild({ type, record: null })
+    const budgetView = profileView("budget")
+    const performanceView = profileView("performance")
+    const expenseType = budgetView ? childTypeOf(budgetView.childType) : null
+    const performanceType = performanceView ? childTypeOf(performanceView.childType) : null
+    const spent = expenseType ? budgetSummary(values.total_budget, rowsOf(expenseType.key)).spent : 0
 
     return (
         <div className="space-y-5 pb-4">
             <RecordPageTop
-                avatarName={record.title}
+                avatarName={recordType.summaryFields ? null : record.title}
+                icon={recordType.icon}
                 title={record.title}
                 description={summary.subtitle || recordType.label}
                 meta={(
@@ -97,7 +141,7 @@ export default function RecordProfile({ projectId, definition, recordType, recor
                 actions={(
                     <>
                         {canEdit && !isArchived && <Button icon="edit" onClick={() => route.edit(record.id)}>Edit</Button>}
-                        {canEdit && !isArchived && children.map((t) => (
+                        {canEdit && !isArchived && loggable.map((t) => (
                             <Button key={t.key} icon={t.icon} onClick={() => route.log(record.id, t.key)}>Log {t.label}</Button>
                         ))}
                         {menuItems.length > 0 && <Menu items={menuItems} label="More actions" />}
@@ -116,12 +160,22 @@ export default function RecordProfile({ projectId, definition, recordType, recor
                     ))}
                 </div>
             )}
+            {summary.strip.length > 0 && (
+                <dl className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-3 rounded-xl border border-line bg-panel px-5 py-3">
+                    {stripItems(summary.strip, peopleById).map((item) => (
+                        <div key={item.key} className="min-w-0">
+                            <dt className="text-caption text-muted">{item.label}</dt>
+                            <dd className="text-ui text-white mt-0.5 min-w-0">{item.value}</dd>
+                        </div>
+                    ))}
+                </dl>
+            )}
             {message && <p role="alert" className="text-small text-danger">{message}</p>}
             {isArchived && <p className="text-small text-warning">This {recordType.label.toLowerCase()} is archived and read-only{canManage ? "; restore it from More actions to change it." : "."}</p>}
 
             <Tabs label={`${recordType.label} sections`} value={tab} onChange={setTab} items={tabs} />
 
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-4 items-start">
+            <div className={`grid grid-cols-1 gap-4 items-start ${tab === "overview" ? "lg:grid-cols-[minmax(0,1fr)_320px]" : ""}`}>
                 <div className="space-y-4 min-w-0">
                     {tab === "overview" && (
                         <>
@@ -145,9 +199,19 @@ export default function RecordProfile({ projectId, definition, recordType, recor
                             />
                         </PageCard>
                     ))}
+                    {tab === "view:budget" && expenseType && (
+                        <CampaignBudgetView campaign={record} values={values} expenseType={expenseType} expenses={rowsOf(expenseType.key)}
+                            peopleById={peopleById} canAdd={canAddChild} onAdd={() => addChild(expenseType)}
+                            onOpen={(row) => setOpenChild({ type: expenseType, record: row })} />
+                    )}
+                    {tab === "view:performance" && performanceType && (
+                        <CampaignPerformanceView values={values} performanceType={performanceType} records={rowsOf(performanceType.key)}
+                            spent={spent} peopleById={peopleById} canAdd={canAddChild} onAdd={() => addChild(performanceType)}
+                            onOpen={(row) => setOpenChild({ type: performanceType, record: row })} />
+                    )}
                     {tab === "follow_ups" && (
                         <PageCard className="!p-0 overflow-hidden">
-                            <FollowUpsList record={record} tasks={followUps} people={people} peopleById={peopleById} columns={columns}
+                            <FollowUpsList record={record} config={workItems} tasks={followUps} people={people} peopleById={peopleById} columns={columns}
                                 canAdd={canEdit && !isArchived} currentUserId={currentUserId} onOpenTask={route.openTask} onTaskCreated={onTaskCreated} />
                         </PageCard>
                     )}
@@ -158,7 +222,7 @@ export default function RecordProfile({ projectId, definition, recordType, recor
                     )}
                 </div>
 
-                <aside className="space-y-4">
+                {tab === "overview" && <aside className="space-y-4">
                     {statusField && (
                         <PageCard icon="track_changes" title={`${recordType.label} Status`}>
                             <Select aria-label={statusField.label} disabled={!canEdit || isArchived} className={inputClass(false)} value={values[statusField.key] ?? ""} onChange={(e) => changeStatus(e.target.value)}>
@@ -170,16 +234,16 @@ export default function RecordProfile({ projectId, definition, recordType, recor
                     <PageCard icon="monitoring" title="Engagement Summary">
                         <div className="grid grid-cols-2 gap-2">
                             {children.map((t) => <Stat key={t.key} icon={t.icon} value={isChildLoading ? "…" : rowsOf(t.key).length} label={t.plural} />)}
-                            {hasFollowUps && <Stat icon="event_upcoming" value={followUps.filter((f) => isOpenStatus(f.status)).length} label={`Open ${definition.followUps.plural.toLowerCase()}`} />}
+                            {hasFollowUps && <Stat icon="event_upcoming" value={followUps.filter((f) => isOpenStatus(f.status)).length} label={`Open ${workPlural.toLowerCase()}`} />}
                         </div>
                     </PageCard>
                     {hasFollowUps && (
-                        <PageCard icon="event" title={`Next ${definition.followUps.label}`}>
+                        <PageCard icon="event" title={`Next ${workLabel}`}>
                             {nextFollowUp ? (
                                 <div className="space-y-3">
                                     <p className="text-ui text-white">{valueText({ type: "date" }, nextFollowUp.due_date)}</p>
                                     <p className="text-small text-soft">{nextFollowUp.title}</p>
-                                    <Button size="sm" variant="primary" icon="edit_calendar" className="w-full" onClick={() => route.openTask(nextFollowUp.id)}>Update {definition.followUps.label.toLowerCase()}</Button>
+                                    <Button size="sm" variant="primary" icon="edit_calendar" className="w-full" onClick={() => route.openTask(nextFollowUp.id)}>Update {workLabel.toLowerCase()}</Button>
                                 </div>
                             ) : (
                                 <div className="space-y-3">
@@ -189,7 +253,7 @@ export default function RecordProfile({ projectId, definition, recordType, recor
                             )}
                         </PageCard>
                     )}
-                </aside>
+                </aside>}
             </div>
 
             {openChild && (
@@ -198,6 +262,7 @@ export default function RecordProfile({ projectId, definition, recordType, recor
                     recordType={openChild.type}
                     parentType={recordType}
                     parentChoices={[{ id: record.id, title: record.title, record_key: record.record_key }]}
+                    fixedParentId={record.id}
                     record={openChild.record}
                     people={people}
                     currentUserId={currentUserId}

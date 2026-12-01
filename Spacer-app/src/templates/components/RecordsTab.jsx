@@ -212,7 +212,7 @@ export default function RecordsTab({ projectId, definition, recordTypeKey, peopl
                                         <td key={f.key} className="px-4 py-2.5 whitespace-nowrap max-w-[280px] truncate">
                                             {i === 0
                                                 ? <button type="button" className="text-white font-medium hover:underline underline-offset-2 cursor-pointer text-left" onClick={() => openRow(row)}>{row.title}</button>
-                                                : <FieldValue field={f} value={rowValue(recordType, row, f.key)} peopleById={peopleById} />}
+                                                : <FieldValue field={f} value={rowValue(recordType, row, f.key)} peopleById={peopleById} isCompact />}
                                         </td>
                                     ))}
                                     {parentType && <td className="px-4 py-2.5 whitespace-nowrap">{parentTitles.get(row.parent_record_id) ?? "—"}</td>}

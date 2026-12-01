@@ -1,0 +1,882 @@
+{
+  "key": "marketing.campaign_planner",
+  "version": 1,
+  "name": "Campaign Planner",
+  "team": "marketing",
+  "icon": "campaign",
+  "summary": "Plan, run and measure campaigns: activities, budget, performance and files.",
+  "metrics": {
+    "agreed": "2026-12-01",
+    "conversionRate": "conversions ÷ clicks × 100; N/A without clicks",
+    "costPerLead": "spent ÷ leads; N/A without leads",
+    "roi": "(revenue recorded − spent) ÷ spent × 100; N/A when nothing is spent",
+    "spendRate": "spent ÷ budget × 100; N/A when the budget is 0",
+    "currencies": "money is never added up across currencies"
+  },
+  "recordTypes": [
+    {
+      "key": "campaign",
+      "label": "Campaign",
+      "plural": "Campaigns",
+      "keyPrefix": "CMP",
+      "icon": "campaign",
+      "page": true,
+      "titleField": "name",
+      "statusField": "status",
+      "ownerField": "owner",
+      "badgeField": "status",
+      "summaryFields": [
+        "objective",
+        "start_date",
+        "end_date",
+        "channels",
+        "owner"
+      ],
+      "searchFields": [
+        "name",
+        "description"
+      ],
+      "listFields": [
+        "name",
+        "objective",
+        "campaign_type",
+        "channels",
+        "status",
+        "start_date",
+        "end_date",
+        "owner"
+      ],
+      "filterFields": [
+        "campaign_type",
+        "status",
+        "owner"
+      ],
+      "rules": [
+        {
+          "type": "dateOrder",
+          "start": "start_date",
+          "end": "end_date",
+          "message": "The end date can't be before the start date."
+        },
+        {
+          "type": "requiredWhen",
+          "field": "owner",
+          "whenField": "status",
+          "in": [
+            "planned",
+            "active",
+            "paused",
+            "completed"
+          ],
+          "message": "Pick an owner before the campaign moves past Draft."
+        }
+      ],
+      "sections": [
+        {
+          "key": "info",
+          "label": "Campaign Information",
+          "description": "What the campaign is, who runs it and when.",
+          "icon": "campaign",
+          "column": "main"
+        },
+        {
+          "key": "audience",
+          "label": "Target Audience",
+          "description": "Who the campaign is for.",
+          "icon": "groups",
+          "column": "main"
+        },
+        {
+          "key": "channels",
+          "label": "Channels",
+          "description": "Select at least one channel.",
+          "icon": "hub",
+          "column": "side"
+        },
+        {
+          "key": "budget",
+          "label": "Budget",
+          "description": "The approved budget, in the campaign's own currency.",
+          "icon": "payments",
+          "column": "side"
+        }
+      ],
+      "profileTabs": [
+        {
+          "kind": "overview"
+        },
+        {
+          "kind": "workItems"
+        },
+        {
+          "kind": "budget",
+          "childType": "expense",
+          "label": "Budget",
+          "icon": "account_balance_wallet"
+        },
+        {
+          "kind": "performance",
+          "childType": "performance",
+          "label": "Performance",
+          "icon": "insights"
+        },
+        {
+          "kind": "history"
+        }
+      ],
+      "fields": [
+        {
+          "key": "name",
+          "label": "Campaign name",
+          "type": "text",
+          "required": true,
+          "maxLength": 120,
+          "section": "info"
+        },
+        {
+          "key": "description",
+          "label": "Description",
+          "type": "longtext",
+          "maxLength": 500,
+          "section": "info"
+        },
+        {
+          "key": "objective",
+          "label": "Campaign objective",
+          "type": "choice",
+          "required": true,
+          "section": "info",
+          "options": [
+            {
+              "value": "brand_awareness",
+              "label": "Brand awareness"
+            },
+            {
+              "value": "lead_generation",
+              "label": "Lead generation"
+            },
+            {
+              "value": "acquisition",
+              "label": "Acquisition"
+            },
+            {
+              "value": "retention",
+              "label": "Retention"
+            },
+            {
+              "value": "product_promotion",
+              "label": "Product promotion"
+            },
+            {
+              "value": "engagement",
+              "label": "Engagement"
+            },
+            {
+              "value": "revenue_growth",
+              "label": "Revenue growth"
+            },
+            {
+              "value": "other",
+              "label": "Other"
+            }
+          ]
+        },
+        {
+          "key": "campaign_type",
+          "label": "Campaign type",
+          "type": "choice",
+          "required": true,
+          "section": "info",
+          "options": [
+            {
+              "value": "social_media",
+              "label": "Social media",
+              "tone": "purple"
+            },
+            {
+              "value": "email",
+              "label": "Email",
+              "tone": "blue"
+            },
+            {
+              "value": "content",
+              "label": "Content",
+              "tone": "blue"
+            },
+            {
+              "value": "paid_ads",
+              "label": "Paid ads",
+              "tone": "amber"
+            },
+            {
+              "value": "influencer",
+              "label": "Influencer",
+              "tone": "purple"
+            },
+            {
+              "value": "event",
+              "label": "Event",
+              "tone": "green"
+            },
+            {
+              "value": "other",
+              "label": "Other",
+              "tone": "muted"
+            }
+          ]
+        },
+        {
+          "key": "owner",
+          "label": "Campaign owner",
+          "type": "user",
+          "section": "info"
+        },
+        {
+          "key": "start_date",
+          "label": "Start date",
+          "type": "date",
+          "required": true,
+          "section": "info"
+        },
+        {
+          "key": "end_date",
+          "label": "End date",
+          "type": "date",
+          "required": true,
+          "section": "info"
+        },
+        {
+          "key": "status",
+          "label": "Status",
+          "type": "choice",
+          "required": true,
+          "default": "draft",
+          "section": "info",
+          "options": [
+            {
+              "value": "draft",
+              "label": "Draft",
+              "tone": "muted"
+            },
+            {
+              "value": "planned",
+              "label": "Planned",
+              "tone": "purple"
+            },
+            {
+              "value": "active",
+              "label": "Active",
+              "tone": "green"
+            },
+            {
+              "value": "paused",
+              "label": "Paused",
+              "tone": "amber"
+            },
+            {
+              "value": "completed",
+              "label": "Completed",
+              "tone": "blue"
+            },
+            {
+              "value": "cancelled",
+              "label": "Cancelled",
+              "tone": "red"
+            }
+          ]
+        },
+        {
+          "key": "audience_name",
+          "label": "Audience name",
+          "type": "text",
+          "maxLength": 120,
+          "section": "audience"
+        },
+        {
+          "key": "demographics",
+          "label": "Demographics",
+          "type": "choice",
+          "section": "audience",
+          "options": [
+            {
+              "value": "13_17",
+              "label": "13–17 years"
+            },
+            {
+              "value": "18_24",
+              "label": "18–24 years"
+            },
+            {
+              "value": "25_34",
+              "label": "25–34 years"
+            },
+            {
+              "value": "35_44",
+              "label": "35–44 years"
+            },
+            {
+              "value": "45_54",
+              "label": "45–54 years"
+            },
+            {
+              "value": "55_plus",
+              "label": "55+ years"
+            },
+            {
+              "value": "all",
+              "label": "All ages"
+            }
+          ]
+        },
+        {
+          "key": "audience_location",
+          "label": "Location",
+          "type": "text",
+          "maxLength": 120,
+          "section": "audience"
+        },
+        {
+          "key": "interests",
+          "label": "Interests",
+          "type": "tags",
+          "maxItems": 10,
+          "section": "audience"
+        },
+        {
+          "key": "audience_description",
+          "label": "Audience description",
+          "type": "longtext",
+          "maxLength": 200,
+          "section": "audience"
+        },
+        {
+          "key": "channels",
+          "label": "Channels",
+          "type": "multichoice",
+          "required": true,
+          "section": "channels",
+          "options": [
+            {
+              "value": "instagram",
+              "label": "Instagram"
+            },
+            {
+              "value": "facebook",
+              "label": "Facebook"
+            },
+            {
+              "value": "linkedin",
+              "label": "LinkedIn"
+            },
+            {
+              "value": "x",
+              "label": "X"
+            },
+            {
+              "value": "tiktok",
+              "label": "TikTok"
+            },
+            {
+              "value": "youtube",
+              "label": "YouTube"
+            },
+            {
+              "value": "email",
+              "label": "Email"
+            },
+            {
+              "value": "website",
+              "label": "Website"
+            },
+            {
+              "value": "other",
+              "label": "Other"
+            }
+          ]
+        },
+        {
+          "key": "total_budget",
+          "label": "Total budget",
+          "type": "number",
+          "required": true,
+          "min": 0,
+          "section": "budget"
+        },
+        {
+          "key": "currency",
+          "label": "Currency",
+          "type": "choice",
+          "required": true,
+          "default": "NGN",
+          "section": "budget",
+          "options": [
+            {
+              "value": "NGN",
+              "label": "NGN (₦)"
+            },
+            {
+              "value": "USD",
+              "label": "USD ($)"
+            },
+            {
+              "value": "EUR",
+              "label": "EUR (€)"
+            },
+            {
+              "value": "GBP",
+              "label": "GBP (£)"
+            },
+            {
+              "value": "GHS",
+              "label": "GHS (₵)"
+            },
+            {
+              "value": "KES",
+              "label": "KES (KSh)"
+            },
+            {
+              "value": "ZAR",
+              "label": "ZAR (R)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "expense",
+      "label": "Expense",
+      "plural": "Expenses",
+      "keyPrefix": "EXP",
+      "icon": "receipt_long",
+      "parentType": "campaign",
+      "addInPanel": true,
+      "titleField": "name",
+      "searchFields": [
+        "name"
+      ],
+      "listFields": [
+        "name",
+        "category",
+        "amount",
+        "expense_date"
+      ],
+      "filterFields": [
+        "category"
+      ],
+      "fields": [
+        {
+          "key": "name",
+          "label": "Expense",
+          "type": "text",
+          "required": true,
+          "maxLength": 160,
+          "section": "details"
+        },
+        {
+          "key": "category",
+          "label": "Category",
+          "type": "choice",
+          "required": true,
+          "section": "details",
+          "options": [
+            {
+              "value": "advertising",
+              "label": "Advertising",
+              "tone": "green"
+            },
+            {
+              "value": "creative",
+              "label": "Creative",
+              "tone": "purple"
+            },
+            {
+              "value": "influencer",
+              "label": "Influencer",
+              "tone": "amber"
+            },
+            {
+              "value": "tools_others",
+              "label": "Tools & others",
+              "tone": "blue"
+            }
+          ]
+        },
+        {
+          "key": "amount",
+          "label": "Amount",
+          "type": "number",
+          "required": true,
+          "min": 0,
+          "section": "details"
+        },
+        {
+          "key": "expense_date",
+          "label": "Date",
+          "type": "date",
+          "required": true,
+          "section": "details"
+        },
+        {
+          "key": "note",
+          "label": "Note",
+          "type": "longtext",
+          "maxLength": 500,
+          "section": "details"
+        }
+      ]
+    },
+    {
+      "key": "performance",
+      "label": "Performance record",
+      "plural": "Performance records",
+      "keyPrefix": "PRF",
+      "icon": "insights",
+      "parentType": "campaign",
+      "addInPanel": true,
+      "titleField": "reporting_date",
+      "searchFields": [],
+      "listFields": [
+        "reporting_date",
+        "channel",
+        "impressions",
+        "reach",
+        "clicks",
+        "leads",
+        "conversions",
+        "revenue"
+      ],
+      "filterFields": [
+        "channel"
+      ],
+      "fields": [
+        {
+          "key": "reporting_date",
+          "label": "Reporting date",
+          "type": "date",
+          "required": true,
+          "section": "details"
+        },
+        {
+          "key": "channel",
+          "label": "Channel",
+          "type": "choice",
+          "required": true,
+          "section": "details",
+          "options": [
+            {
+              "value": "instagram",
+              "label": "Instagram"
+            },
+            {
+              "value": "facebook",
+              "label": "Facebook"
+            },
+            {
+              "value": "linkedin",
+              "label": "LinkedIn"
+            },
+            {
+              "value": "x",
+              "label": "X"
+            },
+            {
+              "value": "tiktok",
+              "label": "TikTok"
+            },
+            {
+              "value": "youtube",
+              "label": "YouTube"
+            },
+            {
+              "value": "email",
+              "label": "Email"
+            },
+            {
+              "value": "website",
+              "label": "Website"
+            },
+            {
+              "value": "other",
+              "label": "Other"
+            }
+          ]
+        },
+        {
+          "key": "impressions",
+          "label": "Impressions",
+          "type": "number",
+          "min": 0,
+          "section": "details"
+        },
+        {
+          "key": "reach",
+          "label": "Reach",
+          "type": "number",
+          "min": 0,
+          "section": "details"
+        },
+        {
+          "key": "clicks",
+          "label": "Clicks",
+          "type": "number",
+          "min": 0,
+          "section": "details"
+        },
+        {
+          "key": "leads",
+          "label": "Leads",
+          "type": "number",
+          "min": 0,
+          "section": "details"
+        },
+        {
+          "key": "conversions",
+          "label": "Conversions",
+          "type": "number",
+          "min": 0,
+          "section": "details"
+        },
+        {
+          "key": "revenue",
+          "label": "Revenue",
+          "type": "number",
+          "min": 0,
+          "section": "details"
+        }
+      ]
+    }
+  ],
+  "followUps": {
+    "recordType": "campaign",
+    "label": "Activity",
+    "plural": "Activities",
+    "fields": [
+      {
+        "key": "activity_type",
+        "label": "Type",
+        "type": "choice",
+        "required": true,
+        "options": [
+          {
+            "value": "creative",
+            "label": "Creative",
+            "tone": "purple"
+          },
+          {
+            "value": "content",
+            "label": "Content",
+            "tone": "blue"
+          },
+          {
+            "value": "advertising",
+            "label": "Advertising",
+            "tone": "amber"
+          },
+          {
+            "value": "partnership",
+            "label": "Partnership",
+            "tone": "green"
+          },
+          {
+            "value": "other",
+            "label": "Other",
+            "tone": "muted"
+          }
+        ]
+      },
+      {
+        "key": "channel",
+        "label": "Channel",
+        "type": "choice",
+        "options": [
+          {
+            "value": "instagram",
+            "label": "Instagram"
+          },
+          {
+            "value": "facebook",
+            "label": "Facebook"
+          },
+          {
+            "value": "linkedin",
+            "label": "LinkedIn"
+          },
+          {
+            "value": "x",
+            "label": "X"
+          },
+          {
+            "value": "tiktok",
+            "label": "TikTok"
+          },
+          {
+            "value": "youtube",
+            "label": "YouTube"
+          },
+          {
+            "value": "email",
+            "label": "Email"
+          },
+          {
+            "value": "website",
+            "label": "Website"
+          },
+          {
+            "value": "other",
+            "label": "Other"
+          }
+        ]
+      }
+    ]
+  },
+  "taskColumns": [
+    {
+      "name": "Not Started",
+      "baseStatus": "todo"
+    },
+    {
+      "name": "In Progress",
+      "baseStatus": "in_progress"
+    },
+    {
+      "name": "In Review",
+      "baseStatus": "in_review"
+    },
+    {
+      "name": "Completed",
+      "baseStatus": "done"
+    }
+  ],
+  "tabs": [
+    {
+      "key": "campaigns",
+      "label": "Campaigns",
+      "icon": "campaign",
+      "kind": "records",
+      "recordType": "campaign",
+      "stats": [
+        {
+          "label": "Total campaigns",
+          "note": "Across all statuses",
+          "icon": "campaign"
+        },
+        {
+          "label": "Active",
+          "note": "Currently running",
+          "icon": "play_circle",
+          "status": [
+            "active"
+          ]
+        },
+        {
+          "label": "Upcoming",
+          "note": "Starting in the next 30 days",
+          "icon": "event_upcoming",
+          "startsWithinDays": 30,
+          "startField": "start_date",
+          "status": [
+            "draft",
+            "planned"
+          ]
+        },
+        {
+          "label": "Completed",
+          "note": "Finished campaigns",
+          "icon": "task_alt",
+          "status": [
+            "completed"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "activities",
+      "label": "Activities",
+      "icon": "view_kanban",
+      "kind": "tasks"
+    },
+    {
+      "key": "budget",
+      "label": "Budget",
+      "icon": "account_balance_wallet",
+      "kind": "budget"
+    },
+    {
+      "key": "performance",
+      "label": "Performance",
+      "icon": "insights",
+      "kind": "performance"
+    }
+  ],
+  "preview": {
+    "highlights": [
+      {
+        "icon": "table_view",
+        "title": "Campaign records",
+        "text": "Every campaign with its objective, channels, dates and owner."
+      },
+      {
+        "icon": "view_kanban",
+        "title": "Activities",
+        "text": "Deliverables are tasks: assign them, set due dates, move them on the board."
+      },
+      {
+        "icon": "account_balance_wallet",
+        "title": "Budget",
+        "text": "Budget against spend by category, in the campaign's own currency."
+      },
+      {
+        "icon": "insights",
+        "title": "Performance",
+        "text": "Impressions to revenue by channel and date, with cost per lead and ROI."
+      }
+    ],
+    "howTo": [
+      "Use the template and pick the department and the people who run campaigns.",
+      "Create a campaign with its objective, dates, channels and budget.",
+      "Add activities and assign them; record expenses as money is spent.",
+      "Record performance by channel and date to see the results."
+    ],
+    "sample": {
+      "recordType": "campaign",
+      "rows": [
+        {
+          "name": "Product launch",
+          "objective": "product_promotion",
+          "campaign_type": "paid_ads",
+          "channels": [
+            "instagram",
+            "linkedin"
+          ],
+          "status": "active",
+          "start_date": "2026-10-10",
+          "end_date": "2026-10-31"
+        },
+        {
+          "name": "Q4 brand awareness",
+          "objective": "brand_awareness",
+          "campaign_type": "social_media",
+          "channels": [
+            "instagram",
+            "tiktok"
+          ],
+          "status": "planned",
+          "start_date": "2026-11-01",
+          "end_date": "2026-11-28"
+        },
+        {
+          "name": "Holiday promotion",
+          "objective": "revenue_growth",
+          "campaign_type": "email",
+          "channels": [
+            "email",
+            "website"
+          ],
+          "status": "draft",
+          "start_date": "2026-12-01",
+          "end_date": "2026-12-24"
+        }
+      ]
+    }
+  }
+}
