@@ -5,7 +5,7 @@ import { supabase } from "../supabase"
 import { recordQueryPlan, pageRange } from "./recordQuery"
 
 const TEMPLATE_FIELDS = "id, key, team, name, summary, icon, state, current_version, sort_order"
-const RECORD_FIELDS = "id, project_id, record_type, record_key, title, status, owner_id, parent_record_id, occurred_at, fields, version, archived_at, created_by, created_at, updated_at"
+const RECORD_FIELDS = "id, organization_id, project_id, record_type, record_key, title, status, owner_id, parent_record_id, occurred_at, fields, version, archived_at, created_by, created_at, updated_at"
 // Errors that mean the migration hasn't been run on this database yet
 const MISSING_CODES = new Set(["42P01", "PGRST205", "PGRST202", "42703"])
 const MISSING_MESSAGE = "Templates need a database update: run the 20261201090000_templates_foundation migration."
@@ -96,7 +96,7 @@ export const SUMMARY_LIMIT = 2000
 /** The newest open records (at most SUMMARY_LIMIT), for the Overview and Reports counts */
 export async function fetchWorkspaceSummary(projectId) {
     const { data, error } = await supabase.from("template_records")
-        .select("id, record_type, record_key, title, status, fields, created_at, archived_at")
+        .select("id, record_type, record_key, title, status, parent_record_id, fields, created_at, archived_at")
         .eq("project_id", projectId).is("archived_at", null)
         .order("created_at", { ascending: false }).limit(SUMMARY_LIMIT)
     if (error) return { data: [], error: failed(error, "Loading the overview", "Couldn't load the overview.") }
@@ -150,4 +150,79 @@ export async function fetchRecord(recordId) {
     const { data, error } = await supabase.from("template_records").select(RECORD_FIELDS).eq("id", recordId).maybeSingle()
     if (error) return { data: null, error: failed(error, "Loading the record", "Couldn't load the record.") }
     return { data, error: null }
+}
+
+/**
+ * A record and, when `followUp` is given ({ title, due_date, assignee_id }),
+ * its follow-up task, in one transaction (create_record_with_follow_up(),
+ * migration 20261201100000). Resolves to { data: { record, task }, error, field }.
+ */
+export async function createRecordWithFollowUp(projectId, recordTypeKey, row, parentId = null, followUp = null) {
+    const { data, error } = await supabase.rpc("create_record_with_follow_up", {
+        p_project_id: projectId,
+        p_record_type: recordTypeKey,
+        p_record: { ...row, parent_record_id: parentId },
+        p_follow_up: followUp,
+    })
+    if (error) {
+        const message = error.code === "PGRST202"
+            ? "Follow-ups need a database update: run the 20261201100000_customer_log_v2 migration."
+            : failed(error, "Saving the record", "Couldn't save. Please try again.")
+        return { data: null, error: message, field: error.details || null }
+    }
+    return { data: { record: data?.record ?? null, task: data?.task ?? null }, error: null }
+}
+
+/** A record's child records of one type (a customer's interactions), newest first */
+export async function fetchChildRecords(projectId, parentId, recordTypeKey, limit = 200) {
+    const { data, error } = await supabase.from("template_records").select(RECORD_FIELDS)
+        .eq("project_id", projectId).eq("parent_record_id", parentId).eq("record_type", recordTypeKey)
+        .is("archived_at", null)
+        .order("occurred_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false })
+        .limit(limit)
+    if (error) return { data: [], error: failed(error, "Loading records", "Couldn't load them.") }
+    return { data: data ?? [], error: null }
+}
+
+/** When each of these records last had a child record (interaction): [{ parent_record_id, occurred_at }] */
+export async function fetchChildDates(projectId, recordTypeKey, parentIds) {
+    if (parentIds.length === 0) return { data: [], error: null }
+    const { data, error } = await supabase.from("template_records").select("parent_record_id, occurred_at")
+        .eq("project_id", projectId).eq("record_type", recordTypeKey).in("parent_record_id", parentIds)
+        .is("archived_at", null)
+    if (error) return { data: [], error: failed(error, "Loading the last interactions", "Couldn't load the last interactions.") }
+    return { data: data ?? [], error: null }
+}
+
+/** A record's history, newest first: activity_log rows with who did it */
+export async function fetchRecordHistory(recordId) {
+    const { data, error } = await supabase.from("activity_log")
+        .select("id, action, prior_state, new_state, created_at, actor:users(name)")
+        .eq("entity_type", "template_record").eq("entity_id", recordId)
+        .order("created_at", { ascending: false }).limit(100)
+    if (error) return { data: [], error: failed(error, "Loading the history", "Couldn't load the history.") }
+    return { data: data ?? [], error: null }
+}
+
+const EXPORT_LIMIT = 5000
+const EXPORT_PAGE = 1000
+
+/** Every record the table's search and filters match (up to 5,000), for a CSV export */
+export async function fetchRecordsForExport(projectId, recordType, options = {}) {
+    const plan = recordQueryPlan(recordType, options)
+    const rows = []
+    for (let from = 0; from < EXPORT_LIMIT; from += EXPORT_PAGE) {
+        let query = supabase.from("template_records").select(RECORD_FIELDS)
+            .eq("project_id", projectId).eq("record_type", recordType.key)
+        query = plan.isArchived ? query.not("archived_at", "is", null) : query.is("archived_at", null)
+        if (plan.or) query = query.or(plan.or)
+        for (const [path, value] of plan.eq) query = query.eq(path, value)
+        const { data, error } = await query
+            .order(plan.order.column, { ascending: plan.order.ascending, nullsFirst: false })
+            .order("id").range(from, from + EXPORT_PAGE - 1)
+        if (error) return { data: [], error: failed(error, "Exporting", "Couldn't export the records."), isCapped: false }
+        rows.push(...(data ?? []))
+        if (!data || data.length < EXPORT_PAGE) return { data: rows, error: null, isCapped: false }
+    }
+    return { data: rows, error: null, isCapped: true }
 }

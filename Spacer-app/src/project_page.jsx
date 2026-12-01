@@ -67,6 +67,9 @@ import { Button, Dialog, PageHeader, Tabs } from "./components/ui"
 import useWorkspaceDefinition from "./templates/useWorkspaceDefinition"
 import { workspaceTabs } from "./templates/templateEngine"
 import WorkspaceTabContent from "./templates/components/WorkspaceTabContent"
+import RecordScreen from "./templates/components/RecordScreen"
+import FollowUpTaskSection from "./templates/components/FollowUpTaskSection"
+import { parseRecordRoute } from "./templates/recordRoute"
 
 
 // How long a Kanban board message stays visible
@@ -82,6 +85,8 @@ const TASK_KEY_COLUMNS = "task_key_scope, task_number"
 // Board column, subtask parent (migration 20261127090000 adds its rules) and
 // the last change, which tells the task panel's History to reload
 const PANEL_TASK_COLUMNS = "column_id, parent_task_id, updated_at"
+// A template workspace's follow-ups (migrations 20261201090000, 20261201100000)
+const FOLLOW_UP_TASK_COLUMNS = "record_id, remind_at, completion_note"
 // Tabs every project has, which a link may open (?tab=…)
 const LINKABLE_TABS = ["summary", "tasks", "timeline", "resolve"]
 
@@ -93,6 +98,7 @@ const ACTIVITY_RELOAD_DELAY_MS = 500
 async function loadProjectTasks(projectId) {
     let result = { data: null, error: null }
     for (const columns of [
+        `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PANEL_TASK_COLUMNS}, ${FOLLOW_UP_TASK_COLUMNS}`,
         `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PANEL_TASK_COLUMNS}`,
         `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}`,
         `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}`,
@@ -205,6 +211,9 @@ function ProjectPage() {
     // and Back closes it
     const [searchParams, setSearchParams] = useSearchParams()
     const selectedTaskId = searchParams.get("task_id")
+    // A template workspace's record page (?record=…, templates/recordRoute.js)
+    // shows in place of the tabs
+    const recordView = templateTabs ? parseRecordRoute(searchParams) : null
     // A link can open a tab (?tab=resolve, from a nudge notification); it's
     // read once and dropped from the URL
     const linkedTab = searchParams.get("tab")
@@ -730,6 +739,9 @@ function ProjectPage() {
     // Saves some of a task's fields from the task panel: shown at once, put
     // back if the save fails. The database logs the change itself.
     // Resolves to an error message, or null once saved.
+    // A follow-up made from a template record joins the board at once
+    const addCreatedFollowUp = (task) => setProjectTasks((prev) => (prev.some((t) => String(t.id) === String(task.id)) ? prev : [task, ...prev]))
+
     const saveTask = async (taskId, changes) => {
         const task = project_tasks.find((t) => String(t.id) === String(taskId))
         if (!task) return "This task is no longer here."
@@ -1341,6 +1353,21 @@ function ProjectPage() {
             <Sidebar onCollapsedChange={setSidebarCollapsed} />
             <Header />
             <main className={`${sidebarCollapsed ? "md:ml-[72px]" : "md:ml-[260px]"} p-4 md:p-lg h-[calc(100vh-64px)] overflow-y-auto scroll-hide transition-all duration-300 ease-out`}>
+                {recordView && (
+                    <RecordScreen
+                        projectId={project_id}
+                        definition={workspace.definition}
+                        people={projectPeople}
+                        currentUserId={currentUserId}
+                        canEdit={canAddTasks === true}
+                        canManage={canDeleteProject === true}
+                        tasks={project_tasks}
+                        columns={boardColumns}
+                        onTaskCreated={addCreatedFollowUp}
+                    />
+                )}
+                {/* The tabs stay mounted under a record page, so Back finds them as they were */}
+                <div hidden={Boolean(recordView)}>
                 {/* Project Header */}
                 <div className="mb-lg">
                     <PageHeader
@@ -1439,6 +1466,7 @@ function ProjectPage() {
                             canEdit={canAddTasks === true}
                             canManage={canDeleteProject === true}
                             tasks={project_tasks}
+                            onTaskCreated={addCreatedFollowUp}
                         />
                     )}
                     {/* Summary Tab */}
@@ -2013,6 +2041,7 @@ function ProjectPage() {
                     )}
 
                 </div>
+                </div>
             </main>
             {/* ── Floating button: only where the tab's main action has no other home.
                  Tasks are added from the Tasks tab or the header's Create menu. ── */}
@@ -2022,7 +2051,7 @@ function ProjectPage() {
                     ...(canAddMembers ? { members: { icon: "person_add", label: "Add Member", action: () => setShowAddMemberModal(true) } } : {}),
                 }
                 const cfg = fabConfig[activeTab]
-                if (!cfg) return null
+                if (!cfg || recordView) return null
                 return (
                     <button
                         type="button"
@@ -2076,6 +2105,7 @@ function ProjectPage() {
                     statusNote={selectedTask.status === "waiting" ? waitingLabel(selectedTask, linkedTasks, taskModalDepartments) : null}
                     notice={<UnblockedBanner task={selectedTask} tasks={linkedTasks} departments={taskModalDepartments} onOpenTask={openTask} />}
                     detailsExtra={(
+                        <>
                         <TaskWaitingSection
                             task={selectedTask}
                             tasks={linkedTasks}
@@ -2092,6 +2122,10 @@ function ProjectPage() {
                             onChangeAssignee={() => openPanelControl("#task-assignee")}
                             onAdjustDueDate={() => openPanelControl("#task-due-date button")}
                         />
+                        {selectedTask.record_id && (
+                            <FollowUpTaskSection task={selectedTask} canEdit={canAddTasks === true} onSave={(changes) => saveTask(selectedTask.id, changes)} />
+                        )}
+                        </>
                     )}
                     dependencies={(
                         <TaskDependenciesPanel

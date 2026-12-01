@@ -187,11 +187,10 @@ export const personalNotificationPath = async (notification) => {
 // Open tasks assigned to the user, for the daily and deadline reminders (taskReminders.js)
 export const fetchOpenAssignedTasks = async (userId) => {
     if (!userId) return { data: [], error: null }
-    const { data, error } = await supabase
-        .from("tasks")
-        .select("id, title, due_date, status")
-        .eq("assignee_id", userId)
-        .neq("status", "done")
+    const query = (columns) => supabase.from("tasks").select(columns).eq("assignee_id", userId).neq("status", "done")
+    let { data, error } = await query("id, title, due_date, status, remind_at")
+    // Before migration 20261201100000 there's no remind_at: reminders still work without it
+    if (error?.code === "42703") ({ data, error } = await query("id, title, due_date, status"))
     return { data: data || [], error }
 }
 

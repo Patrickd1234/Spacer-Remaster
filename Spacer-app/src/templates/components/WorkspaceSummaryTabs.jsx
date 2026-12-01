@@ -7,6 +7,7 @@ import { fetchWorkspaceSummary, SUMMARY_LIMIT } from "../templatesData"
 import { countByOption, overviewCounts } from "../templateFormat"
 import { recordTypeOf } from "../templateEngine"
 import { barClass } from "../templateClasses"
+import useRecordRoute from "../useRecordRoute"
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -80,6 +81,7 @@ function OptionBars({ title, counts }) {
 
 /** Overview: counts per record type, follow-ups due, a status breakdown and the newest records */
 export function WorkspaceOverview({ projectId, definition, tasks = [], tasksLabel = "Tasks", now = new Date() }) {
+    const route = useRecordRoute()
     const { isLoading, rows, error, reload, isCapped } = useWorkspaceRows(projectId)
     if (isLoading) return <Loading />
     if (error) return <EmptyState isFramed isError icon="error" title={error} action={<Button size="sm" icon="refresh" onClick={reload}>Try again</Button>} />
@@ -90,6 +92,8 @@ export function WorkspaceOverview({ projectId, definition, tasks = [], tasksLabe
     const dueThisWeek = openTasks.filter((t) => t.due_date && new Date(t.due_date) <= weekEnd).length
     const statusType = definition.recordTypes.find((t) => t.statusField)
     const titleOf = (key) => recordTypeOf(definition, key)?.label ?? key
+    // A record with its own page opens it; a child record (an interaction) opens its parent's
+    const pageOf = (r) => (recordTypeOf(definition, r.record_type)?.page ? r.id : r.parent_record_id)
 
     return (
         <div className="space-y-6">
@@ -109,7 +113,9 @@ export function WorkspaceOverview({ projectId, definition, tasks = [], tasksLabe
                             {rows.slice(0, 6).map((r) => (
                                 <li key={r.id} className="flex items-center gap-3 py-2 text-small">
                                     <span className="text-caption text-muted w-16 shrink-0">{r.record_key}</span>
-                                    <span className="text-white truncate flex-1">{r.title}</span>
+                                    {pageOf(r)
+                                        ? <button type="button" className="text-white truncate flex-1 text-left hover:underline underline-offset-2 cursor-pointer" onClick={() => route.open(pageOf(r))}>{r.title}</button>
+                                        : <span className="text-white truncate flex-1">{r.title}</span>}
                                     <span className="text-muted shrink-0">{titleOf(r.record_type)} · {timeAgo(r.created_at)}</span>
                                 </li>
                             ))}

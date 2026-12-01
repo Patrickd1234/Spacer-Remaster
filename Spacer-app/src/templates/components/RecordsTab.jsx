@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import PlanetLoader from "../../components/PlanetLoader"
 import Select from "../../components/Select"
 import { Button, Chip, EmptyState } from "../../components/ui"
 import { recordTypeOf } from "../templateEngine"
 import { PAGE_SIZE } from "../recordQuery"
-import { rowValue } from "../templateFormat"
-import { fetchRecords, fetchRecordChoices, fetchRecord } from "../templatesData"
+import { rowValue, valueText } from "../templateFormat"
+import { childTypesOf, lastInteractionByParent, nextFollowUpByRecord, recordsToCsv } from "../templateRecordView"
+import { fetchRecords, fetchRecordChoices, fetchRecord, fetchChildDates, fetchRecordsForExport } from "../templatesData"
+import useRecordRoute from "../useRecordRoute"
 import { FieldValue } from "./TemplateParts"
 import RecordFormPanel from "./RecordFormPanel"
 
@@ -22,13 +24,25 @@ function useDebounced(value, delay) {
 }
 
 const ariaSort = (sort, key) => (sort?.key === key ? (sort.ascending ? "ascending" : "descending") : "none")
+const dateText = (value) => (value ? valueText({ type: "date" }, String(value).slice(0, 10)) : "—")
+
+// A file the browser saves; the byte-order mark lets spreadsheet apps read UTF-8
+function downloadCsv(name, csv) {
+    const url = URL.createObjectURL(new Blob(["﻿", csv], { type: "text/csv;charset=utf-8" }))
+    const link = Object.assign(document.createElement("a"), { href: url, download: name })
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 0)
+}
 
 /**
  * One record type as a table (the template's Customers or Interactions tab):
  * search, filters and sorting run in the database over every record; 25 per
- * page. A row opens the side sheet; Add opens it empty.
+ * page. A row opens the record's own page when its type has one (customers),
+ * else the side sheet; Add does the same. Customers also show their last
+ * interaction and next follow-up, worked out, never stored.
  */
-export default function RecordsTab({ projectId, definition, recordTypeKey, people, currentUserId, canEdit, canManage }) {
+export default function RecordsTab({ projectId, definition, recordTypeKey, people, currentUserId, canEdit, canManage, tasks = [], onTaskCreated }) {
+    const route = useRecordRoute()
     const recordType = recordTypeOf(definition, recordTypeKey)
     const parentType = recordType?.parentType ? recordTypeOf(definition, recordType.parentType) : null
     const peopleById = useMemo(() => new Map(people.map((p) => [p.id, p])), [people])
@@ -42,6 +56,10 @@ export default function RecordsTab({ projectId, definition, recordTypeKey, peopl
     const [panel, setPanel] = useState(null) // { record } — record null adds one
     const [reloadKey, setReloadKey] = useState(0)
     const debouncedSearch = useDebounced(search, SEARCH_DELAY_MS)
+    const [childDates, setChildDates] = useState({ key: null, last: new Map() })
+    const [exportState, setExportState] = useState({ isExporting: false, message: null })
+    const derived = recordType?.derivedColumns ?? []
+    const childType = recordType ? childTypesOf(definition, recordType.key)[0] ?? null : null
 
     // The rows on screen stay until the next answer arrives; isLoading meanwhile
     const requestKey = JSON.stringify([projectId, recordTypeKey, debouncedSearch, filters, sort, page, showArchived, reloadKey])
@@ -58,6 +76,19 @@ export default function RecordsTab({ projectId, definition, recordTypeKey, peopl
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [projectId, recordTypeKey, debouncedSearch, filters, sort, page, showArchived, reloadKey])
 
+    // When each customer on this page last had an interaction
+    const rowIds = loadedList.rows.map((r) => r.id).join(",")
+    useEffect(() => {
+        if (!derived.includes("last_interaction") || !childType || !rowIds) return undefined
+        let active = true
+        fetchChildDates(projectId, childType.key, rowIds.split(",")).then(({ data }) => {
+            if (active) setChildDates({ key: rowIds, last: lastInteractionByParent(data) })
+        })
+        return () => { active = false }
+    // derived and childType come from the definition, which doesn't change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [projectId, rowIds])
+
     useEffect(() => {
         if (!parentType) return undefined
         let active = true
@@ -65,10 +96,11 @@ export default function RecordsTab({ projectId, definition, recordTypeKey, peopl
         return () => { active = false }
     }, [projectId, parentType, reloadKey])
 
-    const openRecord = useCallback(async (recordId) => {
+    // The record the duplicate warning points at
+    const openRecord = async (recordId) => {
         const { data } = await fetchRecord(recordId)
         if (data) setPanel({ record: data })
-    }, [])
+    }
 
     if (!recordType) return <EmptyState isFramed isError icon="error" title="This tab's records aren't in the template." />
 
@@ -83,8 +115,29 @@ export default function RecordsTab({ projectId, definition, recordTypeKey, peopl
         setSort((s) => (s?.key === key ? (s.ascending ? { key, ascending: false } : null) : { key, ascending: true }))
         setPage(0)
     }
-    const afterSave = () => { setPanel(null); setReloadKey((k) => k + 1) }
+    const afterSave = (record, task) => {
+        if (task) onTaskCreated?.(task)
+        setPanel(null)
+        setReloadKey((k) => k + 1)
+    }
     const canAdd = canEdit && !showArchived && (!parentType || parentChoices.length > 0)
+    const hasPage = Boolean(recordType.page)
+    const openRow = (row) => (hasPage ? route.open(row.id) : setPanel({ record: row }))
+    const addRecord = () => (hasPage ? route.openNew(recordType.key) : setPanel({ record: null }))
+    const nextFollowUps = nextFollowUpByRecord(tasks)
+    const lastInteractions = childDates.key === rowIds ? childDates.last : new Map()
+    const derivedColumns = [
+        ...(derived.includes("last_interaction") && childType ? [{ key: "last_interaction", label: `Last ${childType.label.toLowerCase()}`, valueOf: (row) => dateText(lastInteractions.get(row.id)) }] : []),
+        ...(derived.includes("next_follow_up") ? [{ key: "next_follow_up", label: `Next ${(definition.followUps?.label ?? "follow-up").toLowerCase()}`, valueOf: (row) => dateText(nextFollowUps.get(row.id)?.due_date) }] : []),
+    ]
+    const exportCsv = async () => {
+        setExportState({ isExporting: true, message: null })
+        const { data, error, isCapped } = await fetchRecordsForExport(projectId, recordType, { search: debouncedSearch, filters, sort, showArchived })
+        if (error) { setExportState({ isExporting: false, message: error }); return }
+        const extra = derivedColumns.filter((c) => c.key === "next_follow_up")
+        downloadCsv(`${recordType.plural.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`, recordsToCsv(recordType, data, peopleById, extra))
+        setExportState({ isExporting: false, message: isCapped ? "Exported the first 5,000; narrow the filters to export the rest." : null })
+    }
 
     return (
         <section aria-label={recordType.plural} className="rounded-xl border border-line bg-panel">
@@ -110,14 +163,16 @@ export default function RecordsTab({ projectId, definition, recordTypeKey, peopl
                 ))}
                 {canManage && <Chip isActive={showArchived} onClick={() => { setShowArchived((v) => !v); setPage(0) }} icon="archive">Archived</Chip>}
                 {isFiltered && <Button size="sm" variant="ghost" onClick={clearFilters}>Clear</Button>}
+                <Button size="sm" variant="ghost" icon="download" isLoading={exportState.isExporting} disabled={list.total === 0} onClick={exportCsv}>Export</Button>
                 <span className="flex-1" />
                 {canEdit && (
-                    <Button size="sm" variant="primary" icon="add" disabled={!canAdd} title={!canAdd && parentType ? `Add a ${parentType.label.toLowerCase()} first` : undefined} onClick={() => setPanel({ record: null })}>
+                    <Button size="sm" variant="primary" icon="add" disabled={!canAdd} title={!canAdd && parentType ? `Add a ${parentType.label.toLowerCase()} first` : undefined} onClick={addRecord}>
                         Add {recordType.label.toLowerCase()}
                     </Button>
                 )}
             </div>
 
+            {exportState.message && <p role="status" className="px-4 pt-3 text-small text-warning">{exportState.message}</p>}
             {list.error ? (
                 <EmptyState isError icon="error" title={list.error} action={<Button size="sm" icon="refresh" onClick={() => setReloadKey((k) => k + 1)}>Try again</Button>} />
             ) : !list.isLoading && list.rows.length === 0 ? (
@@ -127,7 +182,7 @@ export default function RecordsTab({ projectId, definition, recordTypeKey, peopl
                         icon={recordType.icon}
                         title={showArchived ? `No archived ${recordType.plural.toLowerCase()}.` : `No ${recordType.plural.toLowerCase()} yet.`}
                         description={!showArchived && parentType && parentChoices.length === 0 ? `Add a ${parentType.label.toLowerCase()} first; each ${recordType.label.toLowerCase()} belongs to one.` : null}
-                        action={canAdd && <Button size="sm" variant="primary" icon="add" onClick={() => setPanel({ record: null })}>Add {recordType.label.toLowerCase()}</Button>}
+                        action={canAdd && <Button size="sm" variant="primary" icon="add" onClick={addRecord}>Add {recordType.label.toLowerCase()}</Button>}
                     />
             ) : (
                 <div className="overflow-x-auto relative" aria-busy={list.isLoading}>
@@ -146,6 +201,7 @@ export default function RecordsTab({ projectId, definition, recordTypeKey, peopl
                                     </th>
                                 ))}
                                 {parentType && <th scope="col" className="px-4 py-2 font-medium whitespace-nowrap">{parentType.label}</th>}
+                                {derivedColumns.map((c) => <th key={c.key} scope="col" className="px-4 py-2 font-medium whitespace-nowrap">{c.label}</th>)}
                             </tr>
                         </thead>
                         <tbody>
@@ -155,11 +211,12 @@ export default function RecordsTab({ projectId, definition, recordTypeKey, peopl
                                     {fields.map((f, i) => (
                                         <td key={f.key} className="px-4 py-2.5 whitespace-nowrap max-w-[280px] truncate">
                                             {i === 0
-                                                ? <button type="button" className="text-white font-medium hover:underline underline-offset-2 cursor-pointer text-left" onClick={() => setPanel({ record: row })}>{row.title}</button>
+                                                ? <button type="button" className="text-white font-medium hover:underline underline-offset-2 cursor-pointer text-left" onClick={() => openRow(row)}>{row.title}</button>
                                                 : <FieldValue field={f} value={rowValue(recordType, row, f.key)} peopleById={peopleById} />}
                                         </td>
                                     ))}
                                     {parentType && <td className="px-4 py-2.5 whitespace-nowrap">{parentTitles.get(row.parent_record_id) ?? "—"}</td>}
+                                    {derivedColumns.map((c) => <td key={c.key} className="px-4 py-2.5 whitespace-nowrap">{c.valueOf(row)}</td>)}
                                 </tr>
                             ))}
                         </tbody>

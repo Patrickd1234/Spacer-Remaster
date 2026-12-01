@@ -152,3 +152,11 @@ test("a new record starts now, with required people set to whoever adds it", () 
     assert.equal(customer.assigned_to, "", "an optional person field stays empty")
     assert.equal(customer.status, "new")
 })
+
+test("the version 2 definition the T2 migration seeds is that file, unchanged", () => {
+    const migration = fs.readFileSync(path.join(HERE, "../../supabase/migrations/20261201100000_customer_log_v2.sql"), "utf8")
+    const match = /\$definition\$([\s\S]*?)\$definition\$/.exec(migration)
+    assert.ok(match, "the migration seeds the definition between $definition$ markers")
+    const v2 = JSON.parse(fs.readFileSync(path.join(HERE, "definitions/marketing.customer_log.v2.json"), "utf8"))
+    assert.deepEqual(JSON.parse(match[1]), v2)
+})

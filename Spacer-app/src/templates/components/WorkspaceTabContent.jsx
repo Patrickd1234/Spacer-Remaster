@@ -7,7 +7,7 @@ import { WorkspaceOverview, WorkspaceReports } from "./WorkspaceSummaryTabs"
  * "tasks" tab is the project's board and isn't drawn here). `tab` comes from
  * workspaceTabs(): { id, kind, recordType, label }.
  */
-export default function WorkspaceTabContent({ tab, definition, projectId, people, currentUserId, canEdit, canManage, tasks }) {
+export default function WorkspaceTabContent({ tab, definition, projectId, people, currentUserId, canEdit, canManage, tasks, onTaskCreated }) {
     switch (tab.kind) {
         case "overview": {
             const tasksLabel = definition.tabs.find((t) => t.kind === "tasks")?.label ?? "Tasks"
@@ -24,6 +24,8 @@ export default function WorkspaceTabContent({ tab, definition, projectId, people
                     currentUserId={currentUserId}
                     canEdit={canEdit}
                     canManage={canManage}
+                    tasks={tasks}
+                    onTaskCreated={onTaskCreated}
                 />
             )
         case "reports":
