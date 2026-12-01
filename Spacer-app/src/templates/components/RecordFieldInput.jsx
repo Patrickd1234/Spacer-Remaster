@@ -3,6 +3,7 @@ import Select from "../../components/Select"
 import { EARLIEST_DATE, LATEST_DATE } from "../../dateLimits"
 import { inputClass } from "../templateClasses"
 import { ToneChip } from "./TemplateParts"
+import ImageFieldInput from "./ImageFieldInput"
 
 // Words typed and added with Enter or a comma; Backspace in the empty box removes the last
 function TagsInput({ id, value, onChange, isDisabled, describedBy }) {
@@ -76,7 +77,8 @@ function MultiChoiceInput({ id, field, value, onChange, isDisabled, describedBy,
 }
 
 /** The input for one template field; `people` [{ id, name }] for person fields */
-export default function RecordFieldInput({ field, value, onChange, onBlur, error, people = [], isDisabled = false }) {
+// projectId: where a picture field stores its upload (the workspace's covers folder)
+export default function RecordFieldInput({ field, value, onChange, onBlur, error, people = [], isDisabled = false, projectId = null }) {
     const id = `field-${field.key}`
     const errorId = `${id}-error`
     const describedBy = error ? errorId : undefined
@@ -109,6 +111,9 @@ export default function RecordFieldInput({ field, value, onChange, onBlur, error
         case "tags":
             input = <TagsInput id={id} value={value} onChange={onChange} isDisabled={isDisabled} describedBy={describedBy} />
             break
+        case "image":
+            input = <ImageFieldInput id={id} field={field} value={value} onChange={onChange} projectId={projectId} isDisabled={isDisabled} describedBy={describedBy} />
+            break
         case "multichoice":
             input = <MultiChoiceInput id={id} field={field} value={value} onChange={onChange} isDisabled={isDisabled} describedBy={describedBy} hasError={Boolean(error)} />
             break
@@ -131,7 +136,7 @@ export default function RecordFieldInput({ field, value, onChange, onBlur, error
     }
 
     return (
-        <div className={["longtext", "tags", "multichoice"].includes(field.type) ? "sm:col-span-2" : ""}>
+        <div className={["longtext", "tags", "multichoice", "image"].includes(field.type) ? "sm:col-span-2" : ""}>
             <label htmlFor={id} className="block text-small text-soft mb-1.5">
                 {field.label}
                 {field.required && <span className="text-danger" aria-hidden="true"> *</span>}

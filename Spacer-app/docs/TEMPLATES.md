@@ -20,6 +20,7 @@ The flow follows Jira (project templates) and monday.com (board templates): pick
 | Required customer fields (1 Dec 2026) | **Follow the design**: full name, email, phone, customer type, lead source, first contact date and status. Revisit if it proves too strict. In definition version 2. |
 | Campaign currency (1 Dec 2026) | **Per campaign.** Money is never added up across currencies: totals are shown per currency. |
 | Campaign formulas (1 Dec 2026, Claude's suggestion, the user agreed to start from it) | Conversion rate = conversions ÷ clicks; cost per lead = spent ÷ leads; ROI = (revenue recorded on performance records − spent) ÷ spent; spend rate = spent ÷ budget. Each is "N/A" when what it divides by is zero or missing. Worked out in the app (`campaignMetrics.js`), never stored, so changing one is one edit. |
+| Campaign files (1 Dec 2026) | **25 MB a file; folders one level deep; add the cover image** (5 MB, JPG/PNG/WebP, as the design says). |
 | Follow-up reminders (1 Dec 2026) | **In-app only** (the bell). Email reminders are a later feature: the email provider limits how many can be sent per day. |
 
 Calls made without asking (smallest reasonable reading; easy to change because they live in the definition):
@@ -65,7 +66,7 @@ The definition JSON lives once in `src/templates/definitions/` and is copied int
 | T1 | Foundation: the tables above; gallery, preview, Use template; the workspace's template tabs, a records table per record type (search, filters, sorting and paging in the database, archived view), an add/edit side sheet (checks beside each field, duplicate email warning, reload when someone else saved, archive and restore), a generic Overview and first-pass Reports | Done (dadb38e), applied 1 Dec 2026 |
 | T2 | Marketing Customer Log as designed: the full-page Add/Edit Customer layout, the customer profile (header, interactions, follow-ups, history), Log Interaction that can create a follow-up, follow-up details in the task panel linked to the customer (next actions as the checklist, reminder, completion note), CSV export | Code done; migration `20261201100000_customer_log_v2` not applied |
 | T3a | Campaign Planner: campaigns, activities (tasks with a type and channel), budget and expenses, performance records, workspace-wide Budget and Performance | Code done; migration `20261201110000_campaign_planner` not applied |
-| T3b | Campaign files with folders (the design's Files tab) | Planned |
+| T3b | Campaign files with folders and the cover image | Code done; migration `20261201120000_campaign_files` not applied |
 | T4 | Business Performance Dashboard: KPIs, periods, targets, actuals (add-only), the seven designed screens; formulas and thresholds configurable and labelled "not confirmed" until BI signs them off | Planned |
 | T5 | Executive Reporting: the nine designed screens, review and approval, versions, in-app distribution | Planned |
 | T6 | QA: Project Task Tracker, Test Case Template, Test Execution Tracker (needs screen designs first) | Planned |
@@ -77,8 +78,6 @@ Each milestone: tests first for the rules and calculations, migration dry-run on
 
 | Needed by | Question |
 |---|---|
-| T3b | Campaign files: size and type limits, and whether folders can nest. |
-| T3a | Campaign cover image (the design has one): add it with the files work in T3b? |
 | T4 | Where KPI targets and actuals come from (typed in, uploaded, connected system); each KPI's formula, which direction is good, and the On Track / At Risk / Below Target thresholds; reporting periods. |
 | T5 | Who reviews and approves executive reports; one reviewer or several in turn; whether "Changes Requested" is a status (the BI spec has it, the Spacer spec doesn't); email or in-app distribution; export format. |
 | T6 | Screen designs for the QA templates; whether a failed test must link a defect; who may approve a release and whether people may approve their own. |
@@ -139,3 +138,17 @@ Screens:
 - **Budget** and **Performance** (workspace tabs): one row per campaign in its own currency, totals per currency, the agreed rates per campaign.
 
 Generic engine additions used here: `rules`, `multichoice` fields, `badgeField`, `summaryFields`, `profileTabs` (overview, workItems, budget, performance, history), `addInPanel` children, a records tab's `stats`, and `followUps.fields`.
+
+## 9. Campaign files and cover (T3b)
+
+Migration `20261201120000_campaign_files` (rollback in `supabase/rollback/`), plus the cover field in `20261201110000_campaign_planner` (not applied yet either, so it went straight into version 1):
+- Campaign files are ordinary project files (`project_files`, private bucket `project-files`, whose rules already keep them to the workspace's people) with `record_id`, `folder_id` and `uploaded_by_id`. A record's file must sit at `<project>/files/<record>/…`, be at most 25 MB (the database checks too), and its folder must be the record's; afterwards only its name and folder can change (`project_files_guard_record()`). Editors can now move files (`project_files_update`; there was no update rule before).
+- `record_file_folders`: one level of folders per record, names unique per record (any case), deleted only when empty.
+- The campaign's `cover_image` is a new `image` field type: the path of a picture in `<project>/covers/`, checked by `template_record_check()` to be in the record's own workspace.
+- App-side checks (`campaignFiles.js`): PDF, Word, Excel, PowerPoint, CSV, text, images and video; the first bytes must match the kind (a renamed program is refused); covers JPG, PNG or WebP up to 5 MB.
+
+Dry run on live (1 Dec 2026, together with the T3a migration, rolled back): a cover in the workspace saved, a web link and another workspace's picture were refused; a folder's name was tidied and a same-named one refused; a file saved with its uploader; 26 MB and a file outside the record's folder were refused; moving and renaming worked, changing the path was refused; a folder with files couldn't be deleted, an empty one could; an ordinary project file still saved.
+
+Screens: the campaign's **Files** tab (New Folder, Upload Files with several at once or dropped on the list, search, type filter, sorting, total size; per row open, move to a folder or out of it, delete with a confirmation; inside a folder a breadcrumb back); the cover on Add/Edit Campaign (drop or browse, Replace, Remove), in the campaign's header and beside each campaign in the table. Pictures and downloads use links signed for an hour.
+
+Known gap: a cover uploaded on a form that's then cancelled stays in storage (nothing points at it); a clean-up job can come later.

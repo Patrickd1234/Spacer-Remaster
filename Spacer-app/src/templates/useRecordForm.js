@@ -128,7 +128,7 @@ export default function useRecordForm({ projectId, recordType, parentType = null
     }
 
     return {
-        loaded, values, setValue, parentId, changeParent, followUp, setFollowUp, offersFollowUp,
+        projectId, loaded, values, setValue, parentId, changeParent, followUp, setFollowUp, offersFollowUp,
         errors, message, isStale, duplicate, isSaving, isDirty, isArchived, isReadOnly, duplicateRule,
         checkDuplicate, reload, save, changeArchived,
     }

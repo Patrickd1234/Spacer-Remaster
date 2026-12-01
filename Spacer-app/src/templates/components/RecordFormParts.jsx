@@ -53,6 +53,7 @@ export function FieldGrid({ form, fields, people }) {
                     value={form.values[field.key]}
                     error={form.errors[field.key]}
                     people={people}
+                    projectId={form.projectId}
                     isDisabled={form.isReadOnly || form.isSaving}
                     onChange={(value) => form.setValue(field.key, value)}
                     // A duplicate is looked for when the field is left, and again on save

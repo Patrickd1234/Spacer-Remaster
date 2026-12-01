@@ -7,6 +7,9 @@
 --      while another has certain values (a campaign's owner once it leaves
 --      Draft). Records of earlier definitions have no rules, so nothing
 --      changes for them.
+--      It also knows the "image" field type: a picture stored in the
+--      workspace's own folder of the private project-files bucket (a
+--      campaign's cover image).
 --   3. tasks.template_fields: an activity's type and channel (the
 --      definition's followUps.fields), checked against the definition.
 -- Metric formulas (conversion rate, cost per lead, ROI, spend rate) were
@@ -45,6 +48,7 @@ select id, 1, $definition$
       "statusField": "status",
       "ownerField": "owner",
       "badgeField": "status",
+      "imageField": "cover_image",
       "summaryFields": [
         "objective",
         "start_date",
@@ -107,6 +111,13 @@ select id, 1, $definition$
           "column": "main"
         },
         {
+          "key": "cover",
+          "label": "Campaign Cover Image",
+          "description": "Optional. JPG, PNG or WebP, up to 5 MB.",
+          "icon": "image",
+          "column": "side"
+        },
+        {
           "key": "channels",
           "label": "Channels",
           "description": "Select at least one channel.",
@@ -139,6 +150,11 @@ select id, 1, $definition$
           "childType": "performance",
           "label": "Performance",
           "icon": "insights"
+        },
+        {
+          "kind": "files",
+          "label": "Files",
+          "icon": "folder"
         },
         {
           "kind": "history"
@@ -368,6 +384,13 @@ select id, 1, $definition$
           "type": "longtext",
           "maxLength": 200,
           "section": "audience"
+        },
+        {
+          "key": "cover_image",
+          "label": "Cover image",
+          "type": "image",
+          "maxMegabytes": 5,
+          "section": "cover"
         },
         {
           "key": "channels",
@@ -1090,6 +1113,15 @@ begin
       if jsonb_typeof(v_value) <> 'string' or (v_value #>> '{}') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
          or not exists (select 1 from users u where u.id = (v_value #>> '{}')::uuid and u.organization_id = p_record.organization_id) then
         raise exception 'Pick someone from the list.' using errcode = '23514', detail = v_key;
+      end if;
+
+    elsif v_kind = 'image' then
+      -- A stored image in this workspace's own folder of the private bucket:
+      -- "<project id>/covers/<file name>" (uploaded by the app first)
+      if jsonb_typeof(v_value) <> 'string'
+         or (v_value #>> '{}') !~ '^[0-9a-f-]{36}/covers/[A-Za-z0-9._-]{1,120}$'
+         or split_part(v_value #>> '{}', '/', 1) <> p_record.project_id::text then
+        raise exception '% must be an image uploaded to this workspace.', v_label using errcode = '22023', detail = v_key;
       end if;
 
     elsif v_kind = 'boolean' then

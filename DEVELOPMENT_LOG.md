@@ -626,3 +626,8 @@ Working through the launch list one item at a time; the user reviews each before
   - New tested helpers: `settings/settingsSections.js` (4 tests), `profile/profileFields.js` (9 tests: trimming, required name, database limits, email change, time zones).
   - Screenshots against the mocked backend (desktop and phone): found a React compiler crash (`profile.email` read while rendering, before the profile loads), fixed. Code review (/code-review, local): no critical or high findings; fixed Escape closing both an open time-zone list and the field.
   - Checked: `npm test` 465/465, ESLint clean on the changed files (the full run's one error is the old `test-subtasks.js`), `vite build` passes.
+- Department templates, T3b: campaign files and cover image (migration `20261201120000_campaign_files` NOT applied; it needs `20261201100000` and `20261201110000` first, all three with `npx supabase db push --remote`). Details in `Spacer-app/docs/TEMPLATES.md`, section 9.
+  - The user's limits: 25 MB a file, folders one level deep, the cover image added (5 MB).
+  - Database: `record_file_folders`; `project_files.record_id/folder_id/uploaded_by_id` with `project_files_guard_record()` and an update rule for moving; the `image` field type in `template_record_check()` (in the not-yet-applied T3a migration).
+  - Screens: the campaign's Files tab; the cover on the form, header and table.
+  - Dry run on live with the T3a migration, rolled back: every check behaved (see the doc). Screenshots against a mocked backend: no crashes.

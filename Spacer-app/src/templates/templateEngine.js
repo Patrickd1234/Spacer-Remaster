@@ -13,6 +13,7 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const PHONE = /^\+?[0-9 ()\-.]{5,25}$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const LIST_TYPES = new Set(["tags", "multichoice"])
+const IMAGE_PATH = /^[0-9a-f-]{36}\/covers\/[A-Za-z0-9._-]{1,120}$/
 
 // Which definition keys name a field stored in its own column, and the column
 const COLUMN_OF = { titleField: "title", statusField: "status", ownerField: "owner_id", occurredAtField: "occurred_at" }
@@ -109,6 +110,8 @@ function typeProblem(field, value) {
             return new Set(value).size === value.length ? null : `Each ${label} option only once.`
         }
         case "user": return UUID.test(String(value)) ? null : "Pick someone from the list."
+        // A picture uploaded to the workspace folder of the private bucket (the database also checks the workspace)
+        case "image": return IMAGE_PATH.test(String(value)) ? null : `${label} must be an image uploaded to this workspace.`
         case "number": {
             const number = Number(value)
             if (!Number.isFinite(number)) return `${label} must be a number.`

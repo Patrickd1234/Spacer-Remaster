@@ -23,9 +23,9 @@ test("the workspace opens on Campaigns, then Activities (the board), Budget and 
     ])
 })
 
-test("a campaign's form: information and audience on the left, channels and budget on the right", () => {
+test("a campaign's form: information and audience on the left, cover, channels and budget on the right", () => {
     const campaign = DEFINITION.recordTypes.find((t) => t.key === "campaign")
-    assert.deepEqual(formSections(campaign).map((s) => [s.key, s.column]), [["info", "main"], ["audience", "main"], ["channels", "side"], ["budget", "side"]])
+    assert.deepEqual(formSections(campaign).map((s) => [s.key, s.column]), [["info", "main"], ["audience", "main"], ["cover", "side"], ["channels", "side"], ["budget", "side"]])
     assert.deepEqual(childTypesOf(DEFINITION, "campaign").map((t) => t.key), ["expense", "performance"])
 })
 

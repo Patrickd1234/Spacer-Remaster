@@ -34,6 +34,7 @@ export function valueText(field, value, peopleById = new Map()) {
         }
         case "datetime": return new Date(value).toLocaleString(undefined, DATETIME_FORMAT)
         case "boolean": return value ? "Yes" : "No"
+        case "image": return "Picture"
         case "number": return Number(value).toLocaleString()
         default: return String(value)
     }

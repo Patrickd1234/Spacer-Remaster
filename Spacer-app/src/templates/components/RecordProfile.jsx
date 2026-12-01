@@ -13,6 +13,8 @@ import { ChildRecordsList, FollowUpsList, RecordHistory } from "./ProfileTabs"
 import RecordFormPanel from "./RecordFormPanel"
 import { CampaignBudgetView, CampaignPerformanceView } from "./CampaignViews"
 import { budgetSummary } from "../campaignMetrics"
+import CampaignFilesView from "./CampaignFilesView"
+import useSignedUrls from "../useSignedUrls"
 
 // The summary strip's items; a start and end date pair reads as one Timeline
 function stripItems(strip, peopleById) {
@@ -89,7 +91,7 @@ export default function RecordProfile({ projectId, definition, recordType, recor
 
     const sections = formSections(recordType)
     const overviewItems = (section) => section.fields
-        .filter((f) => f.key !== recordType.titleField && f.type !== "longtext")
+        .filter((f) => f.key !== recordType.titleField && f.type !== "longtext" && f.type !== "image")
         .map((f) => ({ key: f.key, label: f.label, value: <FieldValue field={f} value={values[f.key]} peopleById={peopleById} />, isWide: f.type === "tags" }))
     const longTexts = recordType.fields.filter((f) => f.type === "longtext" && values[f.key])
 
@@ -121,12 +123,15 @@ export default function RecordProfile({ projectId, definition, recordType, recor
     const expenseType = budgetView ? childTypeOf(budgetView.childType) : null
     const performanceType = performanceView ? childTypeOf(performanceView.childType) : null
     const spent = expenseType ? budgetSummary(values.total_budget, rowsOf(expenseType.key)).spent : 0
+    const imagePath = recordType.imageField ? values[recordType.imageField] : ""
+    const imageUrls = useSignedUrls(imagePath ? [imagePath] : [])
 
     return (
         <div className="space-y-5 pb-4">
             <RecordPageTop
                 avatarName={recordType.summaryFields ? null : record.title}
                 icon={recordType.icon}
+                imageUrl={imagePath ? imageUrls.get(imagePath) ?? null : null}
                 title={record.title}
                 description={summary.subtitle || recordType.label}
                 meta={(
@@ -209,6 +214,7 @@ export default function RecordProfile({ projectId, definition, recordType, recor
                             spent={spent} peopleById={peopleById} canAdd={canAddChild} onAdd={() => addChild(performanceType)}
                             onOpen={(row) => setOpenChild({ type: performanceType, record: row })} />
                     )}
+                    {tab === "view:files" && <CampaignFilesView record={record} canEdit={canEdit && !isArchived} peopleById={peopleById} />}
                     {tab === "follow_ups" && (
                         <PageCard className="!p-0 overflow-hidden">
                             <FollowUpsList record={record} config={workItems} tasks={followUps} people={people} peopleById={peopleById} columns={columns}

@@ -59,10 +59,11 @@ export function csvCell(value) {
 
 /** Rows as CSV with readable values; `extra` adds columns: [{ label, valueOf(row) }] */
 export function recordsToCsv(recordType, rows, peopleById = new Map(), extra = []) {
-    const header = ["Key", ...recordType.fields.map((f) => f.label), ...extra.map((c) => c.label)]
+    const fields = recordType.fields.filter((f) => f.type !== "image")
+    const header = ["Key", ...fields.map((f) => f.label), ...extra.map((c) => c.label)]
     const lines = rows.map((row) => [
         row.record_key,
-        ...recordType.fields.map((f) => {
+        ...fields.map((f) => {
             const value = valueOf(recordType, row, f.key)
             return isEmptyValue(value) ? "" : valueText(f, value, peopleById)
         }),

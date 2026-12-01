@@ -2,11 +2,14 @@ import { IconButton } from "../../components/ui"
 import { initialsOf } from "../templateRecordView"
 
 /** A page's top: back, the icon tile, title and one line under it, actions on the right */
-export function RecordPageTop({ icon, title, description = null, onBack, backLabel = "Back", actions = null, avatarName = null, meta = null }) {
+// imageUrl: the record's own picture (a campaign's cover) in place of the icon
+export function RecordPageTop({ icon, title, description = null, onBack, backLabel = "Back", actions = null, avatarName = null, meta = null, imageUrl = null }) {
     return (
         <div className="flex flex-wrap items-start gap-3">
             <IconButton icon="arrow_back" label={backLabel} onClick={onBack} />
-            {avatarName
+            {imageUrl
+                ? <img src={imageUrl} alt="" className="w-12 h-12 shrink-0 rounded-xl object-cover border border-line" />
+                : avatarName
                 ? <RecordAvatar name={avatarName} size="lg" />
                 : (
                     <span className="w-12 h-12 shrink-0 rounded-xl bg-violet-500/15 text-violet-300 flex items-center justify-center">

@@ -8,6 +8,7 @@ import { rowValue, valueText } from "../templateFormat"
 import { childTypesOf, lastInteractionByParent, nextFollowUpByRecord, recordsToCsv } from "../templateRecordView"
 import { fetchRecords, fetchRecordChoices, fetchRecord, fetchChildDates, fetchRecordsForExport } from "../templatesData"
 import useRecordRoute from "../useRecordRoute"
+import useSignedUrls from "../useSignedUrls"
 import { FieldValue } from "./TemplateParts"
 import RecordFormPanel from "./RecordFormPanel"
 
@@ -59,6 +60,9 @@ export default function RecordsTab({ projectId, definition, recordTypeKey, peopl
     const [childDates, setChildDates] = useState({ key: null, last: new Map() })
     const [exportState, setExportState] = useState({ isExporting: false, message: null })
     const derived = recordType?.derivedColumns ?? []
+    // A type with a picture field (a campaign's cover) shows it beside the name
+    const imageKey = recordType ? recordType.imageField ?? null : null
+    const thumbnails = useSignedUrls(imageKey ? loadedList.rows.map((r) => r.fields?.[imageKey]) : [])
     const childType = recordType ? childTypesOf(definition, recordType.key)[0] ?? null : null
 
     // The rows on screen stay until the next answer arrives; isLoading meanwhile
@@ -211,7 +215,14 @@ export default function RecordsTab({ projectId, definition, recordTypeKey, peopl
                                     {fields.map((f, i) => (
                                         <td key={f.key} className="px-4 py-2.5 whitespace-nowrap max-w-[280px] truncate">
                                             {i === 0
-                                                ? <button type="button" className="text-white font-medium hover:underline underline-offset-2 cursor-pointer text-left" onClick={() => openRow(row)}>{row.title}</button>
+                                                ? (
+                                                    <button type="button" className="inline-flex items-center gap-2.5 text-white font-medium hover:underline underline-offset-2 cursor-pointer text-left" onClick={() => openRow(row)}>
+                                                        {imageKey && (thumbnails.get(row.fields?.[imageKey])
+                                                            ? <img src={thumbnails.get(row.fields[imageKey])} alt="" className="w-9 h-9 rounded-md object-cover border border-line shrink-0" />
+                                                            : <span className="w-9 h-9 rounded-md bg-violet-500/15 text-violet-300 shrink-0 flex items-center justify-center"><span className="material-symbols-outlined text-[18px]" aria-hidden="true">{recordType.icon}</span></span>)}
+                                                        {row.title}
+                                                    </button>
+                                                )
                                                 : <FieldValue field={f} value={rowValue(recordType, row, f.key)} peopleById={peopleById} isCompact />}
                                         </td>
                                     ))}

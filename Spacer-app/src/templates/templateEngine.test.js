@@ -160,3 +160,14 @@ test("the version 2 definition the T2 migration seeds is that file, unchanged", 
     const v2 = JSON.parse(fs.readFileSync(path.join(HERE, "definitions/marketing.customer_log.v2.json"), "utf8"))
     assert.deepEqual(JSON.parse(match[1]), v2)
 })
+
+
+test("a cover image must be a picture stored in the workspace's covers folder", () => {
+    const cover = { key: "cover_image", label: "Cover image", type: "image" }
+    const type = { titleField: "name", fields: [{ key: "name", label: "Name", type: "text", required: true }, cover] }
+    const ok = "88888888-8888-4888-8888-888888888889/covers/2026-launch.png"
+    assert.deepEqual(validateRecord(type, { name: "Launch", cover_image: ok }), {})
+    assert.deepEqual(validateRecord(type, { name: "Launch", cover_image: "" }), {}, "optional")
+    assert.equal(validateRecord(type, { name: "Launch", cover_image: "https://evil.example/x.png" }).cover_image, "Cover image must be an image uploaded to this workspace.")
+    assert.equal(validateRecord(type, { name: "Launch", cover_image: "abc/covers/../x.png" }).cover_image, "Cover image must be an image uploaded to this workspace.")
+})
