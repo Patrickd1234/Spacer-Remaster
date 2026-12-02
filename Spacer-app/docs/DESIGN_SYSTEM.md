@@ -258,3 +258,19 @@ ordinary project (`projectSummary/SummaryTab.jsx`; numbers in the pure
   drop while a profile is open. The profile panel: photo, name, job title, away
   status and Message (or Edit profile), then About, Team Spaces or Roles, and
   Access and reporting as label / value lines.
+
+## Help and info tips
+
+- An ⓘ (`InfoTip` from `components/ui`) goes beside a number, a column header
+  or a panel title whose meaning or formula isn't obvious from the label: KPI
+  variance, achievement, campaign ROI, sprint burndown. Not on things the
+  controls already explain.
+- Its text lives in `src/help/helpTopics.js`, never inline: `short` (at most
+  240 characters, shown in the popover), an optional `formula`, and `details`
+  and `where` for the Help page (`/help`). Learn more opens
+  `/help?topic=<id>`.
+- `size="sm"` beside caption text (table headers, tile labels); the default
+  beside panel titles. Put it after the label, outside any heading or sort
+  button. In a tile, pin it to the top-right corner so it doesn't take the
+  label's width on phones.
+- When a number's rule changes, change its topic in the same commit.

@@ -1,5 +1,5 @@
 import PlanetLoader from "../../components/PlanetLoader"
-import { Button, EmptyState } from "../../components/ui"
+import { Button, EmptyState, InfoTip } from "../../components/ui"
 import useWorkspaceRows from "../useWorkspaceRows"
 import useRecordRoute from "../useRecordRoute"
 import {
@@ -67,7 +67,7 @@ export function WorkspaceBudgetTab({ projectId, definition }) {
                         <tr>
                             <th scope="col" className={th}>Campaign</th><th scope="col" className={th}>Status</th>
                             <th scope="col" className={`${th} text-right`}>Budget</th><th scope="col" className={`${th} text-right`}>Spent</th>
-                            <th scope="col" className={`${th} text-right`}>Remaining</th><th scope="col" className={th}>Spend rate</th>
+                            <th scope="col" className={`${th} text-right`}>Remaining</th><th scope="col" className={th}><span className="inline-flex items-center gap-1">Spend rate<InfoTip topic="campaign-spend-rate" size="sm" /></span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -125,9 +125,9 @@ export function WorkspacePerformanceTab({ projectId }) {
                             <th scope="col" className={th}>Campaign</th>
                             {metrics.map((m) => <th key={m} scope="col" className={`${th} text-right capitalize`}>{m}</th>)}
                             <th scope="col" className={`${th} text-right`}>Revenue</th>
-                            <th scope="col" className={`${th} text-right`}>Conversion rate</th>
-                            <th scope="col" className={`${th} text-right`}>Cost per lead</th>
-                            <th scope="col" className={`${th} text-right`}>ROI</th>
+                            <th scope="col" className={`${th} text-right`}><span className="inline-flex items-center gap-1">Conversion rate<InfoTip topic="campaign-conversion-rate" size="sm" /></span></th>
+                            <th scope="col" className={`${th} text-right`}><span className="inline-flex items-center gap-1">Cost per lead<InfoTip topic="campaign-cost-per-lead" size="sm" /></span></th>
+                            <th scope="col" className={`${th} text-right`}><span className="inline-flex items-center gap-1">ROI<InfoTip topic="campaign-roi" size="sm" /></span></th>
                         </tr>
                     </thead>
                     <tbody>

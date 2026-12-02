@@ -62,6 +62,10 @@ export default function SidebarProfile({ name, email, isExpanded }) {
                         <span className="material-symbols-outlined text-[20px]">settings</span>
                         <span className="text-sm font-medium">Settings</span>
                     </Link>
+                    <Link to="/help" onClick={() => setIsOpen(false)} className="flex items-center gap-3 px-4 py-3 text-muted hover:text-white hover:bg-line transition-colors">
+                        <span className="material-symbols-outlined text-[20px]">help</span>
+                        <span className="text-sm font-medium">Help</span>
+                    </Link>
                     <div className="h-[1px] bg-line mx-2" />
                     <button type="button" onClick={() => { setIsOpen(false); handleLogout() }} className="w-full flex items-center gap-3 px-4 py-3 text-danger hover:bg-danger/10 transition-colors cursor-pointer">
                         <span className="material-symbols-outlined text-[20px]">logout</span>

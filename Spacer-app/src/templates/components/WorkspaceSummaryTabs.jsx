@@ -1,5 +1,5 @@
 import PlanetLoader from "../../components/PlanetLoader"
-import { Button, EmptyState } from "../../components/ui"
+import { Button, EmptyState, InfoTip } from "../../components/ui"
 import { timeAgo } from "../../activityLabels"
 import { isOpenStatus } from "../../taskStatuses"
 import { SUMMARY_LIMIT } from "../templatesData"
@@ -20,7 +20,7 @@ function Loading() {
     return <div className="flex items-center justify-center py-16 text-sm text-muted"><PlanetLoader className="text-[16px] mr-2" />Loading…</div>
 }
 
-function Stat({ icon, value, label, note = null }) {
+function Stat({ icon, value, label, note = null, help = null }) {
     return (
         <div className="flex items-center gap-3 rounded-xl border border-line bg-panel p-4">
             <span className="w-10 h-10 rounded-lg bg-accent/10 text-accent-ink flex items-center justify-center">
@@ -28,7 +28,7 @@ function Stat({ icon, value, label, note = null }) {
             </span>
             <div className="min-w-0">
                 <p className="text-hero font-semibold text-white leading-none">{value}</p>
-                <p className="text-small text-muted mt-1">{label}</p>
+                <p className="flex items-center gap-1 text-small text-muted mt-1">{label}{help && <InfoTip topic={help} size="sm" />}</p>
                 {note && <p className="text-caption text-faint mt-0.5">{note}</p>}
             </div>
         </div>
@@ -78,8 +78,8 @@ export function WorkspaceOverview({ projectId, definition, tasks = [], tasksLabe
         <div className="space-y-6">
             <CappedNote isCapped={isCapped} />
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-                {counts.map((c) => <Stat key={c.key} icon={c.icon} value={c.total} label={c.label} note={`${c.thisMonth} added this month`} />)}
-                <Stat icon="event_upcoming" value={openTasks.length} label={`Open ${tasksLabel.toLowerCase()}`} note={`${dueThisWeek} due within a week or overdue`} />
+                {counts.map((c) => <Stat key={c.key} icon={c.icon} value={c.total} label={c.label} note={`${c.thisMonth} added this month`} help="workspace-records" />)}
+                <Stat icon="event_upcoming" value={openTasks.length} label={`Open ${tasksLabel.toLowerCase()}`} note={`${dueThisWeek} due within a week or overdue`} help="workspace-open-tasks" />
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {statusType && <OptionBars title={`${statusType.plural} by status`} counts={countByOption(statusType, statusType.statusField, rows.filter((r) => r.record_type === statusType.key))} />}

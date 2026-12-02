@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import Select from "../components/Select"
 import { Panel, PanelMessage } from "../components/DashboardParts"
+import { InfoTip } from "../components/ui"
 import { PrimaryButton, SecondaryButton, ErrorNote } from "../general/GeneralParts"
 import { sprintTotals, daysLeft, burndownSeries, velocityHistory, nextSprintDefaults, parseDay, dateRange, pointsLabel } from "./sprintMath"
 import {
@@ -53,7 +54,7 @@ function ActiveSprint({ sprint, tasks, canManage, renderTask, onEdit, onComplete
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="rounded-lg border border-line bg-raised px-3 py-2.5">
-                    <p className="text-caption text-muted">Progress</p>
+                    <p className="flex items-center gap-1 text-caption text-muted">Progress<InfoTip topic="sprint-progress" size="sm" /></p>
                     <p className="text-lg font-semibold text-white">{totals.percent}%</p>
                     <div className="mt-1.5 h-1.5 rounded-full bg-line overflow-hidden" role="progressbar" aria-valuenow={totals.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Sprint progress">
                         <div className="h-full rounded-full bg-accent" style={{ width: `${totals.percent}%` }} />
@@ -66,7 +67,10 @@ function ActiveSprint({ sprint, tasks, canManage, renderTask, onEdit, onComplete
 
             <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
                 <div className="xl:col-span-2 space-y-2">
-                    <h4 className="text-sm font-semibold text-white">Burndown</h4>
+                    <div className="flex items-center gap-1.5">
+                        <h4 className="text-sm font-semibold text-white">Burndown</h4>
+                        <InfoTip topic="sprint-burndown" />
+                    </div>
                     {tasks.length === 0
                         ? <p className="text-xs text-muted py-6">Add tasks to see the burndown.</p>
                         : <BurndownChart series={burndownSeries(sprint, tasks, today)} unit={unit} />}
@@ -297,7 +301,7 @@ export default function SprintTab({ projectId, tasks, onTasksChange, canManage, 
 
             {velocity.sprints.length > 0 && (
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
-                    <Panel title="Velocity" action={velocity.average != null && <span className="text-xs text-muted">Average of the last 3: <span className="text-white font-semibold">{velocity.average} pts</span></span>}>
+                    <Panel title="Velocity" help="sprint-velocity" action={velocity.average != null && <span className="text-xs text-muted">Average of the last 3: <span className="text-white font-semibold">{velocity.average} pts</span></span>}>
                         <p className="text-xs text-muted -mt-2">Story points completed per sprint.</p>
                         <VelocityChart sprints={velocity.sprints.slice(-VELOCITY_BARS)} />
                     </Panel>

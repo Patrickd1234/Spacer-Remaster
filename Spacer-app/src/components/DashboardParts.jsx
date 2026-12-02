@@ -1,4 +1,4 @@
-import { Button, EmptyState } from "./ui"
+import { Button, EmptyState, InfoTip } from "./ui"
 
 // Cards and panel states shared by the organization overview and My Space
 
@@ -40,11 +40,15 @@ export function SkeletonLine({ className = "" }) {
 }
 
 // Bordered section with a title row
-export function Panel({ title, action, children, className = "" }) {
+// help: a help topic id (help/helpTopics.js) for an ⓘ beside the title
+export function Panel({ title, action, help = null, children, className = "" }) {
     return (
         <section className={`bg-panel border border-line rounded-xl p-4 flex flex-col gap-4 ${className}`}>
             <div className="flex items-center justify-between gap-3">
-                <h2 className="text-body font-semibold text-white">{title}</h2>
+                <div className="flex items-center gap-1.5 min-w-0">
+                    <h2 className="text-body font-semibold text-white">{title}</h2>
+                    {help && <InfoTip topic={help} />}
+                </div>
                 {action}
             </div>
             {children}

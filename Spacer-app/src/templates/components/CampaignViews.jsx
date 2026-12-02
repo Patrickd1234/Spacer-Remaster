@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Button, EmptyState, SegmentedControl } from "../../components/ui"
+import { Button, EmptyState, InfoTip, SegmentedControl } from "../../components/ui"
 import {
     budgetSummary, spendByCategory, performanceTotals, performanceByDate, conversionRate, costPerLead, roi,
     formatMoney, formatPercent, formatCount, PERFORMANCE_METRICS,
@@ -12,7 +12,7 @@ import { PageCard } from "./RecordPageParts"
 const METRIC_LABELS = { impressions: "Impressions", reach: "Reach", clicks: "Clicks", leads: "Leads", conversions: "Conversions", revenue: "Revenue" }
 const METRIC_ICONS = { impressions: "visibility", reach: "groups", clicks: "ads_click", leads: "trending_up", conversions: "target", revenue: "payments" }
 
-function StatTile({ icon, value, label, tone = null }) {
+function StatTile({ icon, value, label, tone = null, help = null }) {
     return (
         <div className="flex items-center gap-3 rounded-xl border border-line bg-panel p-4 min-w-0">
             <span className="w-10 h-10 shrink-0 rounded-lg bg-accent/10 text-accent-ink flex items-center justify-center">
@@ -20,7 +20,7 @@ function StatTile({ icon, value, label, tone = null }) {
             </span>
             <div className="min-w-0">
                 <p className={`text-title font-semibold leading-tight truncate ${tone === "danger" ? "text-danger" : "text-white"}`}>{value}</p>
-                <p className="text-small text-muted">{label}</p>
+                <p className="flex items-center gap-1 text-small text-muted">{label}{help && <InfoTip topic={help} size="sm" />}</p>
             </div>
         </div>
     )
@@ -88,7 +88,7 @@ export function CampaignBudgetView({ campaign, values, expenseType, expenses, pe
                 <StatTile icon="account_balance_wallet" value={money(summary.budget)} label="Total budget" />
                 <StatTile icon="payments" value={money(summary.spent)} label="Total spent" />
                 <StatTile icon="savings" value={money(summary.remaining)} label="Remaining" tone={summary.isOverspent ? "danger" : null} />
-                <StatTile icon="percent" value={formatPercent(summary.spendRate === null ? null : Math.round(summary.spendRate))} label="Spend rate" />
+                <StatTile icon="percent" value={formatPercent(summary.spendRate === null ? null : Math.round(summary.spendRate))} label="Spend rate" help="campaign-spend-rate" />
             </div>
             {summary.isOverspent && (
                 <p role="status" className="text-small text-danger">Spending is {money(-summary.remaining)} over the budget.</p>
@@ -201,9 +201,9 @@ export function CampaignPerformanceView({ values, performanceType, records, spen
         { key: "by", label: "Recorded by", valueOf: (r) => peopleById.get(r.created_by)?.name ?? "—" },
     ]
     const rates = [
-        { label: "Conversion rate", value: formatPercent(conversionRate(totals)), how: "conversions ÷ clicks" },
-        { label: "Cost per lead", value: formatMoney(costPerLead(spent, totals), currency), how: "spent ÷ leads" },
-        { label: "Return on spend (ROI)", value: formatPercent(roi(spent, totals)), how: "(revenue − spent) ÷ spent" },
+        { label: "Conversion rate", value: formatPercent(conversionRate(totals)), how: "conversions ÷ clicks", help: "campaign-conversion-rate" },
+        { label: "Cost per lead", value: formatMoney(costPerLead(spent, totals), currency), how: "spent ÷ leads", help: "campaign-cost-per-lead" },
+        { label: "Return on spend (ROI)", value: formatPercent(roi(spent, totals)), how: "(revenue − spent) ÷ spent", help: "campaign-roi" },
         { label: "Spent so far", value: formatMoney(spent, currency), how: "from the Budget tab" },
     ]
 
@@ -226,7 +226,7 @@ export function CampaignPerformanceView({ values, performanceType, records, spen
                     <dl className="space-y-3">
                         {rates.map((r) => (
                             <div key={r.label}>
-                                <dt className="text-small text-muted">{r.label}</dt>
+                                <dt className="flex items-center gap-1 text-small text-muted">{r.label}{r.help && <InfoTip topic={r.help} size="sm" />}</dt>
                                 <dd className="text-large font-semibold text-white">{r.value}</dd>
                                 <dd className="text-caption text-faint">{r.how}</dd>
                             </div>

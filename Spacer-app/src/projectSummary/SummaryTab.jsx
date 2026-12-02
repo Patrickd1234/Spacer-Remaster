@@ -1,5 +1,5 @@
 import PersonPhoto from "../avatars/PersonPhoto"
-import { EmptyState } from "../components/ui"
+import { EmptyState, InfoTip } from "../components/ui"
 import SummaryActivity from "./SummaryActivity"
 import { RECENT_DAYS, recentCounts, statusSegments, priorityBreakdown, workload } from "./projectSummary"
 
@@ -10,10 +10,10 @@ import { RECENT_DAYS, recentCounts, statusSegments, priorityBreakdown, workload 
 
 // Status roles from the design system; each tile says what its number means in words too
 const TILES = [
-    { key: "completed", icon: "task_alt", tone: "text-success bg-success/10", label: "completed", when: `in the last ${RECENT_DAYS} days` },
-    { key: "created", icon: "add_task", tone: "text-info bg-info/10", label: "created", when: `in the last ${RECENT_DAYS} days` },
-    { key: "dueSoon", icon: "event_upcoming", tone: "text-warning bg-warning/15", label: "due soon", when: `in the next ${RECENT_DAYS} days` },
-    { key: "overdue", icon: "running_with_errors", tone: "text-danger bg-danger/10", label: "overdue", when: "past their due date" },
+    { key: "completed", icon: "task_alt", tone: "text-success bg-success/10", label: "completed", when: `in the last ${RECENT_DAYS} days`, help: "summary-completed" },
+    { key: "created", icon: "add_task", tone: "text-info bg-info/10", label: "created", when: `in the last ${RECENT_DAYS} days`, help: "summary-created" },
+    { key: "dueSoon", icon: "event_upcoming", tone: "text-warning bg-warning/15", label: "due soon", when: `in the next ${RECENT_DAYS} days`, help: "summary-due-soon" },
+    { key: "overdue", icon: "running_with_errors", tone: "text-danger bg-danger/10", label: "overdue", when: "past their due date", help: "summary-overdue" },
 ]
 
 const percentOf = (count, total) => (total ? Math.round((count / total) * 100) : 0)
@@ -26,14 +26,15 @@ export default function SummaryTab({ description, tasks, columns, people, activi
 
             <ul className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label={`The last and next ${RECENT_DAYS} days`}>
                 {TILES.map((tile) => (
-                    <li key={tile.key} className="rounded-xl border border-line bg-panel px-4 py-3.5 flex items-center gap-3 min-w-0">
+                    <li key={tile.key} className="relative rounded-xl border border-line bg-panel px-4 py-3.5 flex items-center gap-3 min-w-0">
                         <span className={`w-9 h-9 shrink-0 rounded-lg flex items-center justify-center ${tile.tone}`} aria-hidden="true">
                             <span className="material-symbols-outlined text-[20px]">{tile.icon}</span>
                         </span>
-                        <div className="min-w-0">
+                        <div className="min-w-0 pr-2">
                             <p className="text-ui text-white truncate"><span className="text-large font-semibold tabular-nums">{counts[tile.key]}</span> {tile.label}</p>
                             <p className="text-caption text-muted truncate">{tile.when}</p>
                         </div>
+                        <InfoTip topic={tile.help} size="sm" className="absolute top-2 right-2" />
                     </li>
                 ))}
             </ul>
@@ -41,7 +42,7 @@ export default function SummaryTab({ description, tasks, columns, people, activi
             {/* Two stacked columns, so a short panel doesn't leave a gap beside a tall one */}
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
                 <div className="space-y-6 min-w-0">
-                    <Panel title="Status overview" description="Where the project's tasks stand, by board column.">
+                    <Panel title="Status overview" help="summary-status" description="Where the project's tasks stand, by board column.">
                         <StatusOverview tasks={tasks} columns={columns} />
                     </Panel>
                     <Panel title="Priority breakdown" description="All of the project's tasks by priority.">
@@ -56,7 +57,7 @@ export default function SummaryTab({ description, tasks, columns, people, activi
                             <SummaryActivity entries={activity} />
                         </div>
                     </Panel>
-                    <Panel title="Team workload" description="Who has the open tasks.">
+                    <Panel title="Team workload" help="summary-workload" description="Who has the open tasks.">
                         <Workload tasks={tasks} people={people} />
                     </Panel>
                 </div>
@@ -65,11 +66,14 @@ export default function SummaryTab({ description, tasks, columns, people, activi
     )
 }
 
-function Panel({ title, description, children }) {
+function Panel({ title, description, help = null, children }) {
     return (
         <section className="rounded-xl border border-line bg-panel" aria-label={title}>
             <div className="px-5 pt-4 pb-3">
-                <h3 className="text-large font-semibold text-white">{title}</h3>
+                <div className="flex items-center gap-1.5">
+                    <h3 className="text-large font-semibold text-white">{title}</h3>
+                    {help && <InfoTip topic={help} />}
+                </div>
                 <p className="text-small text-muted mt-0.5">{description}</p>
             </div>
             <div className="px-5 pb-5">{children}</div>

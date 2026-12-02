@@ -9,7 +9,7 @@ import { useRole } from "./RoleContext"
 import { projectStatus, isInDoingColumn, matchesStatusFilter } from "./projectStatus"
 import DepartmentScorecard from "./components/DepartmentScorecard"
 import { statusGroup } from "./taskStatuses"
-import { IconButton, PageHeader, SegmentedControl, Skeleton } from "./components/ui"
+import { IconButton, InfoTip, PageHeader, SegmentedControl, Skeleton } from "./components/ui"
 
 const STATUS_COLORS = {
   todo: "#818cf8",
@@ -553,8 +553,9 @@ export default function Reports() {
                 className="reports-rise bg-panel border border-line hover:border-line-strong rounded-2xl p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-black/30 group"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-muted uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted uppercase tracking-wider">
                     Total Tasks
+                    <InfoTip topic="reports-task-counts" size="sm" />
                   </span>
                   <div className="w-9 h-9 rounded-xl bg-white/5 border border-line flex items-center justify-center text-[#818cf8] transition-transform duration-300 group-hover:scale-110">
                     <span className="material-symbols-outlined text-[18px]">checklist</span>
@@ -595,8 +596,9 @@ export default function Reports() {
                 className="reports-rise bg-panel border border-line hover:border-success/40 rounded-2xl p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-success/5 group"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-success uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-success uppercase tracking-wider">
                     Completed
+                    <InfoTip topic="reports-completion" size="sm" />
                   </span>
                   <div className="w-9 h-9 rounded-xl bg-success/10 border border-success/20 flex items-center justify-center text-success transition-transform duration-300 group-hover:scale-110">
                     <span className="material-symbols-outlined text-[18px]">task_alt</span>

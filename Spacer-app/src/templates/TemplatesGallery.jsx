@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { useRole } from "../RoleContext"
 import PlanetLoader from "../components/PlanetLoader"
-import { Button, Chip, EmptyState, PageHeader } from "../components/ui"
+import { Button, Chip, EmptyState, InfoTip, PageHeader } from "../components/ui"
 import CreateProjectModal from "../partials/CreateProjectModal"
 import { fetchTemplates } from "./templatesData"
 import { TEMPLATE_TEAMS, teamLabel, templatesForTeam } from "./templateFormat"
@@ -44,6 +44,7 @@ export default function TemplatesGallery() {
         <TemplatePageShell>
             <PageHeader
                 title="Templates"
+                meta={<InfoTip topic="templates" />}
                 description="Start a workspace from a template. Each one comes with its own tables, fields and board."
             >
                 <div role="group" aria-label="Filter by team" className="flex flex-wrap gap-2">

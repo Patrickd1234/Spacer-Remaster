@@ -20,6 +20,7 @@ const LaunchOrganization = lazy(() => import('./Launch_Organization'))
 const ProjectPage = lazy(() => import('./project_page'))
 const Onboarding = lazy(() => import('./onboarding'))
 const Reports = lazy(() => import('./Reports'))
+const HelpCenter = lazy(() => import('./help/HelpCenter'))
 const Profile = lazy(() => import('./Profile'))
 const Department = lazy(() => import('./Department'))
 const CalendarView = lazy(() => import('./CalendarView'))
@@ -316,6 +317,7 @@ function App() {
             <Route path="/settings" element={inOrganization(<Settings />)} />
             <Route path="/tasks" element={inOrganization(<Tasks />)} />
             <Route path="/notifications" element={inOrganization(<NotificationsPage />)} />
+            <Route path="/help" element={inOrganization(<HelpCenter />)} />
             <Route path="/templates" element={inOrganization(<TemplatesGallery />)} />
             <Route path="/templates/:key" element={inOrganization(<TemplatePreview />)} />
             <Route path="/general" element={inOrganization(<GeneralOverview />)} />

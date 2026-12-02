@@ -30,6 +30,7 @@ const PAGES = [
     { id: "page-templates", icon: "dashboard_customize", label: "Templates", keywords: "template gallery customer log campaign marketing qa bi workspace", path: "/templates" },
     { id: "page-profile", icon: "account_circle", label: "Your profile", keywords: "photo me", path: "/profile" },
     { id: "page-settings", icon: "settings", label: "Settings", keywords: "preferences theme two-factor password", path: "/settings" },
+    { id: "page-help", icon: "help", label: "Help", keywords: "how calculated formula kpi achievement roi burndown velocity explain", path: "/help" },
 ]
 
 function Kbd({ children }) {
