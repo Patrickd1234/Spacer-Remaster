@@ -4,6 +4,7 @@ import { useState } from "react"
 import { optionOf, isEmptyValue } from "../templateEngine"
 import { valueText } from "../templateFormat"
 import { toneClass } from "../templateClasses"
+import { useRecordRefs } from "../bi/recordRefsContext"
 
 /** A compact status chip */
 export function ToneChip({ tone = "muted", children }) {
@@ -13,6 +14,7 @@ export function ToneChip({ tone = "muted", children }) {
 /** One field's value as it reads in a table cell or a details list */
 // isCompact: several options as one line of text (table cells)
 export function FieldValue({ field, value, peopleById, isCompact = false }) {
+    const { labels } = useRecordRefs()
     if (isEmptyValue(value)) return <span className="text-faint">—</span>
     if (field.type === "choice") {
         const option = optionOf(field, value)
@@ -34,7 +36,7 @@ export function FieldValue({ field, value, peopleById, isCompact = false }) {
         )
     }
     if (field.type === "email") return <a href={`mailto:${value}`} className="text-soft hover:text-white underline-offset-2 hover:underline">{value}</a>
-    return <span>{valueText(field, value, peopleById)}</span>
+    return <span>{valueText(field, value, peopleById, labels)}</span>
 }
 
 /** The template's icon on a violet tile, as in the reference screens */

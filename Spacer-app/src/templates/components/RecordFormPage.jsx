@@ -4,6 +4,7 @@ import useRecordForm from "../useRecordForm"
 import { formSections } from "../templateRecordView"
 import { RecordFormNotices, FieldGrid, FollowUpFields } from "./RecordFormParts"
 import { PageCard, RecordPageTop } from "./RecordPageParts"
+import { nounText } from "../templateFormat"
 
 /**
  * Add or change a record on a full page laid out as the definition's sections
@@ -43,7 +44,7 @@ export default function RecordFormPage({ projectId, recordType, record = null, p
 
     if (!canEdit) {
         return (
-            <PageCard title={`You can't change ${recordType.plural.toLowerCase()} here`} description="Only people who can work in this workspace can add or change its records.">
+            <PageCard title={`You can't change ${nounText(recordType.plural)} here`} description="Only people who can work in this workspace can add or change its records.">
                 <Button size="sm" icon="arrow_back" onClick={onCancel}>Back</Button>
             </PageCard>
         )
@@ -55,12 +56,12 @@ export default function RecordFormPage({ projectId, recordType, record = null, p
                 icon={isNew ? recordType.icon : "edit"}
                 title={isNew ? `Add New ${label}` : `Edit ${label}`}
                 description={isNew
-                    ? `Fill in the new ${label.toLowerCase()}'s details. Required fields are marked *.`
+                    ? `Fill in the new ${nounText(label)}'s details. Required fields are marked *.`
                     : `Update ${record.title}'s details. Saved changes show in its history.`}
                 onBack={cancel}
             />
             <RecordFormNotices form={form} recordType={recordType} onOpenRecord={onOpenRecord} />
-            {form.isArchived && <p className="text-small text-warning">This {label.toLowerCase()} is archived. Restore it from its page to change it.</p>}
+            {form.isArchived && <p className="text-small text-warning">This {nounText(label)} is archived. Restore it from its page to change it.</p>}
 
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-4 items-start">
                 <div className="space-y-4">{sections.filter((s) => s.column !== "side").map(card)}</div>

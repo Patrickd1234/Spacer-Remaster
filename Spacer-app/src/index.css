@@ -913,3 +913,26 @@ body.orbit-app aside.fixed.left-0 {
   from { transform: scaleX(1); }
   to { transform: scaleX(0); }
 }
+
+/* Printing a saved BI report (templates/bi/ReportView.jsx): only the report,
+   dark text on white, while <html> has .printing-report */
+@media print {
+  html.printing-report body * { visibility: hidden; }
+  html.printing-report #report-print,
+  html.printing-report #report-print * { visibility: visible; }
+  html.printing-report #report-print { position: absolute; left: 0; top: 0; width: 100%; }
+  /* The scrolling page around it would cut the report to one screen */
+  html.printing-report *:has(#report-print) { overflow: visible !important; height: auto !important; }
+  html.printing-report,
+  html.printing-report body { background: #fff !important; }
+  html.printing-report #report-print * {
+    color: #111 !important;
+    background: transparent !important;
+    border-color: #ccc !important;
+    box-shadow: none !important;
+  }
+  html.printing-report #report-print table { page-break-inside: auto; font-size: 11px; }
+  html.printing-report #report-print .overflow-x-auto { overflow: visible !important; }
+  html.printing-report #report-print td, html.printing-report #report-print th { padding-left: 6px !important; padding-right: 6px !important; }
+  html.printing-report #report-print tr { page-break-inside: avoid; }
+}

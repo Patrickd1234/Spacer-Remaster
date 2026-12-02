@@ -7,6 +7,8 @@ import useRecordRoute from "../useRecordRoute"
 import RecordFormPage from "./RecordFormPage"
 import RecordProfile from "./RecordProfile"
 import LogChildPage from "./LogChildPage"
+import KpiDetails from "../bi/KpiDetails"
+import ReportView from "../bi/ReportView"
 
 /**
  * The record page the address names (recordRoute.js), in place of the
@@ -69,6 +71,11 @@ export default function RecordScreen({ projectId, definition, people, currentUse
                 onViewAll={() => route.open(record.id, { replace: true })}
             />
         )
+    }
+    // The BI template's KPIs and saved reports have their own pages
+    if (definition.key === "bi.business_performance" && (record.record_type === "kpi" || record.record_type === "report")) {
+        const Page = record.record_type === "kpi" ? KpiDetails : ReportView
+        return <Page {...shared} definition={definition} record={record} peopleById={peopleById} canManage={canManage} route={route} onRecordChange={replaceRecord} />
     }
     return (
         <RecordProfile

@@ -11,6 +11,8 @@ import useRecordRoute from "../useRecordRoute"
 import useSignedUrls from "../useSignedUrls"
 import { FieldValue } from "./TemplateParts"
 import RecordFormPanel from "./RecordFormPanel"
+import { downloadCsv } from "../downloadCsv"
+import { useRecordRefs } from "../bi/recordRefsContext"
 
 const SEARCH_DELAY_MS = 250
 const filterClass = "h-8 rounded-lg border border-line bg-panel px-2.5 text-small text-soft"
@@ -27,14 +29,6 @@ function useDebounced(value, delay) {
 const ariaSort = (sort, key) => (sort?.key === key ? (sort.ascending ? "ascending" : "descending") : "none")
 const dateText = (value) => (value ? valueText({ type: "date" }, String(value).slice(0, 10)) : "—")
 
-// A file the browser saves; the byte-order mark lets spreadsheet apps read UTF-8
-function downloadCsv(name, csv) {
-    const url = URL.createObjectURL(new Blob(["﻿", csv], { type: "text/csv;charset=utf-8" }))
-    const link = Object.assign(document.createElement("a"), { href: url, download: name })
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 0)
-}
-
 /**
  * One record type as a table (the template's Customers or Interactions tab):
  * search, filters and sorting run in the database over every record; 25 per
@@ -47,6 +41,7 @@ export default function RecordsTab({ projectId, definition, recordTypeKey, peopl
     const recordType = recordTypeOf(definition, recordTypeKey)
     const parentType = recordType?.parentType ? recordTypeOf(definition, recordType.parentType) : null
     const peopleById = useMemo(() => new Map(people.map((p) => [p.id, p])), [people])
+    const refs = useRecordRefs()
     const [search, setSearch] = useState("")
     const [filters, setFilters] = useState({})
     const [sort, setSort] = useState(null)
@@ -139,7 +134,7 @@ export default function RecordsTab({ projectId, definition, recordTypeKey, peopl
         const { data, error, isCapped } = await fetchRecordsForExport(projectId, recordType, { search: debouncedSearch, filters, sort, showArchived })
         if (error) { setExportState({ isExporting: false, message: error }); return }
         const extra = derivedColumns.filter((c) => c.key === "next_follow_up")
-        downloadCsv(`${recordType.plural.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`, recordsToCsv(recordType, data, peopleById, extra))
+        downloadCsv(`${recordType.plural.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`, recordsToCsv(recordType, data, peopleById, extra, refs.labels))
         setExportState({ isExporting: false, message: isCapped ? "Exported the first 5,000; narrow the filters to export the rest." : null })
     }
 

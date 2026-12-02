@@ -53,6 +53,8 @@ export function newRecordValues(recordType, currentUserId, now = new Date()) {
     if (recordType.occurredAtField) values[recordType.occurredAtField] = toLocalInput(now)
     for (const field of recordType.fields) {
         if (field.type === "user" && field.required && currentUserId) values[field.key] = currentUserId
+        // "today": the day it's added (an actual's update date)
+        if (field.type === "date" && field.default === "today") values[field.key] = toLocalInput(now).slice(0, 10)
     }
     return values
 }
@@ -110,6 +112,9 @@ function typeProblem(field, value) {
             return new Set(value).size === value.length ? null : `Each ${label} option only once.`
         }
         case "user": return UUID.test(String(value)) ? null : "Pick someone from the list."
+        // Another record of the workspace / a team space or unit record (the database checks they exist)
+        case "record": return UUID.test(String(value)) ? null : `Pick a ${label.toLowerCase()} from the list.`
+        case "businessUnit": return UUID.test(String(value)) ? null : "Pick a business unit from the list."
         // A picture uploaded to the workspace folder of the private bucket (the database also checks the workspace)
         case "image": return IMAGE_PATH.test(String(value)) ? null : `${label} must be an image uploaded to this workspace.`
         case "number": {
@@ -131,10 +136,18 @@ function typeProblem(field, value) {
 
 // Rules across fields (the definition's `rules`); the database checks the same.
 // dateOrder: `end` not before `start`; requiredWhen: `field` filled while
-// `whenField` is one of `in`. Each returns [fieldKey, message] or null.
+// `whenField` is one of `in`; numberOrder: `low` below `high`, an empty one
+// counting as its default. Each returns [fieldKey, message] or null. Rules
+// that need other records (countLimit, noOverlap, uniquePerParent,
+// linkedMatches) are the database's; its message comes back beside the field.
 const RULES = {
     dateOrder: (rule, values) => (values[rule.start] && values[rule.end] && String(values[rule.end]) < String(values[rule.start]) ? [rule.end, rule.message] : null),
     requiredWhen: (rule, values) => (rule.in.includes(values[rule.whenField]) && isEmptyValue(values[rule.field]) ? [rule.field, rule.message] : null),
+    numberOrder: (rule, values) => {
+        const low = isEmptyValue(values[rule.low]) ? rule.lowDefault : Number(values[rule.low])
+        const high = isEmptyValue(values[rule.high]) ? rule.highDefault : Number(values[rule.high])
+        return low !== undefined && high !== undefined && low >= high ? [rule.low, rule.message] : null
+    },
 }
 
 /** { fieldKey: message } for every field that would be refused; {} when all is well */

@@ -20,10 +20,16 @@ const DATE_FORMAT = { day: "numeric", month: "short", year: "numeric" }
 const DATETIME_FORMAT = { ...DATE_FORMAT, hour: "numeric", minute: "2-digit" }
 const EMPTY = "—"
 
-/** A field's value as text: option labels, people's names, readable dates */
-export function valueText(field, value, peopleById = new Map()) {
+/**
+ * A field's value as text: option labels, people's names, readable dates.
+ * refLabels: Map of id -> name for "record" and "businessUnit" fields (a
+ * target's period, a KPI's business unit), from RecordRefsProvider.
+ */
+export function valueText(field, value, peopleById = new Map(), refLabels = new Map()) {
     if (isEmptyValue(value)) return EMPTY
     switch (field.type) {
+        case "record":
+        case "businessUnit": return refLabels.get(value) ?? "Not found"
         case "choice": return optionOf(field, value)?.label ?? String(value)
         case "multichoice": return value.map((v) => optionOf(field, v)?.label ?? v).join(", ")
         case "tags": return value.join(", ")
@@ -73,4 +79,10 @@ export function overviewCounts(definition, rows, now = new Date()) {
             thisMonth: ofType.filter((r) => new Date(r.created_at) >= monthStart).length,
         }
     })
+}
+
+/** A label inside a sentence: "customer", but "KPI" and "KPIs" keep their capitals */
+export function nounText(label) {
+    const text = String(label ?? "")
+    return /^[A-Z]{2,}s?$/.test(text) ? text : text.toLowerCase()
 }

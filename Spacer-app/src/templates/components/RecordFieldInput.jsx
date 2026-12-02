@@ -4,6 +4,7 @@ import { EARLIEST_DATE, LATEST_DATE } from "../../dateLimits"
 import { inputClass } from "../templateClasses"
 import { ToneChip } from "./TemplateParts"
 import ImageFieldInput from "./ImageFieldInput"
+import { useRecordRefs } from "../bi/recordRefsContext"
 
 // Words typed and added with Enter or a comma; Backspace in the empty box removes the last
 function TagsInput({ id, value, onChange, isDisabled, describedBy }) {
@@ -76,6 +77,24 @@ function MultiChoiceInput({ id, field, value, onChange, isDisabled, describedBy,
     )
 }
 
+// A period, a business unit: options from RecordRefsProvider, grouped when they say so
+function RefSelect({ id, field, value, onChange, isDisabled, error }) {
+    const refs = useRecordRefs()
+    const options = refs.optionsFor(field)
+    const groups = [...new Set(options.map((o) => o.group))]
+    const render = (list) => list.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)
+    const isMissing = value && !options.some((o) => o.value === value)
+    const empty = !refs.isLoaded ? "Loading…" : options.length === 0 ? `No ${field.label.toLowerCase()} yet` : field.required ? `Select ${field.label.toLowerCase()}` : "None"
+    return (
+        <Select id={id} disabled={isDisabled} className={inputClass(error)} value={value} onChange={(e) => onChange(e.target.value)}>
+            <option value="">{empty}</option>
+            {/* An archived or other-frequency value stays listed while picked */}
+            {isMissing && <option value={value}>{refs.labels.get(value) ?? "Not found"}</option>}
+            {groups.length > 1 || groups[0] ? groups.map((g) => <optgroup key={g ?? "none"} label={g ?? ""}>{render(options.filter((o) => o.group === g))}</optgroup>) : render(options)}
+        </Select>
+    )
+}
+
 /** The input for one template field; `people` [{ id, name }] for person fields */
 // projectId: where a picture field stores its upload (the workspace's covers folder)
 export default function RecordFieldInput({ field, value, onChange, onBlur, error, people = [], isDisabled = false, projectId = null }) {
@@ -107,6 +126,10 @@ export default function RecordFieldInput({ field, value, onChange, onBlur, error
                     {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </Select>
             )
+            break
+        case "record":
+        case "businessUnit":
+            input = <RefSelect id={id} field={field} value={value} onChange={onChange} isDisabled={isDisabled} error={error} />
             break
         case "tags":
             input = <TagsInput id={id} value={value} onChange={onChange} isDisabled={isDisabled} describedBy={describedBy} />

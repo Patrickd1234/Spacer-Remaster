@@ -5,6 +5,8 @@ import useRecordForm from "../useRecordForm"
 import { formSections } from "../templateRecordView"
 import { RecordFormNotices, ParentPicker, FieldGrid, FollowUpFields } from "./RecordFormParts"
 import { ToneChip } from "./TemplateParts"
+import { useRecordRefs } from "../bi/recordRefsContext"
+import { nounText } from "../templateFormat"
 
 /**
  * Add or change one record in a side sheet (full screen on phones), for
@@ -13,8 +15,10 @@ import { ToneChip } from "./TemplateParts"
  * checked against the version that was loaded (useRecordForm).
  */
 // fixedParentId: the parent is given (an expense added on its campaign's page), so no picker
-export default function RecordFormPanel({ projectId, recordType, parentType = null, parentChoices = [], fixedParentId = null, record = null, people, currentUserId, canEdit, canManage, onClose, onSaved, onOpenRecord }) {
+// addVerb: "Add" by default; "Record" for an actual, "Set" for a target. subtitle: what it's for (the KPI's name)
+export default function RecordFormPanel({ projectId, recordType, parentType = null, parentChoices = [], fixedParentId = null, record = null, people, currentUserId, canEdit, canManage, onClose, onSaved, onOpenRecord, addVerb = "Add", subtitle = null }) {
     const form = useRecordForm({ projectId, recordType, parentType, record, fixedParentId, currentUserId, canEdit })
+    const refs = useRecordRefs()
     const [isConfirmingDiscard, setIsConfirmingDiscard] = useState(false)
     const panelRef = useRef(null)
     const loaded = form.loaded
@@ -45,7 +49,8 @@ export default function RecordFormPanel({ projectId, recordType, parentType = nu
         if (saved) onSaved(saved, null)
     }
 
-    const title = loaded ? `${loaded.record_key} · ${loaded.title}` : `Add ${recordType.label.toLowerCase()}`
+    // A title that is a period or unit (a target's) reads as its name
+    const title = loaded ? `${loaded.record_key} · ${refs.labels.get(loaded.title) ?? loaded.title}` : `${addVerb} ${nounText(recordType.label)}`
     return createPortal(
         <div className="fixed inset-0 z-[110] flex justify-end bg-black/40" onClick={requestClose}>
             <div
@@ -59,7 +64,7 @@ export default function RecordFormPanel({ projectId, recordType, parentType = nu
                 <div className="flex items-start gap-3 px-5 py-4 border-b border-line">
                     <div className="min-w-0 flex-1">
                         <h2 id="record-panel-title" className="text-title font-semibold text-white truncate">{title}</h2>
-                        <p className="text-caption text-muted mt-0.5">{recordType.label}{form.isArchived && " · archived, read-only"}</p>
+                        <p className="text-caption text-muted mt-0.5">{subtitle ?? recordType.label}{form.isArchived && " · archived, read-only"}</p>
                     </div>
                     {form.isArchived && <ToneChip tone="muted">Archived</ToneChip>}
                     <IconButton icon="close" label="Close" onClick={requestClose} />
@@ -98,7 +103,7 @@ export default function RecordFormPanel({ projectId, recordType, parentType = nu
                             <Button size="sm" onClick={requestClose}>{form.isReadOnly ? "Close" : "Cancel"}</Button>
                             {!form.isReadOnly && (
                                 <Button size="sm" variant="primary" icon="check" isLoading={form.isSaving} disabled={form.isStale} onClick={save}>
-                                    {loaded ? "Save changes" : `Save ${recordType.label.toLowerCase()}`}
+                                    {loaded ? "Save changes" : `Save ${nounText(recordType.label)}`}
                                 </Button>
                             )}
                         </>

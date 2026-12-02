@@ -1,0 +1,862 @@
+{
+  "key": "bi.business_performance",
+  "version": 1,
+  "name": "Business Performance Dashboard",
+  "team": "bi",
+  "icon": "monitoring",
+  "summary": "Track KPIs against targets across departments and reporting periods.",
+  "metrics": {
+    "agreed": "2026-12-02",
+    "variance": "actual − target",
+    "achievement": "actual ÷ target × 100 when higher is better; target ÷ actual × 100 when lower is better; N/A when dividing by zero or a value is missing",
+    "status": "On Track at or above on_track_at (95 by default), At Risk at or above at_risk_at (85 by default), Below Target under that; No data without a target and an actual",
+    "actuals": "add-only: the newest actual for a KPI and period counts; earlier ones stay as history",
+    "units": "values in different units or currencies are never added up"
+  },
+  "recordTypes": [
+    {
+      "key": "kpi",
+      "label": "KPI",
+      "plural": "KPIs",
+      "keyPrefix": "KPI",
+      "icon": "monitoring",
+      "page": true,
+      "titleField": "name",
+      "statusField": "status",
+      "ownerField": "owner",
+      "badgeField": "status",
+      "summaryFields": [
+        "business_unit",
+        "category",
+        "frequency",
+        "direction",
+        "owner"
+      ],
+      "searchFields": [
+        "name",
+        "description"
+      ],
+      "listFields": [
+        "name",
+        "business_unit",
+        "category",
+        "frequency",
+        "owner",
+        "status"
+      ],
+      "filterFields": [
+        "category",
+        "frequency",
+        "status",
+        "owner"
+      ],
+      "rules": [
+        {
+          "type": "requiredWhen",
+          "field": "currency",
+          "whenField": "measure",
+          "in": [
+            "currency"
+          ],
+          "message": "Pick the currency this KPI is measured in."
+        },
+        {
+          "type": "numberOrder",
+          "low": "at_risk_at",
+          "high": "on_track_at",
+          "lowDefault": 85,
+          "highDefault": 95,
+          "message": "At Risk must start below On Track."
+        },
+        {
+          "type": "countLimit",
+          "field": "pinned",
+          "equals": true,
+          "max": 4,
+          "message": "Up to 4 KPIs can be pinned to the Overview. Unpin one first."
+        }
+      ],
+      "sections": [
+        {
+          "key": "info",
+          "label": "KPI Information",
+          "description": "What is measured, for which business unit, and who owns it.",
+          "icon": "monitoring",
+          "column": "main"
+        },
+        {
+          "key": "measure",
+          "label": "Measurement",
+          "description": "How the KPI is measured and reported.",
+          "icon": "straighten",
+          "column": "main"
+        },
+        {
+          "key": "thresholds",
+          "label": "Status thresholds",
+          "description": "Achievement at which this KPI is On Track or At Risk. Leave empty for 95% and 85%.",
+          "icon": "tune",
+          "column": "side"
+        },
+        {
+          "key": "overview",
+          "label": "Overview",
+          "description": "Pinned KPIs get their own card on the Overview (up to 4).",
+          "icon": "push_pin",
+          "column": "side"
+        }
+      ],
+      "profileTabs": [
+        {
+          "kind": "overview"
+        },
+        {
+          "kind": "kpiTrend",
+          "label": "Trend Analysis",
+          "icon": "show_chart"
+        },
+        {
+          "kind": "kpiReports",
+          "label": "Related Reports",
+          "icon": "summarize"
+        },
+        {
+          "kind": "history",
+          "label": "Activity Log"
+        }
+      ],
+      "fields": [
+        {
+          "key": "name",
+          "label": "KPI name",
+          "type": "text",
+          "required": true,
+          "maxLength": 120,
+          "section": "info"
+        },
+        {
+          "key": "description",
+          "label": "Description",
+          "type": "longtext",
+          "maxLength": 500,
+          "section": "info"
+        },
+        {
+          "key": "business_unit",
+          "label": "Business unit",
+          "type": "businessUnit",
+          "unitType": "unit",
+          "required": true,
+          "section": "info"
+        },
+        {
+          "key": "category",
+          "label": "Category",
+          "type": "choice",
+          "required": true,
+          "section": "info",
+          "options": [
+            {
+              "value": "financial",
+              "label": "Financial",
+              "tone": "green"
+            },
+            {
+              "value": "customer",
+              "label": "Customer",
+              "tone": "blue"
+            },
+            {
+              "value": "operational",
+              "label": "Operational",
+              "tone": "amber"
+            },
+            {
+              "value": "growth",
+              "label": "Growth",
+              "tone": "purple"
+            },
+            {
+              "value": "other",
+              "label": "Other",
+              "tone": "muted"
+            }
+          ]
+        },
+        {
+          "key": "owner",
+          "label": "Owner",
+          "type": "user",
+          "required": true,
+          "section": "info"
+        },
+        {
+          "key": "status",
+          "label": "Status",
+          "type": "choice",
+          "required": true,
+          "default": "active",
+          "section": "info",
+          "options": [
+            {
+              "value": "active",
+              "label": "Active",
+              "tone": "green"
+            },
+            {
+              "value": "inactive",
+              "label": "Inactive",
+              "tone": "muted"
+            }
+          ]
+        },
+        {
+          "key": "measure",
+          "label": "Unit of measurement",
+          "type": "choice",
+          "required": true,
+          "default": "number",
+          "section": "measure",
+          "options": [
+            {
+              "value": "number",
+              "label": "Number"
+            },
+            {
+              "value": "currency",
+              "label": "Money"
+            },
+            {
+              "value": "percent",
+              "label": "Percentage"
+            }
+          ]
+        },
+        {
+          "key": "currency",
+          "label": "Currency",
+          "type": "choice",
+          "section": "measure",
+          "options": [
+            {
+              "value": "NGN",
+              "label": "NGN (₦)"
+            },
+            {
+              "value": "USD",
+              "label": "USD ($)"
+            },
+            {
+              "value": "EUR",
+              "label": "EUR (€)"
+            },
+            {
+              "value": "GBP",
+              "label": "GBP (£)"
+            },
+            {
+              "value": "GHS",
+              "label": "GHS (₵)"
+            },
+            {
+              "value": "KES",
+              "label": "KES (KSh)"
+            },
+            {
+              "value": "ZAR",
+              "label": "ZAR (R)"
+            }
+          ]
+        },
+        {
+          "key": "unit_label",
+          "label": "Unit name",
+          "type": "text",
+          "maxLength": 30,
+          "section": "measure"
+        },
+        {
+          "key": "direction",
+          "label": "Which way is good",
+          "type": "choice",
+          "required": true,
+          "default": "higher",
+          "section": "measure",
+          "options": [
+            {
+              "value": "higher",
+              "label": "Higher is better"
+            },
+            {
+              "value": "lower",
+              "label": "Lower is better"
+            }
+          ]
+        },
+        {
+          "key": "frequency",
+          "label": "Reporting frequency",
+          "type": "choice",
+          "required": true,
+          "default": "month",
+          "section": "measure",
+          "options": [
+            {
+              "value": "month",
+              "label": "Month"
+            },
+            {
+              "value": "quarter",
+              "label": "Quarter"
+            },
+            {
+              "value": "year",
+              "label": "Year"
+            },
+            {
+              "value": "other",
+              "label": "Other"
+            }
+          ]
+        },
+        {
+          "key": "on_track_at",
+          "label": "On Track from (%)",
+          "type": "number",
+          "min": 0,
+          "max": 1000,
+          "section": "thresholds"
+        },
+        {
+          "key": "at_risk_at",
+          "label": "At Risk from (%)",
+          "type": "number",
+          "min": 0,
+          "max": 1000,
+          "section": "thresholds"
+        },
+        {
+          "key": "pinned",
+          "label": "Pin to the Overview",
+          "type": "boolean",
+          "section": "overview"
+        }
+      ]
+    },
+    {
+      "key": "unit",
+      "label": "Business unit",
+      "plural": "Business units",
+      "keyPrefix": "BU",
+      "icon": "corporate_fare",
+      "titleField": "name",
+      "ownerField": "owner",
+      "searchFields": [
+        "name",
+        "description"
+      ],
+      "listFields": [
+        "name",
+        "description",
+        "owner"
+      ],
+      "filterFields": [],
+      "fields": [
+        {
+          "key": "name",
+          "label": "Name",
+          "type": "text",
+          "required": true,
+          "maxLength": 80,
+          "section": "details"
+        },
+        {
+          "key": "description",
+          "label": "Description",
+          "type": "longtext",
+          "maxLength": 300,
+          "section": "details"
+        },
+        {
+          "key": "owner",
+          "label": "Owner",
+          "type": "user",
+          "section": "details"
+        }
+      ]
+    },
+    {
+      "key": "period",
+      "label": "Reporting period",
+      "plural": "Reporting periods",
+      "keyPrefix": "PER",
+      "icon": "date_range",
+      "titleField": "name",
+      "searchFields": [
+        "name"
+      ],
+      "listFields": [
+        "name",
+        "period_type",
+        "start_date",
+        "end_date"
+      ],
+      "filterFields": [
+        "period_type"
+      ],
+      "rules": [
+        {
+          "type": "dateOrder",
+          "start": "start_date",
+          "end": "end_date",
+          "message": "The end date can't be before the start date."
+        },
+        {
+          "type": "noOverlap",
+          "start": "start_date",
+          "end": "end_date",
+          "groupBy": "period_type",
+          "exceptValues": [
+            "other"
+          ],
+          "message": "This overlaps another period of the same type."
+        }
+      ],
+      "fields": [
+        {
+          "key": "name",
+          "label": "Name",
+          "type": "text",
+          "required": true,
+          "maxLength": 60,
+          "section": "details"
+        },
+        {
+          "key": "period_type",
+          "label": "Type",
+          "type": "choice",
+          "required": true,
+          "default": "month",
+          "section": "details",
+          "options": [
+            {
+              "value": "month",
+              "label": "Month"
+            },
+            {
+              "value": "quarter",
+              "label": "Quarter"
+            },
+            {
+              "value": "year",
+              "label": "Year"
+            },
+            {
+              "value": "other",
+              "label": "Other"
+            }
+          ]
+        },
+        {
+          "key": "start_date",
+          "label": "Start date",
+          "type": "date",
+          "required": true,
+          "section": "details"
+        },
+        {
+          "key": "end_date",
+          "label": "End date",
+          "type": "date",
+          "required": true,
+          "section": "details"
+        }
+      ]
+    },
+    {
+      "key": "target",
+      "label": "Target",
+      "plural": "Targets",
+      "keyPrefix": "TGT",
+      "icon": "flag",
+      "parentType": "kpi",
+      "addInPanel": true,
+      "titleField": "period",
+      "searchFields": [],
+      "listFields": [
+        "period",
+        "target_value",
+        "note"
+      ],
+      "filterFields": [],
+      "rules": [
+        {
+          "type": "linkedMatches",
+          "field": "period",
+          "linkedField": "period_type",
+          "parentField": "frequency",
+          "message": "Pick a period that matches the KPI's reporting frequency."
+        },
+        {
+          "type": "uniquePerParent",
+          "field": "period",
+          "message": "This KPI already has a target for that period. Change that one instead."
+        }
+      ],
+      "fields": [
+        {
+          "key": "period",
+          "label": "Reporting period",
+          "type": "record",
+          "recordType": "period",
+          "required": true,
+          "section": "details"
+        },
+        {
+          "key": "target_value",
+          "label": "Target",
+          "type": "number",
+          "required": true,
+          "min": -1000000000000,
+          "max": 1000000000000,
+          "section": "details"
+        },
+        {
+          "key": "note",
+          "label": "Note",
+          "type": "longtext",
+          "maxLength": 500,
+          "section": "details"
+        }
+      ]
+    },
+    {
+      "key": "actual",
+      "label": "Actual",
+      "plural": "Actuals",
+      "keyPrefix": "ACT",
+      "icon": "edit_note",
+      "parentType": "kpi",
+      "addInPanel": true,
+      "appendOnly": true,
+      "addedBy": "parentOwnerOrManager",
+      "titleField": "period",
+      "searchFields": [],
+      "listFields": [
+        "period",
+        "actual_value",
+        "update_date",
+        "note"
+      ],
+      "filterFields": [],
+      "rules": [
+        {
+          "type": "linkedMatches",
+          "field": "period",
+          "linkedField": "period_type",
+          "parentField": "frequency",
+          "message": "Pick a period that matches the KPI's reporting frequency."
+        }
+      ],
+      "fields": [
+        {
+          "key": "period",
+          "label": "Reporting period",
+          "type": "record",
+          "recordType": "period",
+          "required": true,
+          "section": "details"
+        },
+        {
+          "key": "actual_value",
+          "label": "Actual value",
+          "type": "number",
+          "required": true,
+          "min": -1000000000000,
+          "max": 1000000000000,
+          "section": "details"
+        },
+        {
+          "key": "update_date",
+          "label": "Update date",
+          "type": "date",
+          "required": true,
+          "default": "today",
+          "section": "details"
+        },
+        {
+          "key": "note",
+          "label": "Note",
+          "type": "longtext",
+          "maxLength": 1000,
+          "section": "details"
+        }
+      ]
+    },
+    {
+      "key": "report",
+      "label": "Report",
+      "plural": "Reports",
+      "keyPrefix": "RPT",
+      "icon": "summarize",
+      "page": true,
+      "titleField": "name",
+      "statusField": "status",
+      "badgeField": "status",
+      "searchFields": [
+        "name",
+        "notes"
+      ],
+      "listFields": [
+        "name",
+        "report_type",
+        "period",
+        "business_unit",
+        "status"
+      ],
+      "filterFields": [
+        "report_type",
+        "status"
+      ],
+      "fields": [
+        {
+          "key": "name",
+          "label": "Report title",
+          "type": "text",
+          "required": true,
+          "maxLength": 120,
+          "section": "details"
+        },
+        {
+          "key": "report_type",
+          "label": "Report type",
+          "type": "choice",
+          "required": true,
+          "default": "summary",
+          "section": "details",
+          "options": [
+            {
+              "value": "summary",
+              "label": "Performance summary"
+            },
+            {
+              "value": "analysis",
+              "label": "Performance analysis"
+            },
+            {
+              "value": "department",
+              "label": "Department performance"
+            },
+            {
+              "value": "period",
+              "label": "Performance by period"
+            }
+          ]
+        },
+        {
+          "key": "period",
+          "label": "Reporting period",
+          "type": "record",
+          "recordType": "period",
+          "required": true,
+          "section": "details"
+        },
+        {
+          "key": "compare_period",
+          "label": "Compare with",
+          "type": "record",
+          "recordType": "period",
+          "section": "details"
+        },
+        {
+          "key": "business_unit",
+          "label": "Business unit",
+          "type": "businessUnit",
+          "unitType": "unit",
+          "section": "filters"
+        },
+        {
+          "key": "categories",
+          "label": "KPI categories",
+          "type": "multichoice",
+          "section": "filters",
+          "options": [
+            {
+              "value": "financial",
+              "label": "Financial",
+              "tone": "green"
+            },
+            {
+              "value": "customer",
+              "label": "Customer",
+              "tone": "blue"
+            },
+            {
+              "value": "operational",
+              "label": "Operational",
+              "tone": "amber"
+            },
+            {
+              "value": "growth",
+              "label": "Growth",
+              "tone": "purple"
+            },
+            {
+              "value": "other",
+              "label": "Other",
+              "tone": "muted"
+            }
+          ]
+        },
+        {
+          "key": "kpi_statuses",
+          "label": "KPI statuses",
+          "type": "multichoice",
+          "section": "filters",
+          "options": [
+            {
+              "value": "on_track",
+              "label": "On Track",
+              "tone": "green"
+            },
+            {
+              "value": "at_risk",
+              "label": "At Risk",
+              "tone": "amber"
+            },
+            {
+              "value": "below_target",
+              "label": "Below Target",
+              "tone": "red"
+            },
+            {
+              "value": "no_data",
+              "label": "No data",
+              "tone": "muted"
+            }
+          ]
+        },
+        {
+          "key": "notes",
+          "label": "Notes",
+          "type": "longtext",
+          "maxLength": 2000,
+          "section": "details"
+        },
+        {
+          "key": "status",
+          "label": "Status",
+          "type": "choice",
+          "required": true,
+          "default": "draft",
+          "section": "details",
+          "options": [
+            {
+              "value": "draft",
+              "label": "Draft",
+              "tone": "muted"
+            },
+            {
+              "value": "final",
+              "label": "Final",
+              "tone": "green"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tabs": [
+    {
+      "key": "overview",
+      "label": "Overview",
+      "icon": "dashboard",
+      "kind": "biOverview"
+    },
+    {
+      "key": "kpis",
+      "label": "KPI Management",
+      "icon": "table_view",
+      "kind": "biKpis",
+      "recordType": "kpi"
+    },
+    {
+      "key": "analysis",
+      "label": "Performance Analysis",
+      "icon": "analytics",
+      "kind": "biAnalysis"
+    },
+    {
+      "key": "departments",
+      "label": "Department Performance",
+      "icon": "corporate_fare",
+      "kind": "biDepartments"
+    },
+    {
+      "key": "periods",
+      "label": "Performance by Period",
+      "icon": "date_range",
+      "kind": "biPeriods"
+    },
+    {
+      "key": "reports",
+      "label": "Reports",
+      "icon": "summarize",
+      "kind": "biReports",
+      "recordType": "report"
+    }
+  ],
+  "preview": {
+    "highlights": [
+      {
+        "icon": "table_view",
+        "title": "KPI register",
+        "text": "Every KPI with its business unit, category, owner, unit and reporting frequency."
+      },
+      {
+        "icon": "flag",
+        "title": "Targets and actuals",
+        "text": "A target per reporting period; actuals typed in or uploaded as CSV, never overwritten."
+      },
+      {
+        "icon": "analytics",
+        "title": "Analysis",
+        "text": "Variance, achievement and status by KPI, business unit and period."
+      },
+      {
+        "icon": "summarize",
+        "title": "Reports",
+        "text": "Saved reports keep their period and filters; print them or export CSV."
+      }
+    ],
+    "howTo": [
+      "Use the template and pick the BI department and the people who track performance.",
+      "Add your reporting periods (or make a year of months or quarters at once) and any extra business units.",
+      "Add KPIs with their owner, unit, which way is good and reporting frequency, then set targets per period.",
+      "Owners record actuals, one at a time or by CSV upload; the dashboards and reports follow."
+    ],
+    "sample": {
+      "recordType": "kpi",
+      "rows": [
+        {
+          "name": "Monthly revenue",
+          "category": "financial",
+          "frequency": "month",
+          "status": "active"
+        },
+        {
+          "name": "Operating cost",
+          "category": "financial",
+          "frequency": "month",
+          "status": "active"
+        },
+        {
+          "name": "Customer satisfaction",
+          "category": "customer",
+          "frequency": "quarter",
+          "status": "active"
+        }
+      ]
+    }
+  }
+}

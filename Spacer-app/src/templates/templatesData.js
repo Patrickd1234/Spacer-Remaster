@@ -5,14 +5,14 @@ import { supabase } from "../supabase"
 import { recordQueryPlan, pageRange } from "./recordQuery"
 
 const TEMPLATE_FIELDS = "id, key, team, name, summary, icon, state, current_version, sort_order"
-const RECORD_FIELDS = "id, organization_id, project_id, record_type, record_key, title, status, owner_id, parent_record_id, occurred_at, fields, version, archived_at, created_by, created_at, updated_at"
+export const RECORD_FIELDS = "id, organization_id, project_id, record_type, record_key, title, status, owner_id, parent_record_id, occurred_at, fields, version, archived_at, created_by, created_at, updated_at"
 // Errors that mean the migration hasn't been run on this database yet
 const MISSING_CODES = new Set(["42P01", "PGRST205", "PGRST202", "42703"])
 const MISSING_MESSAGE = "Templates need a database update: run the 20261201090000_templates_foundation migration."
 // Codes whose message the database wrote for people to read
 const READABLE_CODES = new Set(["42501", "23514", "22023", "23502", "40001", "P0001"])
 
-function failed(error, action, fallback) {
+export function failed(error, action, fallback) {
     console.error(`${action} failed:`, error)
     if (MISSING_CODES.has(error?.code)) return MISSING_MESSAGE
     return READABLE_CODES.has(error?.code) && error.message ? error.message : fallback

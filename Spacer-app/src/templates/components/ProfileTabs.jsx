@@ -10,6 +10,7 @@ import { recordChanges, followUpProblems } from "../templateRecordView"
 import { rowValue, valueText } from "../templateFormat"
 import { inputClass } from "../templateClasses"
 import { FieldValue } from "./TemplateParts"
+import { useRecordRefs } from "../bi/recordRefsContext"
 
 const rowClass = "w-full flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-left text-ui hover:bg-raised/60 transition-colors cursor-pointer"
 
@@ -170,6 +171,7 @@ const ACTION_TEXT = { created: "added it", updated: "changed it", archived: "arc
 
 /** Who changed what and when, from the database's own log of the record */
 export function RecordHistory({ recordId, recordType, peopleById, version }) {
+    const { labels: refLabels } = useRecordRefs()
     const [state, setState] = useState({ key: null, rows: [], error: null })
     const key = `${recordId}|${version}`
     useEffect(() => {
@@ -183,7 +185,7 @@ export function RecordHistory({ recordId, recordType, peopleById, version }) {
     return (
         <ol className="divide-y divide-line/60">
             {state.rows.map((row) => {
-                const changes = row.action === "updated" ? recordChanges(recordType, row.prior_state, row.new_state, peopleById) : []
+                const changes = row.action === "updated" ? recordChanges(recordType, row.prior_state, row.new_state, peopleById, refLabels) : []
                 return (
                     <li key={row.id} className="px-4 py-3 text-ui">
                         <p className="text-soft"><span className="text-white font-medium">{row.actor?.name ?? "Someone"}</span> {ACTION_TEXT[row.action] ?? row.action} <span className="text-muted">· {timeAgo(row.created_at)}</span></p>

@@ -4,7 +4,7 @@ import { Button, Menu, Tabs } from "../../components/ui"
 import { isOpenStatus } from "../../taskStatuses"
 import { recordValues } from "../templateEngine"
 import { childTypesOf, formSections, profileSummary, nextFollowUpByRecord } from "../templateRecordView"
-import { valueText } from "../templateFormat"
+import { valueText, nounText } from "../templateFormat"
 import { inputClass } from "../templateClasses"
 import { fetchChildRecords, updateRecord, archiveRecord, restoreRecord } from "../templatesData"
 import { FieldValue, ToneChip } from "./TemplateParts"
@@ -142,7 +142,7 @@ export default function RecordProfile({ projectId, definition, recordType, recor
                     </>
                 )}
                 onBack={route.close}
-                backLabel={`Back to ${recordType.plural.toLowerCase()}`}
+                backLabel={`Back to ${nounText(recordType.plural)}`}
                 actions={(
                     <>
                         {canEdit && !isArchived && <Button icon="edit" onClick={() => route.edit(record.id)}>Edit</Button>}
@@ -176,7 +176,7 @@ export default function RecordProfile({ projectId, definition, recordType, recor
                 </dl>
             )}
             {message && <p role="alert" className="text-small text-danger">{message}</p>}
-            {isArchived && <p className="text-small text-warning">This {recordType.label.toLowerCase()} is archived and read-only{canManage ? "; restore it from More actions to change it." : "."}</p>}
+            {isArchived && <p className="text-small text-warning">This {nounText(recordType.label)} is archived and read-only{canManage ? "; restore it from More actions to change it." : "."}</p>}
 
             <Tabs label={`${recordType.label} sections`} value={tab} onChange={setTab} items={tabs} />
 

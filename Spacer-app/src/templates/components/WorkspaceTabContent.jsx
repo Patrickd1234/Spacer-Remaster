@@ -2,6 +2,12 @@ import { EmptyState } from "../../components/ui"
 import RecordsTab from "./RecordsTab"
 import { WorkspaceOverview, WorkspaceReports } from "./WorkspaceSummaryTabs"
 import { RecordStatsRow, WorkspaceBudgetTab, WorkspacePerformanceTab } from "./WorkspaceCampaignTabs"
+import KpiManagement from "../bi/KpiManagement"
+import BiOverview from "../bi/BiOverview"
+import PerformanceAnalysis from "../bi/PerformanceAnalysis"
+import DepartmentPerformance from "../bi/DepartmentPerformance"
+import PerformanceByPeriod from "../bi/PerformanceByPeriod"
+import BiReports from "../bi/BiReports"
 
 /**
  * The content of one of a template's own tabs on the project page (the
@@ -38,6 +44,18 @@ export default function WorkspaceTabContent({ tab, definition, projectId, people
             return <WorkspaceBudgetTab projectId={projectId} definition={definition} />
         case "performance":
             return <WorkspacePerformanceTab projectId={projectId} />
+        case "biKpis":
+            return <KpiManagement projectId={projectId} definition={definition} people={people} currentUserId={currentUserId} canEdit={canEdit} canManage={canManage} />
+        case "biOverview":
+            return <BiOverview projectId={projectId} definition={definition} canEdit={canEdit} />
+        case "biAnalysis":
+            return <PerformanceAnalysis projectId={projectId} definition={definition} />
+        case "biDepartments":
+            return <DepartmentPerformance projectId={projectId} definition={definition} />
+        case "biPeriods":
+            return <PerformanceByPeriod projectId={projectId} />
+        case "biReports":
+            return <BiReports projectId={projectId} definition={definition} people={people} canEdit={canEdit} />
         default:
             return <EmptyState isFramed icon="help" title={`This template's "${tab.label}" tab isn't supported by this version of Spacer.`} />
     }

@@ -38,14 +38,14 @@ const valueOf = (recordType, row, key) => {
 }
 
 /** "Status: New → Engaged" for each field that differs between two stored rows */
-export function recordChanges(recordType, prior, next, peopleById = new Map()) {
+export function recordChanges(recordType, prior, next, peopleById = new Map(), refLabels = new Map()) {
     if (!prior || !next) return []
     return recordType.fields.flatMap((field) => {
         const before = valueOf(recordType, prior, field.key)
         const after = valueOf(recordType, next, field.key)
         if (JSON.stringify(before ?? null) === JSON.stringify(after ?? null)) return []
         if (isEmptyValue(before) && isEmptyValue(after)) return []
-        return [`${field.label}: ${valueText(field, before, peopleById)} → ${valueText(field, after, peopleById)}`]
+        return [`${field.label}: ${valueText(field, before, peopleById, refLabels)} → ${valueText(field, after, peopleById, refLabels)}`]
     })
 }
 
@@ -58,14 +58,14 @@ export function csvCell(value) {
 }
 
 /** Rows as CSV with readable values; `extra` adds columns: [{ label, valueOf(row) }] */
-export function recordsToCsv(recordType, rows, peopleById = new Map(), extra = []) {
+export function recordsToCsv(recordType, rows, peopleById = new Map(), extra = [], refLabels = new Map()) {
     const fields = recordType.fields.filter((f) => f.type !== "image")
     const header = ["Key", ...fields.map((f) => f.label), ...extra.map((c) => c.label)]
     const lines = rows.map((row) => [
         row.record_key,
         ...fields.map((f) => {
             const value = valueOf(recordType, row, f.key)
-            return isEmptyValue(value) ? "" : valueText(f, value, peopleById)
+            return isEmptyValue(value) ? "" : valueText(f, value, peopleById, refLabels)
         }),
         ...extra.map((c) => c.valueOf(row)),
     ])

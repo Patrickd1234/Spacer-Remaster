@@ -22,6 +22,14 @@ The flow follows Jira (project templates) and monday.com (board templates): pick
 | Campaign formulas (1 Dec 2026, Claude's suggestion, the user agreed to start from it) | Conversion rate = conversions ÷ clicks; cost per lead = spent ÷ leads; ROI = (revenue recorded on performance records − spent) ÷ spent; spend rate = spent ÷ budget. Each is "N/A" when what it divides by is zero or missing. Worked out in the app (`campaignMetrics.js`), never stored, so changing one is one edit. |
 | Campaign files (1 Dec 2026) | **25 MB a file; folders one level deep; add the cover image** (5 MB, JPG/PNG/WebP, as the design says). |
 | Follow-up reminders (1 Dec 2026) | **In-app only** (the bell). Email reminders are a later feature: the email provider limits how many can be sent per day. |
+| KPI data source (2 Dec 2026, T4) | **Typed in, plus CSV upload.** Targets and actuals are entered in Spacer with a note and optional evidence file, or uploaded as a CSV of actuals for many KPIs at once (match columns, show row errors, nothing saved until every row is valid). Actuals are add-only: a correction is a new entry, the old one stays in history. No connected systems. |
+| KPI formulas (2 Dec 2026, T4) | Each KPI says whether **higher or lower is better**. Variance = actual − target (an amount, coloured good or bad by direction). Achievement = actual ÷ target when higher is better, target ÷ actual when lower is better. "N/A" when dividing by zero or a value is missing. Worked out in the app, never stored. |
+| KPI status (2 Dec 2026, T4) | From achievement: **On Track ≥ 95%, At Risk 85% to under 95%, Below Target under 85%**. Each KPI may set its own two thresholds. |
+| Business units (2 Dec 2026, T4) | **The organization's team spaces, plus extra units** the workspace adds by name (e.g. "Retail", "EMEA"). A KPI belongs to one. Department Performance compares them. |
+| Reporting periods (2 Dec 2026, T4) | **Fully custom.** BI defines each period by hand: name, start, end, and type (month, quarter, year or other). Periods of one type must not overlap. Targets and actuals are per KPI and period. |
+| KPI permissions (2 Dec 2026, T4) | Anyone who can edit the workspace adds KPIs and sets targets. **Actuals are recorded by the KPI's owner or a workspace manager.** Everyone with access views. Every change is in history. |
+| BI Overview cards (2 Dec 2026, T4) | **Overall achievement with On Track / At Risk / Below counts, then up to 4 KPIs the workspace pins.** Never adds up KPIs with different units or currencies. |
+| BI reports and export (2 Dec 2026, T4) | **A saved report keeps its period, business units and filters and shows a printable page** (browser Print to PDF); tables export as CSV; shared in-app. A designed PDF layout is later. |
 
 Calls made without asking (smallest reasonable reading; easy to change because they live in the definition):
 - A duplicate email in the same workspace warns and offers to open the existing customer; it does not block (the Spacer spec makes this configurable).
@@ -64,10 +72,10 @@ The definition JSON lives once in `src/templates/definitions/` and is copied int
 | # | What | State |
 |---|---|---|
 | T1 | Foundation: the tables above; gallery, preview, Use template; the workspace's template tabs, a records table per record type (search, filters, sorting and paging in the database, archived view), an add/edit side sheet (checks beside each field, duplicate email warning, reload when someone else saved, archive and restore), a generic Overview and first-pass Reports | Done (dadb38e), applied 1 Dec 2026 |
-| T2 | Marketing Customer Log as designed: the full-page Add/Edit Customer layout, the customer profile (header, interactions, follow-ups, history), Log Interaction that can create a follow-up, follow-up details in the task panel linked to the customer (next actions as the checklist, reminder, completion note), CSV export | Code done; migration `20261201100000_customer_log_v2` not applied |
-| T3a | Campaign Planner: campaigns, activities (tasks with a type and channel), budget and expenses, performance records, workspace-wide Budget and Performance | Code done; migration `20261201110000_campaign_planner` not applied |
-| T3b | Campaign files with folders and the cover image | Code done; migration `20261201120000_campaign_files` not applied |
-| T4 | Business Performance Dashboard: KPIs, periods, targets, actuals (add-only), the seven designed screens; formulas and thresholds configurable and labelled "not confirmed" until BI signs them off | Planned |
+| T2 | Marketing Customer Log as designed: the full-page Add/Edit Customer layout, the customer profile (header, interactions, follow-ups, history), Log Interaction that can create a follow-up, follow-up details in the task panel linked to the customer (next actions as the checklist, reminder, completion note), CSV export | Done, applied |
+| T3a | Campaign Planner: campaigns, activities (tasks with a type and channel), budget and expenses, performance records, workspace-wide Budget and Performance | Done (69b1c08), applied |
+| T3b | Campaign files with folders and the cover image | Done (9f5b7d0), applied |
+| T4 | Business Performance Dashboard: KPIs, business units, custom periods, targets, actuals (add-only, typed or CSV), the seven designed screens, saved reports with CSV and print; formulas and thresholds as decided in section 1 | Built (section 10); migration dry-run OK, **not applied** |
 | T5 | Executive Reporting: the nine designed screens, review and approval, versions, in-app distribution | Planned |
 | T6 | QA: Project Task Tracker, Test Case Template, Test Execution Tracker (needs screen designs first) | Planned |
 | T7 | QA: QA Test Plan, Release Readiness Checklist | Planned |
@@ -78,7 +86,6 @@ Each milestone: tests first for the rules and calculations, migration dry-run on
 
 | Needed by | Question |
 |---|---|
-| T4 | Where KPI targets and actuals come from (typed in, uploaded, connected system); each KPI's formula, which direction is good, and the On Track / At Risk / Below Target thresholds; reporting periods. |
 | T5 | Who reviews and approves executive reports; one reviewer or several in turn; whether "Changes Requested" is a status (the BI spec has it, the Spacer spec doesn't); email or in-app distribution; export format. |
 | T6 | Screen designs for the QA templates; whether a failed test must link a defect; who may approve a release and whether people may approve their own. |
 | All | File type and size limits, retention and archive rules. |
@@ -152,3 +159,40 @@ Dry run on live (1 Dec 2026, together with the T3a migration, rolled back): a co
 Screens: the campaign's **Files** tab (New Folder, Upload Files with several at once or dropped on the list, search, type filter, sorting, total size; per row open, move to a folder or out of it, delete with a confirmation; inside a folder a breadcrumb back); the cover on Add/Edit Campaign (drop or browse, Replace, Remove), in the campaign's header and beside each campaign in the table. Pictures and downloads use links signed for an hour.
 
 Known gap: a cover uploaded on a form that's then cancelled stays in storage (nothing points at it); a clean-up job can come later.
+
+## 10. Business Performance Dashboard (T4)
+
+Migration `supabase/migrations/20261202090000_business_performance.sql` (rollback in `supabase/rollback/`). **Not applied yet.**
+
+Everything is a template record (definition `src/templates/definitions/bi.business_performance.v1.json`):
+
+| Record type | What | Rules |
+|---|---|---|
+| `kpi` (KPI-n) | Name, description, business unit, category, owner, status (active/inactive), unit of measurement (number, money with a currency, percentage), unit name, which way is good, reporting frequency, own thresholds, pinned | Currency required for money; At Risk below On Track (empty = 85/95); at most 4 pinned |
+| `unit` (BU-n) | An extra business unit (name, description, owner) | |
+| `period` (PER-n) | Name, type (month, quarter, year, other), start, end | End not before start; periods of one type don't overlap ("other" may) |
+| `target` (TGT-n) | A KPI's target for one period | One open target per KPI and period; the period is of the KPI's frequency |
+| `actual` (ACT-n) | A KPI's actual for one period, with update date and note | **Add-only**: can't be changed or archived; the newest per KPI and period counts. Only the KPI's owner or a workspace manager adds one; not under an archived KPI. Period of the KPI's frequency |
+| `report` (RPT-n) | A saved report: type, period, compare-with period, business unit, categories, statuses, notes, draft/final | |
+
+New in `template_record_check()`: field types `record` (another record of the workspace) and `businessUnit` (a team space of the organization or a `unit` record), rules `numberOrder`, `countLimit`, `noOverlap`, `uniquePerParent`, `linkedMatches`; the function is now volatile (rules that count other records lock first). New trigger `template_records_type_rules` for `appendOnly` and `addedBy`.
+
+Formulas (`src/templates/bi/kpiMetrics.js`, worked out in the app): variance = actual − target; achievement = actual ÷ target, or target ÷ actual when lower is better. **N/A when the divisor is zero or negative** (a ratio of negative numbers reads backwards; −300 against a target of −500 isn't "60%"). Status from the KPI's thresholds.
+
+**Dry run on live** (2 Dec 2026, one transaction, rolled back): a unit and 5 periods saved (two overlapping "other" periods allowed); an overlapping month and a backwards period refused; KPIs on a team space and on a unit saved; an unknown business unit, money without a currency, At Risk above On Track and a fifth pin refused; a target saved, a second for the same period, a quarter on a monthly KPI and a unit given as the period refused; a target changed; a negative target saved; two actuals for one period saved (a correction); changing or archiving an actual refused; a member who isn't the owner or a manager refused, the same member as owner allowed; an actual on an archived KPI refused; archiving a pinned KPI freed its pin; a report saved; 21 history rows; the Campaign Planner still saved a campaign.
+
+Screens (`src/templates/bi/`), all seven designed ones:
+
+| Screen | What |
+|---|---|
+| Overview | Overall achievement with On Track / At Risk / Below counts, up to 4 pinned KPI cards, the achievement trend, "Needs attention" (worst first); period picker, Export, Add KPI |
+| KPI Management | The register with target, actual, variance, achievement and status for the chosen period (or each KPI's newest), search, filters, sorting, paging, CSV export; Add KPI (full page); Set target and Record actual (side panel, periods limited to the KPI's frequency, update date today); **Upload actuals** (CSV checked row by row, `kpiCsv.js`, nothing saved unless every row is fine, then one insert); **Periods** with **Make periods** (`periodMaker.js`: a year of months, quarters or the year, starting in any month, skipping clashes); **Business units** |
+| KPI Details | The KPI's own page: latest target, actual, variance, achievement, status; Overview (key information, performance history), Trend Analysis (target vs actual bars, achievement line), Related Reports, Activity Log (every actual recorded, corrections included, and the KPI's change history); Edit, Set target, Record actual, Archive |
+| Performance Analysis | Average achievement, status counts, good/bad variances, the achievement trend by cadence, the KPI table lowest first; period and business-unit filters |
+| Department Performance | Units side by side by average achievement, or by one measure (a KPI name several units track) with target, actual, variance (currencies never mixed); opening a unit lists its KPIs |
+| Performance by Period | By cadence: all KPIs' average achievement per period with the change in percentage points, or one KPI's target and actual per period with the change in its unit and in % |
+| Reports | Saved reports with search and filters; New report; a report opens as a page (summary, by unit, or this period against another) with Export CSV and **Print** (only the report prints, dark on white; browser Save as PDF) |
+
+Charts (`BiCharts.jsx`) draw at their real width with one axis, a legend for two series, a dashed 100% line for achievement, and a readout on hover or keyboard focus. Tabs reload when you come back from a record page.
+
+Known gaps: restoring an archived pinned KPI isn't re-checked against the 4-pin limit; evidence files for actuals aren't built yet.

@@ -69,6 +69,7 @@ import { workspaceTabs } from "./templates/templateEngine"
 import WorkspaceTabContent from "./templates/components/WorkspaceTabContent"
 import SummaryTab from "./projectSummary/SummaryTab"
 import RecordScreen from "./templates/components/RecordScreen"
+import { RecordRefsProvider } from "./templates/bi/RecordRefs"
 import FollowUpTaskSection from "./templates/components/FollowUpTaskSection"
 import { parseRecordRoute } from "./templates/recordRoute"
 
@@ -1354,6 +1355,8 @@ function ProjectPage() {
             <Sidebar onCollapsedChange={setSidebarCollapsed} />
             <Header />
             <main className={`${sidebarCollapsed ? "md:ml-[72px]" : "md:ml-[260px]"} p-4 md:p-lg h-[calc(100vh-64px)] overflow-y-auto scroll-hide transition-all duration-300 ease-out`}>
+                {/* A template's periods and business units, for its pickers and labels */}
+                <RecordRefsProvider projectId={project_id} organizationId={organizationId} definition={workspace.definition}>
                 {recordView && (
                     <RecordScreen
                         projectId={project_id}
@@ -1943,6 +1946,7 @@ function ProjectPage() {
 
                 </div>
                 </div>
+                </RecordRefsProvider>
             </main>
             {/* ── Floating button: only where the tab's main action has no other home.
                  Tasks are added from the Tasks tab or the header's Create menu. ── */}
