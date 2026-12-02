@@ -67,6 +67,7 @@ import { Button, Dialog, PageHeader, Tabs } from "./components/ui"
 import useWorkspaceDefinition from "./templates/useWorkspaceDefinition"
 import { workspaceTabs } from "./templates/templateEngine"
 import WorkspaceTabContent from "./templates/components/WorkspaceTabContent"
+import SummaryTab from "./projectSummary/SummaryTab"
 import RecordScreen from "./templates/components/RecordScreen"
 import FollowUpTaskSection from "./templates/components/FollowUpTaskSection"
 import { parseRecordRoute } from "./templates/recordRoute"
@@ -191,7 +192,6 @@ function ProjectPage() {
     const [isTasksLoaded, setIsTasksLoaded] = useState(false)
     const [project_tasks, setProjectTasks] = useState([])
     const [activityLog, setActivityLog] = useState([])
-    const [isActivityCollapsed, setIsActivityCollapsed] = useState(false)
     const visibleActivity = dedupeActivity(activityLog)
     const [activeTab, setActiveTab] = useState("summary")
     // A workspace made from a template shows the template's tabs, opening on
@@ -469,8 +469,6 @@ function ProjectPage() {
     }
 
     const tasksInColumn = (column) => project_tasks.filter(t => columnKeyForTask(t, boardColumns) === column.key)
-    // What the board shows, overdue split out; the Summary overview counts the same groups
-    const tasksByColumn = groupTasksByColumn(project_tasks, boardColumns)
 
     // ── Cross-department projects (migration 20261120100000): the project's
     // departments, lead first. Empty until that migration is applied.
@@ -1472,116 +1470,16 @@ function ProjectPage() {
                             onTaskCreated={addCreatedFollowUp}
                         />
                     )}
-                    {/* Summary Tab */}
+                    {/* Summary Tab: like Jira's project summary (projectSummary/) */}
                     {activeTab === "summary" && isOrdinaryProject && (
                         <div className="tab-pane block" id="section-summary">
-                            {projectDescription && (
-                                <p className="mb-lg max-w-3xl text-sm text-soft leading-relaxed">{projectDescription}</p>
-                            )}
-                            <div className="bento-grid">
-                                {/* Task Status Overview */}
-                                <div className="col-span-12 bg-raised border border-line p-xl rounded-xl mb-lg">
-                                    <h3 className="font-headline-lg text-xl mb-xl text-white">Task Overview</h3>
-                                    <div className="space-y-lg max-w-3xl">
-                                        {/* Same columns and counts as the Tasks board, custom columns included */}
-                                        {[...boardColumns, OVERDUE_COLUMN].map(column => ({
-                                            key: column.key,
-                                            label: column.name,
-                                            count: (tasksByColumn[column.key] ?? []).length,
-                                            color: column.isOverdue ? 'text-error' : column.base_status === 'done' ? 'text-accent-ink' : 'text-white',
-                                            barColor: column.isOverdue ? 'bg-error' : column.base_status === 'done' ? 'bg-[var(--primary-color)]' : 'bg-muted',
-                                        })).map(stat => {
-                                            const total = Math.max(1, project_tasks.length);
-                                            const percent = (stat.count / total) * 100;
-                                            return (
-                                                <div key={stat.key} className="flex items-center gap-6">
-                                                    <span className={`w-28 text-right font-headline-sm tracking-wide ${stat.color}`}>{stat.label}</span>
-                                                    <div className="flex-1 h-3.5 bg-line rounded-full overflow-hidden">
-                                                        <div className={`h-full ${stat.barColor} rounded-full transition-all duration-1000`} style={{ width: `${percent}%` }}></div>
-                                                    </div>
-                                                    <span className="w-12 font-headline-sm text-white">{stat.count}</span>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-
-                                {/* Recent Activity Feed (Full Width) */}
-                                <div className="col-span-12 bg-raised border border-line p-lg rounded-xl">
-                                    <div className={`flex items-center gap-2 ${isActivityCollapsed ? "" : "mb-lg"}`}>
-                                        <button
-                                            type="button"
-                                            onClick={() => setIsActivityCollapsed(v => !v)}
-                                            aria-expanded={!isActivityCollapsed}
-                                            aria-controls="project-recent-activity"
-                                            title={isActivityCollapsed ? "Expand recent activity" : "Collapse recent activity"}
-                                            className="w-7 h-7 rounded-lg bg-canvas border border-line hover:border-line-strong text-muted hover:text-white flex items-center justify-center transition-all cursor-pointer"
-                                        >
-                                            <span className={`material-symbols-outlined text-[18px] transition-transform duration-200 ${isActivityCollapsed ? "-rotate-90" : ""}`}>expand_more</span>
-                                        </button>
-                                        <h3 className="font-headline-md text-lg text-white">Recent Activity</h3>
-                                    </div>
-                                    <div id="project-recent-activity" hidden={isActivityCollapsed} className="space-y-lg overflow-y-auto max-h-[600px] scroll-hide">
-                                        {visibleActivity.length === 0 ? (
-                                            <p className="text-muted text-sm">No recent activity found.</p>
-                                        ) : (
-                                            visibleActivity.map(activity => (
-                                                <div key={activity.id} className="flex gap-sm">
-                                                    <div className="w-8 h-8 shrink-0 rounded-full overflow-hidden bg-line flex items-center justify-center font-semibold text-xs text-muted uppercase">
-                                                        <PersonPhoto userId={activity.actor_id} fallback={activity.actor?.name?.charAt(0) || '?'} />
-                                                    </div>
-                                                    <div className="flex-1">
-                                                        <p className="text-xs leading-snug">
-                                                            <span className="text-primary font-semibold">{activity.actor?.name || 'Unknown User'}</span>
-                                                            {' '}
-                                                            {activity.action === "created" && activity.entity_type === "project" && (
-                                                                <>created the project <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.project_name}</span></>
-                                                            )}
-                                                            {activity.action === "created" && activity.entity_type !== "project" && (
-                                                                <>created task <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.title}</span></>
-                                                            )}
-                                                            {activity.action === "updated" && (
-                                                                <>updated task <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.title}</span></>
-                                                            )}
-                                                            {activity.action === "member_added" && (
-                                                                <>added <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.name || "a member"}</span> to the project</>
-                                                            )}
-                                                            {activity.action === "deleted" && (
-                                                                <>deleted task <span className="text-error font-semibold">{activity.new_state?.title}</span></>
-                                                            )}
-                                                            {activity.action === "status_changed" && (
-                                                                <>moved task <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.title}</span> to <span className="text-white capitalize border border-line rounded px-1">{activity.new_state?.status?.replace("_", " ")}</span></>
-                                                            )}
-                                                            {activity.action === "priority_changed" && (
-                                                                <>changed priority of task <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.title}</span> to <span className="text-white capitalize border border-line rounded px-1">{activity.new_state?.priority}</span></>
-                                                            )}
-                                                            {activity.action === "file_added" && (
-                                                                <>uploaded file <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.name}</span></>
-                                                            )}
-                                                            {activity.action === "file_removed" && (
-                                                                <>deleted file <span className="text-error font-semibold">{activity.new_state?.name}</span></>
-                                                            )}
-                                                            {activity.action === "sprint_started" && (
-                                                                <>started <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.name}</span> with {activity.new_state?.totalTasks} task{activity.new_state?.totalTasks === 1 ? "" : "s"}{activity.new_state?.committedPoints > 0 && ` (${activity.new_state.committedPoints} pts)`}</>
-                                                            )}
-                                                            {["department_invited", "department_joined", "department_declined", "department_added", "department_removed"].includes(activity.action) && (
-                                                                <>{{ department_invited: "invited", department_joined: "accepted the invite for", department_declined: "declined the invite for", department_added: "added", department_removed: "removed" }[activity.action]} <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.department || "a department"}</span>{activity.action === "department_invited" ? " to work on this project" : ""}</>
-                                                            )}
-                                                            {activity.action === "department_nudged" && (
-                                                                <>nudged <span className="text-primary-fixed-dim font-semibold">{activity.new_state?.department || "a department"}</span> about this project</>
-                                                            )}
-                                                            {activity.action === "sprint_completed" && (
-                                                                <>completed {activity.new_state?.name ? <span className="text-primary-fixed-dim font-semibold">{activity.new_state.name}</span> : "a sprint"} with <span className="text-accent-ink font-semibold">{activity.new_state?.completionPercent}%</span> done ({activity.new_state?.completedCount}/{activity.new_state?.totalTasks} tasks)</>
-                                                            )}
-                                                        </p>
-                                                        <p className="text-muted text-micro mt-xs">{new Date(activity.created_at).toLocaleString()}</p>
-                                                    </div>
-                                                </div>
-                                            ))
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
+                            <SummaryTab
+                                description={projectDescription}
+                                tasks={project_tasks}
+                                columns={boardColumns}
+                                people={orgUsers}
+                                activity={visibleActivity}
+                            />
                         </div>
                     )}
 
