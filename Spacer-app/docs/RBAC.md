@@ -141,7 +141,8 @@ What asks `can(...)` as of step 4:
 | Directory: reset someone's two-factor | `member.reset_two_factor` (the server also allows only the Owner to reset an organization admin) |
 | Directory: change someone's roles | `member.assign_role` (and the database checks again) |
 | Announcements: edit, pin, delete | `announcement.manage`; being the author is no longer enough (step 5 migration) |
-| Department page: Add Member | `member.add` in that department |
+| Team Space page: Add member (the Invite people window, several at once) | `member.add` in that department |
+| Create menu: Invite people (pick the team space) | shown with `member.add` in any department; the list holds only those where you have it |
 | Department page: Remove (from the department) | `member.remove` in that department |
 | Department page: Add Department / Delete Department | `department.create` / `department.delete` |
 | Create Department window: pick people for it | `member.assign_role` |
@@ -149,6 +150,8 @@ What asks `can(...)` as of step 4:
 | `invite-department-member` (edge) | `member.add` in that department |
 | `invite-team-post-launch` (edge) | `member.invite` |
 | `delete-workspace-item` (edge) | `project.delete` / `department.delete` |
+
+**Inviting several people at once** (1 Dec 2026, `src/invite/`): the Invite people window takes names (from the organization) and email addresses, typed or pasted as a list, up to 20 per send. Each person still goes through `invite-department-member`, one call each (three at a time), so the database checks `member.add` for every one: people already in the organization join at once, new addresses get Supabase's invite email. After the email limit is hit the remaining new addresses aren't tried (they'd fail too) and can be retried; refusals of permission stop the rest. No database or function change. The older `invite-team-post-launch` function (its own role names) has no screen.
 
 Still on role flags, on purpose: `isSuperAdmin` and `isAdmin` choose which layout someone gets (organization home or My Space, which sidebar, which department switcher). That is a view, not an access decision.
 

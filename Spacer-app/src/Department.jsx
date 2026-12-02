@@ -8,13 +8,21 @@ import GroupChat from "./components/GroupChat";
 import Toast from "./components/Toast";
 import DepartmentSwitcher from "./partials/DepartmentSwitcher";
 import CreateDepartmentModal from "./partials/CreateDepartmentModal";
+import InvitePeopleModal from "./invite/InvitePeopleModal";
 import { deleteWorkspaceItem } from "./workspaceDelete";
 import { createdToast, failedToast } from "./createDepartment";
 import { DEPARTMENT_CREATED_EVENT } from "./appEvents";
-import Select from "./components/Select";
 import PlanetLoader from "./components/PlanetLoader";
-import { Button, PageHeader, Tabs } from "./components/ui";
-import PersonPhoto from "./avatars/PersonPhoto";
+import { Chip, PageHeader, Tabs } from "./components/ui";
+import { useAwayPeriods } from "./availability/availabilityData";
+import { withAvailability } from "./availability/availability";
+import TeamMembers from "./teamSpace/TeamMembers";
+import TeamSpaceActions from "./teamSpace/TeamSpaceActions";
+import RemoveMemberDialog from "./teamSpace/RemoveMemberDialog";
+import { filterMembers, sortMembers } from "./teamSpace/memberList";
+
+const MEMBERSHIP_COLUMNS = "user_id, role"
+const MEMBER_PROFILE_COLUMNS = "id, name, email, job_title"
 
 function Department() {
     const [userId, setUserId] = useState(null)
@@ -32,13 +40,6 @@ function Department() {
     const [toast, setToast] = useState(null)
     const closeToast = useCallback(() => setToast(null), [])
     const [showAddMemberModal, setShowAddMemberModal] = useState(false)
-    const [orgUsers, setOrgUsers] = useState([])
-    const [addMemberTab, setAddMemberTab] = useState("existing") // "existing" | "invite"
-    const [inviteEmail, setInviteEmail] = useState("")
-    const [inviteRole, setInviteRole] = useState("member")
-    const [inviteSending, setInviteSending] = useState(false)
-    const [inviteError, setInviteError] = useState("")
-    const [inviteSuccess, setInviteSuccess] = useState("")
     // Department awaiting delete confirmation ({ id, name } or null)
     const [deptToDelete, setDeptToDelete] = useState(null)
     const [deletingDept, setDeletingDept] = useState(false)
@@ -48,6 +49,8 @@ function Department() {
     const [removingMember, setRemovingMember] = useState(false)
     const [removeMemberError, setRemoveMemberError] = useState("")
     const [activeTab, setActiveTab] = useState("directory")
+    // Who's away, shown on the member list (empty before migration 20261120130000)
+    const awayPeriods = useAwayPeriods()
     const location = useLocation()
     const requestedTeamId = location.state?.teamSpaceId ?? null
     const requestedTeamIdRef = useRef(requestedTeamId)
@@ -170,9 +173,10 @@ function Department() {
             }
         }
 
+        // Only the columns the page shows (it used to read every column of both)
         const { data: memberships, error: mErr } = await supabase
             .from("memberships")
-            .select("*")
+            .select(MEMBERSHIP_COLUMNS)
             .eq("team_space_id", teamId)
 
         if (isSuperseded()) return
@@ -182,21 +186,20 @@ function Department() {
         // Everyone's profile in one request (it was one request per person)
         const { data: profiles, error: pErr } = await supabase
             .from("users")
-            .select("*")
+            .select(MEMBER_PROFILE_COLUMNS)
             .in("id", memberships.map((row) => row.user_id))
         if (isSuperseded()) return
         if (pErr) console.warn("member profiles error:", pErr)
 
+        // One entry per person: their profile, the membership's role, and `id`
+        // as the user's id (chat, photos and away status look people up by it)
         const profileById = new Map((profiles || []).map((profile) => [profile.id, profile]))
-        setMem_info(memberships.map((row) => {
-            const profile = profileById.get(row.user_id)
-            return {
-                ...row,
-                ...(profile || {}),
-                membershipRole: row.role,
-                profileRole: profile?.role ?? row.role,
-            }
-        }))
+        setMem_info(memberships.map((row) => ({
+            ...(profileById.get(row.user_id) || {}),
+            user_id: row.user_id,
+            id: row.user_id,
+            role: row.role,
+        })))
     }
 
     const switchTeam = async (team) => {
@@ -284,106 +287,6 @@ function Department() {
         }
     };
 
-    useEffect(() => {
-        if (showAddMemberModal && organizationId) {
-            const fetchOrgUsers = async () => {
-                const { data, error } = await supabase
-                    .from("users")
-                    .select("id, name, email")
-                    .eq("organization_id", organizationId);
-                
-                if (!error && data) {
-                    const activeMemberIds = new Set(mem_info.map(m => m.user_id));
-                    const available = data.filter(u => !activeMemberIds.has(u.id));
-                    setOrgUsers(available);
-                    if (addMemberTab === "existing") {
-                        setInviteEmail(available.length > 0 ? available[0].email : "");
-                    }
-                }
-            };
-            fetchOrgUsers();
-        }
-    }, [showAddMemberModal, organizationId, mem_info]);
-
-    const closeAddMemberModal = () => {
-        setShowAddMemberModal(false);
-        setAddMemberTab("existing");
-        setInviteEmail("");
-        setInviteRole("member");
-        setInviteError("");
-        setInviteSuccess("");
-    };
-
-    const switchAddMemberTab = (tab) => {
-        setAddMemberTab(tab);
-        setInviteError("");
-        setInviteSuccess("");
-        setInviteEmail(tab === "existing" ? (orgUsers[0]?.email || "") : "");
-    };
-
-    // Adds an existing Spacer user straight to the department, OR invites someone
-    // by email who may not have a Spacer account yet — both go through the same
-    // Edge Function so permission checks and notifications happen in one place,
-    // server-side, instead of being duplicated (and potentially bypassed) here.
-    const handleAddOrInvite = async (e) => {
-        e.preventDefault();
-        setInviteError("");
-        setInviteSuccess("");
-
-        if (!canAddMembers) {
-            setInviteError("You don't have permission to add members to this department.");
-            return;
-        }
-        if (!activeTeam?.id) return;
-
-        const email = (inviteEmail || "").trim().toLowerCase();
-        if (!email) {
-            setInviteError(addMemberTab === "existing" ? "Select a user to add." : "Enter an email address.");
-            return;
-        }
-        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailPattern.test(email)) {
-            setInviteError("Enter a valid email address.");
-            return;
-        }
-
-        setInviteSending(true);
-        try {
-            // supabase-js automatically attaches the current session's access
-            // token as the Authorization header here — the Edge Function
-            // re-derives who's calling (and re-checks their role) from that
-            // token server-side. It never trusts a role/permission claim sent
-            // in the request body.
-            const { data, error } = await supabase.functions.invoke("invite-department-member", {
-                body: {
-                    email,
-                    role: inviteRole,
-                    team_space_id: activeTeam.id,
-                    organization_id: organizationId,
-                },
-            });
-
-            if (error) throw error;
-
-            if (data?.status === "added_existing") {
-                setInviteSuccess(`${email} has been added to ${activeTeam.name} and notified by email.`);
-                await fetchTeamMembers(activeTeam.id);
-                setTimeout(() => closeAddMemberModal(), 1600);
-            } else if (data?.status === "invited_new") {
-                setInviteSuccess(`Invite sent to ${email}. Once they set a password, they'll land straight in ${activeTeam.name} as ${inviteRole}.`);
-                setInviteEmail("");
-            } else {
-                setInviteSuccess("Done.");
-            }
-        } catch (err) {
-            console.error("Add/invite member error:", err);
-            const message = err?.context?.body?.error || err?.message || "Something went wrong. Please try again.";
-            setInviteError(message);
-        } finally {
-            setInviteSending(false);
-        }
-    };
-
     // Opens the confirmation window; the removal itself runs in confirmRemoveMember
     const handleRemoveMember = (targetUserId, name) => {
         if (!targetUserId || !activeTeam?.id || !canRemoveMembers) return;
@@ -437,191 +340,90 @@ function Department() {
     const canUseTemplates = Boolean(shownDepartmentId) && can("project.create", shownDepartmentId)
     const canDeleteDepartment = can("department.delete")
 
-const filteredMembers = mem_info.filter(m =>
-    !searchQuery ||
-    (m.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (m.email || "").toLowerCase().includes(searchQuery.toLowerCase())
-)
+const visibleMembers = sortMembers(filterMembers(withAvailability(mem_info, awayPeriods), searchQuery))
 
 const pageTitle = isSuperAdmin
     ? (activeTeam ? activeTeam.name : "All Teams")
     : (activeDepartment?.name || activeTeam?.name || "Department Directory")
 // Until the department is known, show a placeholder rather than a fallback title
 const isTitleLoading = roleLoading || (loading && !activeTeam)
+const openAddMember = () => setShowAddMemberModal(true)
+const memberCount = loading ? null : mem_info.length
 
 return (
     <div className="bg-canvas min-h-screen text-white font-sans antialiased flex flex-col">
         <Sidebar onCollapsedChange={setSidebarCollapsed} />
         <Header />
         <main className={`${sidebarCollapsed ? "md:ml-[72px]" : "md:ml-[260px]"} flex-1 flex flex-col transition-all duration-300 ease-out`}>
-
-            {/* Top Controls Header */}
-            <div className="bg-field border-b border-line px-8 py-4 flex items-center justify-between sticky top-16 z-30">
-                <div className="relative w-full max-w-md">
-                    <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-muted text-[20px]">search</span>
-                    <input
-                        className="w-full bg-panel border border-line rounded-xl py-2 pl-10 pr-4 text-white placeholder-muted text-sm focus:outline-none focus:border-accent-ink"
-                        placeholder="Search department members by name or email..."
-                        type="text"
-                        value={searchQuery}
-                        onChange={e => setSearchQuery(e.target.value)}
-                    />
-                </div>
-            </div>
-
-            {/* Main Content Area */}
-            <div className="p-8 flex-1 space-y-8">
+            <div className="p-4 md:p-lg flex-1 space-y-6 max-w-[1400px] w-full mx-auto">
+                {loading && <span role="status" className="sr-only">Loading {isTitleLoading ? "Team Space" : pageTitle}…</span>}
                 <PageHeader
                     title={pageTitle}
                     isTitleLoading={isTitleLoading}
-                    description={(
-                        <>
-                            {loading ? (
-                                <p role="status" className="flex items-center gap-2">
-                                    <PlanetLoader className="text-[18px] text-accent-ink" />
-                                    Loading {isTitleLoading ? "department" : pageTitle}…
-                                </p>
-                            ) : (
-                                <p>
-                                    {filteredMembers.length} member{filteredMembers.length !== 1 ? "s" : ""} {isSuperAdmin && activeTeam ? `assigned to ${activeTeam.name}` : "in your department team"}
-                                </p>
-                            )}
-                            {!isSuperAdmin && !isAdminAnywhere && (
-                                <div className="mt-3">
-                                    <DepartmentSwitcher />
-                                </div>
-                            )}
-                        </>
+                    meta={memberCount != null && (
+                        <span className="inline-flex items-center h-6 px-2 rounded-md bg-line/60 text-small font-medium text-soft">
+                            {memberCount} member{memberCount === 1 ? "" : "s"}
+                        </span>
                     )}
-                    actions={(canAddMembers || canCreateDepartment || canUseTemplates) && (
-                        <>
-                            {canUseTemplates && (
-                                <Button icon="dashboard_customize" to={`/templates?department=${encodeURIComponent(shownDepartmentId)}`}>
-                                    Templates
-                                </Button>
-                            )}
-                            {(canAddMembers || canCreateDepartment) && (
-                                <Button icon="person_add" onClick={() => { setAddMemberTab("existing"); setInviteError(""); setInviteSuccess(""); setShowAddMemberModal(true); }}>
-                                    Add Member
-                                </Button>
-                            )}
-                            {canCreateDepartment && (
-                                <Button variant="primary" icon="add_circle" onClick={() => setShowCreateDeptModal(true)}>
-                                    Add Department
-                                </Button>
-                            )}
-                        </>
+                    // Members of several Team Spaces switch here; admins use the sidebar
+                    description={!isSuperAdmin && !isAdminAnywhere ? <DepartmentSwitcher /> : null}
+                    actions={(
+                        <TeamSpaceActions
+                            canUseTemplates={canUseTemplates}
+                            templatesHref={`/templates?department=${encodeURIComponent(shownDepartmentId)}`}
+                            canAddMembers={canAddMembers || canCreateDepartment}
+                            canCreateDepartment={canCreateDepartment}
+                            canDelete={isSuperAdmin && canDeleteDepartment && Boolean(activeTeam)}
+                            isDeleting={deletingDept}
+                            onAddMember={openAddMember}
+                            onCreateDepartment={() => setShowCreateDeptModal(true)}
+                            onDelete={() => handleDeleteDept(activeTeam.id)}
+                        />
                     )}
                 >
                     <Tabs
-                        label="Department sections"
+                        label="Team Space sections"
                         value={activeTab}
                         onChange={setActiveTab}
                         items={[
-                            { id: "directory", label: "Directory", icon: "groups" },
+                            { id: "directory", label: "Members", icon: "groups" },
                             { id: "messages", label: "Messages", icon: "chat" },
                         ]}
                     />
                 </PageHeader>
 
                 {activeTab === "directory" && (
-                    <>
-                        {/* Superadmin Team Switcher Tabs */}
-                {isSuperAdmin && (
-                    <div className="flex items-center justify-between gap-4 flex-wrap pb-2 border-b border-line">
-                        {allTeams.length > 0 && (
-                            <div className="flex items-center gap-2 flex-wrap">
-                                {allTeams.map(team => (
-                                    <button
-                                        key={team.id}
-                                        onClick={() => switchTeam(team)}
-                                        className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                                            activeTeam?.id === team.id
-                                                ? "bg-faint text-white"
-                                                : "bg-raised text-muted border border-line hover:text-white"
-                                        }`}
-                                    >
-                                        {team.name}
-                                    </button>
+                    <div className="space-y-4">
+                        {/* Owners and organization admins can look at any Team Space */}
+                        {isSuperAdmin && allTeams.length > 1 && (
+                            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Team Spaces">
+                                {allTeams.map((team) => (
+                                    <Chip key={team.id} isActive={activeTeam?.id === team.id} onClick={() => switchTeam(team)}>{team.name}</Chip>
                                 ))}
                             </div>
                         )}
-                        {activeTeam && (
-                            <button 
-                                onClick={() => handleDeleteDept(activeTeam.id)}
-                                disabled={deletingDept}
-                                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-danger/15 text-danger border border-danger/20 hover:bg-danger/20 transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
-                            >
-                                <span className="material-symbols-outlined text-[14px]">delete</span>
-                                Delete Department
-                            </button>
-                        )}
+                        <div className="relative w-full sm:max-w-xs">
+                            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[18px] text-muted" aria-hidden="true">search</span>
+                            <input
+                                type="search"
+                                aria-label="Search members"
+                                placeholder="Search name, email or job title"
+                                className="w-full h-9 bg-field border border-line rounded-lg pl-9 pr-3 text-body text-white placeholder:text-faint focus:outline-none focus:border-accent-ink transition-colors"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                            />
+                        </div>
+                        <TeamMembers
+                            members={visibleMembers}
+                            teamId={shownDepartmentId}
+                            isLoading={loading}
+                            hasQuery={Boolean(searchQuery.trim())}
+                            currentUserId={userId}
+                            canRemove={canRemoveMembers}
+                            onMessage={handleOpenChat}
+                            onRemove={(member) => handleRemoveMember(member.user_id, member.name || member.email)}
+                        />
                     </div>
-                )}
-
-                {/* Member Cards Grid */}
-                {loading ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {[...Array(6)].map((_, i) => (
-                            <div key={i} className="bg-raised border border-line rounded-xl p-5 h-44 animate-pulse">
-                                <div className="h-10 w-10 bg-surface2 rounded-full mb-4" />
-                                <div className="h-4 w-32 bg-surface2 rounded mb-2" />
-                                <div className="h-3 w-24 bg-surface2 rounded" />
-                            </div>
-                        ))}
-                    </div>
-                ) : filteredMembers.length === 0 ? (
-                    <div className="bg-raised border border-line rounded-xl p-12 flex flex-col items-center justify-center text-center min-h-[250px] gap-3">
-                        <span className="material-symbols-outlined text-4xl text-muted">person_search</span>
-                        <p className="text-white font-semibold text-base">No team members found</p>
-                        <p className="text-muted text-xs max-w-sm">
-                            {searchQuery ? "No members matched your search query." : "No team members are assigned to this department yet."}
-                        </p>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {filteredMembers.map((member) => (
-                            <div key={member.user_id || member.id} className="bg-raised border border-line rounded-xl p-5 flex flex-col justify-between hover:border-line-strong transition-all group">
-                                <div className="flex items-start justify-between mb-4">
-                                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-surface2 border border-line-strong flex items-center justify-center font-semibold text-white text-lg">
-                                        <PersonPhoto userId={member.user_id || member.id} fallback={(member.name || member.email || "?").charAt(0).toUpperCase()} />
-                                    </div>
-                                    <span className="bg-faint/20 text-accent-ink border border-faint/30 text-micro font-semibold px-2 py-0.5 rounded uppercase">
-                                        {member.membershipRole || member.role || "Member"}
-                                    </span>
-                                </div>
-                                <div>
-                                    <h4 className="text-white font-semibold text-base">
-                                        {member.name || "Team Member"}
-                                    </h4>
-                                    <p className="text-muted text-xs truncate mt-0.5">
-                                        {member.email || "user@spacers.com"}
-                                    </p>
-                                </div>
-                                <div className="mt-6 pt-4 border-t border-line flex items-center justify-between">
-                                    <button 
-                                        onClick={() => handleOpenChat(member)}
-                                        className="text-accent-ink hover:underline text-xs font-medium flex items-center gap-1 cursor-pointer"
-                                    >
-                                        <span className="material-symbols-outlined text-[14px]">chat</span> Message
-                                    </button>
-                                    <div className="flex items-center gap-3">
-                                        {canRemoveMembers && (
-                                            <button 
-                                                onClick={() => handleRemoveMember(member.user_id, member.name || member.email)}
-                                                className="text-danger hover:text-danger text-xs font-medium flex items-center gap-0.5 cursor-pointer"
-                                            >
-                                                <span className="material-symbols-outlined text-[14px]">person_remove</span> Remove
-                                            </button>
-                                        )}
-                                        <span className="text-micro text-muted">Active now</span>
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-                </>
                 )}
 
                 {/* Messages Tab */}
@@ -645,58 +447,15 @@ return (
         </main>
 
         {/* Create Department Modal */}
-        {/* ── Remove member confirmation modal ── */}
         {memberToRemove && (
-            <div
-                className="fixed inset-0 z-[150] flex items-center justify-center p-4"
-                style={{ background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)" }}
-                onClick={closeRemoveMember}
-            >
-                <div
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="remove-member-title"
-                    className="bg-surface1 border border-line rounded-2xl shadow-2xl w-full max-w-sm p-6"
-                    onClick={(e) => e.stopPropagation()}
-                >
-                    <div className="flex items-center justify-center w-14 h-14 rounded-full bg-danger/10 border border-danger/20 mx-auto mb-4">
-                        <span className="material-symbols-outlined text-danger text-[32px]" aria-hidden="true">person_remove</span>
-                    </div>
-
-                    <h2 id="remove-member-title" className="text-white font-semibold text-title text-center mb-2">Remove this member?</h2>
-                    <p className="text-muted text-ui text-center mb-1">You are about to remove</p>
-                    <p className="text-white font-semibold text-body text-center mb-3">"{memberToRemove.name}"</p>
-                    <p className="text-muted text-small text-center mb-6">
-                        They will lose access to {activeTeam?.name || "this department"} and its projects, unless they were added to a project directly. You can add them back later.
-                    </p>
-                    {removeMemberError && (
-                        <p role="alert" className="text-danger text-small text-center -mt-3 mb-4">{removeMemberError}</p>
-                    )}
-
-                    <div className="flex gap-3">
-                        <button
-                            type="button"
-                            onClick={closeRemoveMember}
-                            disabled={removingMember}
-                            className="flex-1 py-2.5 rounded-xl border border-line text-muted hover:bg-line hover:text-white text-ui font-semibold transition-colors cursor-pointer disabled:opacity-50"
-                        >
-                            No, keep them
-                        </button>
-                        <button
-                            type="button"
-                            onClick={confirmRemoveMember}
-                            disabled={removingMember}
-                            className="flex-1 py-2.5 rounded-xl bg-danger-fill hover:bg-danger-fill/90 text-[#ffffff] text-ui font-semibold transition-colors cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
-                        >
-                            {removingMember ? (
-                                <><PlanetLoader className="text-[16px]" />Removing…</>
-                            ) : (
-                                <><span className="material-symbols-outlined text-[16px]" aria-hidden="true">person_remove</span>Yes, remove</>
-                            )}
-                        </button>
-                    </div>
-                </div>
-            </div>
+            <RemoveMemberDialog
+                name={memberToRemove.name}
+                teamName={activeTeam?.name}
+                error={removeMemberError}
+                isRemoving={removingMember}
+                onConfirm={confirmRemoveMember}
+                onClose={closeRemoveMember}
+            />
         )}
 
         {/* ── Delete department confirmation modal ── */}
@@ -764,125 +523,15 @@ return (
         )}
         <Toast toast={toast} onClose={closeToast} />
 
-        {/* Add Member Modal */}
-        {showAddMemberModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-md">
-                <div className="bg-raised rounded-2xl p-6 max-w-md w-full space-y-4 border border-line shadow-2xl animate-scaleIn">
-                    <div className="flex items-center justify-between border-b border-line/30 pb-3">
-                        <h3 className="text-lg font-semibold text-accent-ink">Add Member{activeTeam ? ` to ${activeTeam.name}` : ""}</h3>
-                        <button onClick={closeAddMemberModal} className="text-muted hover:text-white cursor-pointer">
-                            <span className="material-symbols-outlined">close</span>
-                        </button>
-                    </div>
-
-                    {/* Tab switcher: existing Spacer user vs. brand-new email invite */}
-                    <div className="flex gap-1 bg-canvas p-1 rounded-xl border border-line">
-                        <button
-                            type="button"
-                            onClick={() => switchAddMemberTab("existing")}
-                            className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${addMemberTab === "existing" ? "bg-accent text-on-accent" : "text-muted hover:text-white"}`}
-                        >
-                            Existing User
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => switchAddMemberTab("invite")}
-                            className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${addMemberTab === "invite" ? "bg-accent text-on-accent" : "text-muted hover:text-white"}`}
-                        >
-                            Invite New User
-                        </button>
-                    </div>
-
-                    <form onSubmit={handleAddOrInvite} className="space-y-4">
-                        {addMemberTab === "existing" ? (
-                            orgUsers.length === 0 ? (
-                                <p className="text-white font-medium text-sm py-6 text-center">
-                                    All organization users are already members of this department.
-                                </p>
-                            ) : (
-                                <div>
-                                    <label className="block text-xs font-semibold text-muted uppercase tracking-wider mb-2">Select User</label>
-                                    <Select
-                                        className="w-full bg-canvas border border-line rounded-xl px-4 py-2.5 text-white text-sm focus:ring-1 focus:ring-accent-ink focus:outline-none"
-                                        value={inviteEmail}
-                                        onChange={(e) => setInviteEmail(e.target.value)}
-                                    >
-                                        {orgUsers.map(user => (
-                                            <option key={user.id} value={user.email}>
-                                                {user.name || user.email} ({user.email})
-                                            </option>
-                                        ))}
-                                    </Select>
-                                </div>
-                            )
-                        ) : (
-                            <div>
-                                <label className="block text-xs font-semibold text-muted uppercase tracking-wider mb-2">Email Address</label>
-                                <input
-                                    type="email"
-                                    required
-                                    placeholder="name@company.com"
-                                    className="w-full bg-canvas border border-line rounded-xl px-4 py-2.5 text-white text-sm focus:ring-1 focus:ring-accent-ink focus:outline-none placeholder-muted/40"
-                                    value={inviteEmail}
-                                    onChange={(e) => setInviteEmail(e.target.value)}
-                                />
-                                <p className="text-caption text-muted mt-2 leading-relaxed">
-                                    They'll get an email with a link to create a password. Once they do, they're
-                                    signed in automatically — already added to this department with the role below.
-                                </p>
-                            </div>
-                        )}
-
-                        {(addMemberTab === "invite" || orgUsers.length > 0) && (
-                            <div>
-                                <label className="block text-xs font-semibold text-muted uppercase tracking-wider mb-2">Role in Department</label>
-                                <Select
-                                    className="w-full bg-canvas border border-line rounded-xl px-4 py-2.5 text-white text-sm focus:ring-1 focus:ring-accent-ink focus:outline-none"
-                                    value={inviteRole}
-                                    onChange={(e) => setInviteRole(e.target.value)}
-                                >
-                                    <option value="member">Member</option>
-                                    <option value="admin">Admin</option>
-                                </Select>
-                            </div>
-                        )}
-
-                        {inviteError && (
-                            <p className="text-xs text-danger flex items-center gap-1.5">
-                                <span className="material-symbols-outlined text-[14px]">error</span>
-                                {inviteError}
-                            </p>
-                        )}
-                        {inviteSuccess && (
-                            <p className="text-xs text-accent-ink flex items-center gap-1.5">
-                                <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                                {inviteSuccess}
-                            </p>
-                        )}
-
-                        <div className="flex items-center justify-end gap-3 pt-2">
-                            <button
-                                type="button"
-                                onClick={closeAddMemberModal}
-                                className="px-4 py-2 border border-line rounded-xl text-xs font-semibold text-muted hover:text-white hover:bg-line transition-all cursor-pointer"
-                            >
-                                Cancel
-                            </button>
-                            {!(addMemberTab === "existing" && orgUsers.length === 0) && (
-                                <button
-                                    type="submit"
-                                    disabled={inviteSending}
-                                    className="px-4 py-2 bg-accent text-on-accent hover:bg-accent-hover rounded-xl text-xs font-semibold transition-all disabled:opacity-50 cursor-pointer"
-                                >
-                                    {inviteSending
-                                        ? (addMemberTab === "invite" ? "Sending Invite…" : "Adding…")
-                                        : (addMemberTab === "invite" ? "Send Invite" : "Add Member")}
-                                </button>
-                            )}
-                        </div>
-                    </form>
-                </div>
-            </div>
+        {/* Invite several people at once: organization people join, new addresses get an email */}
+        {showAddMemberModal && activeTeam && (
+            <InvitePeopleModal
+                organizationId={organizationId}
+                teamSpaceId={activeTeam.id}
+                teamSpaceName={activeTeam.name}
+                onClose={() => setShowAddMemberModal(false)}
+                onInvited={(teamId) => { if (teamId === activeTeam.id) fetchTeamMembers(teamId) }}
+            />
         )}
 
     </div>

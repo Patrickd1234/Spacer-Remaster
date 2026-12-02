@@ -8,6 +8,7 @@ import CreateDepartmentModal from "./CreateDepartmentModal"
 import CreateProjectModal from "./CreateProjectModal"
 import CreateTaskModal from "./CreateTaskModal"
 import ScheduleMeetingModal from "../meetings/ScheduleMeetingModal"
+import InvitePeopleModal from "../invite/InvitePeopleModal"
 import Toast from "../components/Toast"
 import { fetchProjectDepartments } from "../crossDepartmentData"
 
@@ -33,7 +34,7 @@ const SUPER_ADMIN_ITEMS = [
     { action: "project", icon: "create_new_folder", label: "Create a Project" },
     { action: "template", icon: "dashboard_customize", label: "From a template" },
     { action: "meeting", icon: "event", label: "Schedule meeting" },
-    { action: "invite", icon: "person_add", label: "Invite Member" },
+    { action: "invite", icon: "person_add", label: "Invite people" },
 ]
 const MEMBER_ITEMS = [
     { action: "task", icon: "add_task", label: "Create a Task" },
@@ -42,11 +43,13 @@ const MEMBER_ITEMS = [
 
 const PROJECT_ITEM = SUPER_ADMIN_ITEMS.find((item) => item.action === "project")
 const TEMPLATE_ITEM = SUPER_ADMIN_ITEMS.find((item) => item.action === "template")
+const INVITE_ITEM = SUPER_ADMIN_ITEMS.find((item) => item.action === "invite")
 
 // Header "Create" dropdown, the app-wide place to create a task.
 // Super admins: task, department, project, a project from a template, meeting, invite.
 // Everyone else: a task or a meeting, plus a project for team leads and
-// admins, who may create them in their departments.
+// admins, who may create them in their departments, and inviting people for
+// anyone who may add people to a team space.
 export default function CreateMenu({ isSuperAdmin }) {
     const { canAnywhere, departments } = useRole()
     const navigate = useNavigate()
@@ -55,7 +58,7 @@ export default function CreateMenu({ isSuperAdmin }) {
     const [projectContext, setProjectContext] = useState(null)
     const menuRef = useRef(null)
     const [isOpen, setIsOpen] = useState(false)
-    const [openModal, setOpenModal] = useState(null) // "department" | "project" | "task" | "meeting" | null
+    const [openModal, setOpenModal] = useState(null) // "department" | "project" | "task" | "meeting" | "invite" | null
     const [organizationId, setOrganizationId] = useState(null)
     const [userId, setUserId] = useState(null)
     const [toast, setToast] = useState(null)
@@ -84,8 +87,7 @@ export default function CreateMenu({ isSuperAdmin }) {
 
     const choose = async (action) => {
         setIsOpen(false)
-        if (action === "invite") navigate("/department")
-        else if (action === "template") navigate("/templates")
+        if (action === "template") navigate("/templates")
         else {
             // Elsewhere (or if the project can't be loaded) the form asks for department and project
             setProjectContext(action === "task" && openProjectId ? await loadProjectContext(openProjectId) : null)
@@ -126,9 +128,10 @@ export default function CreateMenu({ isSuperAdmin }) {
         window.dispatchEvent(new CustomEvent(MEETING_SAVED_EVENT, { detail: meeting }))
     }
 
+    const memberItems = canAnywhere("project.create") ? [MEMBER_ITEMS[0], PROJECT_ITEM, TEMPLATE_ITEM, ...MEMBER_ITEMS.slice(1)] : MEMBER_ITEMS
     const items = isSuperAdmin
         ? SUPER_ADMIN_ITEMS
-        : canAnywhere("project.create") ? [MEMBER_ITEMS[0], PROJECT_ITEM, TEMPLATE_ITEM, ...MEMBER_ITEMS.slice(1)] : MEMBER_ITEMS
+        : canAnywhere("member.add") ? [...memberItems, INVITE_ITEM] : memberItems
 
     return (
         <>
@@ -194,6 +197,10 @@ export default function CreateMenu({ isSuperAdmin }) {
                     onClose={() => setOpenModal(null)}
                     onSaved={handleMeetingSaved}
                 />
+            )}
+            {openModal === "invite" && (
+                // Several people at once into a team space they pick (src/invite)
+                <InvitePeopleModal organizationId={organizationId} onClose={() => setOpenModal(null)} />
             )}
             <Toast toast={toast} onClose={closeToast} />
         </>

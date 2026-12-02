@@ -4,20 +4,24 @@ import { filterPeople, sortPeople, scopeDirectory } from "./generalFormat"
 import { fetchPeople, fetchDepartments, updateMyProfile, updateMyAvatar, setReportsTo } from "./generalData"
 import { useMyProfile } from "./useMyProfile"
 import { useRole } from "../RoleContext"
-import { GeneralShell, PageHeading, ErrorNote, INPUT_CLASS, COMPACT_SELECT_CLASS } from "./GeneralParts"
-import { PanelMessage } from "../components/DashboardParts"
-import { PersonCard, PersonRow, ProfileDrawer, EditProfileForm, FilterMenu, ActiveFilters } from "./DirectoryParts"
+import { GeneralShell, ErrorNote } from "./GeneralParts"
+import { PersonCard, PeopleTable, ProfileDrawer, EditProfileForm } from "./DirectoryParts"
 import Select from "../components/Select"
+import { Button, EmptyState, PageHeader, SegmentedControl, SkeletonRows } from "../components/ui"
 import { useAwayPeriods } from "../availability/availabilityData"
 import { withAvailability } from "../availability/availability"
 
 const LAYOUT_KEY = "directory_layout"
+const LAYOUTS = [{ id: "list", label: "List", icon: "view_list" }, { id: "grid", label: "Cards", icon: "grid_view" }]
+const TOOLBAR_INPUT_CLASS = "h-9 bg-field border border-line rounded-lg text-body text-white placeholder:text-faint focus:outline-none focus:border-accent-ink transition-colors"
+const TOOLBAR_SELECT_CLASS = `${TOOLBAR_INPUT_CLASS} px-3 hover:border-line-strong`
 
+// A list, like Jira's people table, unless cards were picked before
 function readLayout() {
     try {
-        return localStorage.getItem(LAYOUT_KEY) === "list" ? "list" : "grid"
+        return localStorage.getItem(LAYOUT_KEY) === "grid" ? "grid" : "list"
     } catch {
-        return "grid"
+        return "list"
     }
 }
 
@@ -93,13 +97,11 @@ export default function Directory() {
     const selectedId = selected?.id ?? null
     const myId = profile?.id ?? null
     const clearFilters = () => {
+        setQuery("")
         setTeamId("all")
         setJobTitle("all")
     }
-    const activeFilters = [
-        teamId !== "all" && { key: "team", label: teams.find((t) => t.id === teamId)?.name || "Team", onRemove: () => setTeamId("all") },
-        jobTitle !== "all" && { key: "role", label: jobTitle, onRemove: () => setJobTitle("all") },
-    ].filter(Boolean)
+    const hasFilters = teamId !== "all" || jobTitle !== "all" || query.trim() !== ""
     const open = (id) => setSearchParams({ person: id }, { replace: true })
     const close = useCallback(() => setSearchParams({}, { replace: true }), [setSearchParams])
 
@@ -137,75 +139,68 @@ export default function Directory() {
 
     return (
         <GeneralShell page="Directory">
-            <PageHeading
-                title="People Directory"
-                subtitle="Find colleagues and learn more about the people across your organization."
-                actions={status === "ready" && <span className="text-xs text-muted">{people.length} member{people.length === 1 ? "" : "s"}</span>}
+            <PageHeader
+                title="People"
+                meta={status === "ready" && (
+                    <span className="inline-flex items-center h-6 px-2 rounded-md bg-line/60 text-small font-medium text-soft">
+                        {people.length} {people.length === 1 ? "person" : "people"}
+                    </span>
+                )}
+                description="Everyone you work with: what they do, which Team Spaces they're in, and when they're away."
             />
 
             <div className="flex flex-wrap items-center gap-2">
-                <div className="relative flex-1 min-w-[220px]">
-                    <span className="material-symbols-outlined absolute left-3 top-2 text-[18px] text-muted">search</span>
+                <div className="relative w-full sm:w-72">
+                    <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[18px] text-muted" aria-hidden="true">search</span>
                     <input
                         type="search"
-                        aria-label="Search by name, role, or team"
-                        placeholder="Search by name, role, or team…"
-                        className={`${INPUT_CLASS} pl-9`}
+                        aria-label="Search people"
+                        placeholder="Search name, job title or Team Space"
+                        className={`${TOOLBAR_INPUT_CLASS} w-full pl-9 pr-3`}
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                     />
                 </div>
-                <FilterMenu
-                    teams={teams}
-                    jobTitles={jobTitles}
-                    teamId={teamId}
-                    jobTitle={jobTitle}
-                    onTeamChange={setTeamId}
-                    onJobTitleChange={setJobTitle}
-                    onClear={clearFilters}
-                />
-                <Select aria-label="Sort" className={COMPACT_SELECT_CLASS} value={order} onChange={(e) => setOrder(e.target.value)}>
-                    <option value="az">A–Z</option>
-                    <option value="za">Z–A</option>
+                <Select aria-label="Team Space" className={TOOLBAR_SELECT_CLASS} value={teamId} onChange={(e) => setTeamId(e.target.value)}>
+                    <option value="all">All Team Spaces</option>
+                    {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </Select>
-                <div className="flex rounded-lg border border-line overflow-hidden" role="group" aria-label="Layout">
-                    {[["grid", "grid_view"], ["list", "view_list"]].map(([value, icon]) => (
-                        <button
-                            key={value}
-                            type="button"
-                            aria-label={`${value} layout`}
-                            aria-pressed={layout === value}
-                            onClick={() => changeLayout(value)}
-                            className={`px-2.5 py-1.5 cursor-pointer ${layout === value ? "bg-accent text-on-accent" : "text-muted hover:text-white"}`}
-                        >
-                            <span className="material-symbols-outlined text-[18px]">{icon}</span>
-                        </button>
-                    ))}
+                <Select aria-label="Job title" className={TOOLBAR_SELECT_CLASS} value={jobTitle} onChange={(e) => setJobTitle(e.target.value)}>
+                    <option value="all">All job titles</option>
+                    {jobTitles.map((t) => <option key={t} value={t}>{t}</option>)}
+                </Select>
+                <Select aria-label="Sort" className={TOOLBAR_SELECT_CLASS} value={order} onChange={(e) => setOrder(e.target.value)}>
+                    <option value="az">Name A–Z</option>
+                    <option value="za">Name Z–A</option>
+                </Select>
+                {hasFilters && <Button variant="ghost" icon="close" onClick={clearFilters}>Clear filters</Button>}
+                <div className="sm:ml-auto">
+                    <SegmentedControl label="Layout" value={layout} onChange={changeLayout} items={LAYOUTS} />
                 </div>
             </div>
-
-            <ActiveFilters filters={activeFilters} onClearAll={clearFilters} />
 
             {status === "error" && <ErrorNote onRetry={() => { load(); reloadProfile() }}>Couldn't load the directory.</ErrorNote>}
             {actionError && <ErrorNote>{actionError}</ErrorNote>}
 
             <div className="grid grid-cols-12 gap-4 items-start">
-                <section className={selected ? "col-span-12 lg:col-span-8" : "col-span-12"}>
-                    {status === "loading" && <p className="text-sm text-muted py-6">Loading…</p>}
+                <section aria-label="People" className={selected ? "col-span-12 lg:col-span-8" : "col-span-12"}>
+                    {status === "loading" && <SkeletonRows count={6} label="Loading people" />}
                     {status === "ready" && visible.length === 0 && (
-                        <PanelMessage icon="person_search" title="No one matches" text="Try a different name, team or role." />
+                        <EmptyState
+                            icon="person_search"
+                            isFramed
+                            title="No one matches"
+                            description="Try a different name, Team Space or job title."
+                            action={hasFilters ? <Button size="sm" onClick={clearFilters}>Clear filters</Button> : null}
+                        />
                     )}
-                    {layout === "grid" ? (
+                    {status === "ready" && visible.length > 0 && (layout === "grid" ? (
                         <div className={`grid gap-3 grid-cols-1 sm:grid-cols-2 ${selected ? "xl:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4"}`}>
-                            {visible.map((p) => <PersonCard key={p.id} person={p} isSelected={selected?.id === p.id} onOpen={() => open(p.id)} />)}
+                            {visible.map((p) => <PersonCard key={p.id} person={p} isSelected={selectedId === p.id} onOpen={() => open(p.id)} />)}
                         </div>
                     ) : (
-                        visible.length > 0 && (
-                            <div className="rounded-xl border border-line bg-panel overflow-hidden">
-                                {visible.map((p) => <PersonRow key={p.id} person={p} isSelected={selected?.id === p.id} onOpen={() => open(p.id)} />)}
-                            </div>
-                        )
-                    )}
+                        <PeopleTable people={visible} selectedId={selectedId} isCompact={Boolean(selected)} onOpen={open} />
+                    ))}
                 </section>
                 {selected && (
                     <div className="col-span-12 lg:col-span-4">

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react"
-import { Avatar, Modal, Field, INPUT_CLASS, PrimaryButton, SecondaryButton, ErrorNote } from "./GeneralParts"
+import { useEffect, useState } from "react"
+import { Avatar, Modal, Field, INPUT_CLASS, PrimaryButton, ErrorNote } from "./GeneralParts"
+import { Button, IconButton } from "../components/ui"
 import PhotoField from "../avatars/PhotoField"
 import Select from "../components/Select"
 import { RemoveFromOrganizationButton } from "../components/OrgExitControls"
@@ -26,92 +27,14 @@ function TeamTags({ teams }) {
     return (
         <div className="flex flex-wrap gap-1">
             {teams.slice(0, MAX_TAGS).map((t) => (
-                <span key={t.id} className="px-2 py-0.5 rounded-md border border-line bg-raised text-caption text-soft">{t.name}</span>
+                <span key={t.id} className="inline-flex items-center h-6 px-2 rounded-md bg-line/60 text-small text-soft whitespace-nowrap">{t.name}</span>
             ))}
-            {teams.length > MAX_TAGS && <span className="px-1 text-caption text-muted">+{teams.length - MAX_TAGS}</span>}
+            {teams.length > MAX_TAGS && <span className="inline-flex items-center h-6 px-1 text-small text-muted">+{teams.length - MAX_TAGS}</span>}
         </div>
     )
 }
 
-// "Filters" button with Team and Role inside; the badge counts active filters.
-// Closes on Escape or a click outside.
-export function FilterMenu({ teams, jobTitles, teamId, jobTitle, onTeamChange, onJobTitleChange, onClear }) {
-    const menuRef = useRef(null)
-    const [isOpen, setIsOpen] = useState(false)
-    const activeCount = (teamId !== "all" ? 1 : 0) + (jobTitle !== "all" ? 1 : 0)
-
-    useEffect(() => {
-        if (!isOpen) return
-        const onPointer = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setIsOpen(false) }
-        const onKey = (e) => { if (e.key === "Escape") setIsOpen(false) }
-        document.addEventListener("mousedown", onPointer)
-        window.addEventListener("keydown", onKey)
-        return () => {
-            document.removeEventListener("mousedown", onPointer)
-            window.removeEventListener("keydown", onKey)
-        }
-    }, [isOpen])
-
-    return (
-        <div className="relative" ref={menuRef}>
-            <button
-                type="button"
-                onClick={() => setIsOpen((open) => !open)}
-                aria-haspopup="dialog"
-                aria-expanded={isOpen}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm transition-colors cursor-pointer ${activeCount > 0 ? "border-accent-ink/60 text-white" : "border-line text-soft hover:text-white hover:border-line-strong"}`}
-            >
-                <span className="material-symbols-outlined text-[18px]">filter_list</span>
-                Filters
-                {activeCount > 0 && (
-                    <span className="min-w-5 h-5 px-1 rounded-full bg-accent text-on-accent text-caption font-semibold flex items-center justify-center">{activeCount}</span>
-                )}
-            </button>
-            {isOpen && (
-                <div role="dialog" aria-label="Filter people" className="font-body-md absolute right-0 top-full mt-2 z-30 w-72 bg-panel border border-line rounded-xl p-4 space-y-4 shadow-xl shadow-black/40">
-                    <Field label="Team">
-                        <Select className={INPUT_CLASS} value={teamId} onChange={(e) => onTeamChange(e.target.value)}>
-                            <option value="all">All teams</option>
-                            {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                        </Select>
-                    </Field>
-                    <Field label="Role">
-                        <Select className={INPUT_CLASS} value={jobTitle} onChange={(e) => onJobTitleChange(e.target.value)}>
-                            <option value="all">All roles</option>
-                            {jobTitles.map((t) => <option key={t} value={t}>{t}</option>)}
-                        </Select>
-                    </Field>
-                    <div className="flex justify-between items-center pt-1">
-                        <button type="button" onClick={onClear} disabled={activeCount === 0} className="text-xs text-muted hover:text-white disabled:opacity-40 disabled:hover:text-muted cursor-pointer disabled:cursor-default">
-                            Clear filters
-                        </button>
-                        <button type="button" onClick={() => setIsOpen(false)} className="text-xs font-medium text-accent-ink hover:underline cursor-pointer">Done</button>
-                    </div>
-                </div>
-            )}
-        </div>
-    )
-}
-
-// Removable chips for the filters in use; nothing when none are
-export function ActiveFilters({ filters, onClearAll }) {
-    if (filters.length === 0) return null
-    return (
-        <div className="flex flex-wrap items-center gap-2">
-            {filters.map((f) => (
-                <span key={f.key} className="inline-flex items-center gap-1 pl-3 pr-1.5 py-1 rounded-full bg-accent/10 border border-accent-ink/30 text-xs text-accent-ink">
-                    {f.label}
-                    <button type="button" onClick={f.onRemove} aria-label={`Remove filter ${f.label}`} className="flex items-center rounded-full hover:bg-accent/20 cursor-pointer">
-                        <span className="material-symbols-outlined text-[14px]">close</span>
-                    </button>
-                </span>
-            ))}
-            {filters.length > 1 && (
-                <button type="button" onClick={onClearAll} className="text-xs text-muted hover:text-white cursor-pointer">Clear all</button>
-            )}
-        </div>
-    )
-}
+const Dash = () => <span className="text-faint">—</span>
 
 export function PersonCard({ person, isSelected, onOpen }) {
     return (
@@ -119,12 +42,14 @@ export function PersonCard({ person, isSelected, onOpen }) {
             type="button"
             onClick={onOpen}
             aria-current={isSelected ? "true" : undefined}
-            className={`w-full text-left p-4 rounded-xl border bg-panel transition-colors cursor-pointer flex flex-col items-start gap-2 ${isSelected ? "border-accent-ink/60" : "border-line hover:border-line-strong"}`}
+            className={`w-full text-left p-4 rounded-xl border bg-panel transition-colors cursor-pointer flex flex-col items-start gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ink/50 ${isSelected ? "border-accent-ink/60" : "border-line hover:border-line-strong"}`}
         >
-            <span className="relative inline-flex shrink-0"><Avatar name={person.name} url={person.avatarUrl} size="lg" /><AwayDot person={person} isDecorative /></span>
-            <div className="min-w-0 w-full">
-                <p className="text-sm font-semibold text-white truncate">{person.name}</p>
-                <p className="text-xs text-muted truncate">{person.job_title || "No title yet"}</p>
+            <div className="flex items-center gap-3 min-w-0 w-full">
+                <span className="relative inline-flex shrink-0"><Avatar name={person.name} url={person.avatarUrl} /><AwayDot person={person} isDecorative /></span>
+                <div className="min-w-0">
+                    <p className="text-ui font-semibold text-white truncate">{person.name}</p>
+                    <p className="text-small text-muted truncate">{person.job_title || "No job title yet"}</p>
+                </div>
             </div>
             <AwayBadge person={person} />
             <TeamTags teams={person.teams} />
@@ -132,39 +57,88 @@ export function PersonCard({ person, isSelected, onOpen }) {
     )
 }
 
-export function PersonRow({ person, isSelected, onOpen }) {
+/**
+ * Everyone as one table, like Jira's people list: name and email, job title,
+ * Team Spaces, location and local time. A row (or its name, by keyboard) opens
+ * the profile; isCompact drops the last columns while the profile is open.
+ */
+export function PeopleTable({ people, selectedId, isCompact, onOpen }) {
+    const wide = isCompact ? "hidden" : "hidden xl:table-cell"
+    const teamsColumn = isCompact ? "hidden" : "hidden lg:table-cell"
     return (
-        <button
-            type="button"
-            onClick={onOpen}
-            aria-current={isSelected ? "true" : undefined}
-            className={`w-full text-left px-4 py-3 flex items-center gap-3 border-b border-line last:border-b-0 transition-colors cursor-pointer ${isSelected ? "bg-raised" : "hover:bg-raised"}`}
-        >
-            <span className="relative inline-flex shrink-0"><Avatar name={person.name} url={person.avatarUrl} /><AwayDot person={person} isDecorative /></span>
-            <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-white truncate">{person.name}</p>
-                <p className="text-xs text-muted truncate">{person.job_title || "No title yet"}</p>
-            </div>
-            <AwayBadge person={person} />
-            <div className="hidden md:block"><TeamTags teams={person.teams} /></div>
-        </button>
+        <div className="rounded-xl border border-line bg-panel overflow-hidden">
+            <table className="w-full text-left">
+                <thead className="border-b border-line">
+                    <tr className="text-caption font-semibold uppercase tracking-wider text-faint">
+                        <th scope="col" className="px-4 py-2.5 font-semibold">Name</th>
+                        <th scope="col" className="hidden md:table-cell px-4 py-2.5 font-semibold">Job title</th>
+                        <th scope="col" className={`${teamsColumn} px-4 py-2.5 font-semibold`}>Team Spaces</th>
+                        <th scope="col" className={`${wide} px-4 py-2.5 font-semibold`}>Location</th>
+                        <th scope="col" className={`${wide} px-4 py-2.5 font-semibold`}>Local time</th>
+                    </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                    {people.map((person) => {
+                        const isSelected = person.id === selectedId
+                        return (
+                            <tr
+                                key={person.id}
+                                onClick={() => onOpen(person.id)}
+                                className={`cursor-pointer transition-colors ${isSelected ? "bg-accent/5" : "hover:bg-raised/50"}`}
+                            >
+                                <td className="px-4 py-3 max-w-0 w-full md:max-w-none md:w-auto md:min-w-[15rem]">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <span className="relative inline-flex shrink-0"><Avatar name={person.name} url={person.avatarUrl} size="sm" /><AwayDot person={person} isDecorative /></span>
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-2 min-w-0">
+                                                <button
+                                                    type="button"
+                                                    aria-current={isSelected ? "true" : undefined}
+                                                    onClick={(e) => { e.stopPropagation(); onOpen(person.id) }}
+                                                    className="text-ui font-medium text-white truncate hover:underline cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ink/50"
+                                                >
+                                                    {person.name}
+                                                </button>
+                                                <AwayBadge person={person} />
+                                            </div>
+                                            <p className="text-small text-muted truncate">{person.email}</p>
+                                            {person.job_title && <p className="md:hidden text-small text-soft truncate">{person.job_title}</p>}
+                                        </div>
+                                    </div>
+                                </td>
+                                <td className="hidden md:table-cell px-4 py-3 text-ui text-soft">{person.job_title || <Dash />}</td>
+                                <td className={`${teamsColumn} px-4 py-3`}>{person.teams.length ? <TeamTags teams={person.teams} /> : <Dash />}</td>
+                                <td className={`${wide} px-4 py-3 text-ui text-soft`}>{person.location || <Dash />}</td>
+                                <td className={`${wide} px-4 py-3 text-ui text-soft whitespace-nowrap tabular-nums`}>{localTime(person.timezone) || <Dash />}</td>
+                            </tr>
+                        )
+                    })}
+                </tbody>
+            </table>
+        </div>
     )
 }
 
 function DrawerSection({ title, children }) {
     return (
-        <section className="space-y-2 pt-4 border-t border-line">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">{title}</h3>
+        <section className="px-5 py-4 space-y-2.5">
+            <h3 className="text-caption font-semibold uppercase tracking-wider text-faint">{title}</h3>
             {children}
         </section>
     )
 }
 
-function InfoLine({ icon, children }) {
-    return <p className="flex items-center gap-2 text-sm text-soft min-w-0"><span className="material-symbols-outlined text-[16px] text-muted">{icon}</span><span className="truncate">{children}</span></p>
+// One label / value line in the profile panel
+function Detail({ label, children }) {
+    return (
+        <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3 items-baseline text-ui">
+            <dt className="text-muted">{label}</dt>
+            <dd className="text-soft min-w-0 break-words">{children}</dd>
+        </div>
+    )
 }
 
-// Right-side profile drawer. Shows only what the viewer's access returns.
+// Right-side profile panel. Shows only what the viewer's access returns.
 export function ProfileDrawer({ person, people, isMe, canSetManager, canRemove, canResetTwoFactor = false, canAssignRoles = false, departments = [], onClose, onMessage, onEdit, onSetManager, onRemoved, onRolesChanged }) {
     const manager = people.find((p) => p.id === person.reports_to)
     const time = localTime(person.timezone)
@@ -178,32 +152,30 @@ export function ProfileDrawer({ person, people, isMe, canSetManager, canRemove, 
     }, [onClose])
 
     return (
-        <aside aria-label={`${person.name}'s profile`} className="bg-panel border border-line rounded-xl p-5 space-y-4 lg:sticky lg:top-20">
-            <div className="flex items-start justify-between">
-                <Avatar name={person.name} url={person.avatarUrl} size="lg" />
-                <button type="button" onClick={onClose} aria-label="Close profile" className="text-muted hover:text-white cursor-pointer">
-                    <span className="material-symbols-outlined">close</span>
-                </button>
-            </div>
-            <div>
-                <h2 className="text-lg font-semibold text-white">{person.name}</h2>
-                <p className="text-sm text-muted">{person.job_title || "No title yet"}</p>
-                {/* The note shows in the tooltip and, here, in full */}
-                <AwayBadge person={person} className="mt-2" />
-                {person.away_back_on && person.away_note && <p className="text-xs text-muted mt-1">{person.away_note}</p>}
-            </div>
-            <TeamTags teams={person.teams} />
-            <div className="flex gap-2">
+        <aside aria-label={`${person.name}'s profile`} className="bg-panel border border-line rounded-xl divide-y divide-line lg:sticky lg:top-20 motion-safe:animate-fade-in">
+            <div className="relative px-5 pt-5 pb-4 space-y-4">
+                <IconButton icon="close" label="Close profile" size="sm" onClick={onClose} className="absolute top-3 right-3" />
+                <div className="flex items-center gap-4 pr-8 min-w-0">
+                    <Avatar name={person.name} url={person.avatarUrl} size="lg" />
+                    <div className="min-w-0">
+                        <h2 className="text-title font-semibold text-white break-words">{person.name}</h2>
+                        <p className="text-ui text-muted">{person.job_title || "No job title yet"}</p>
+                        <AwayBadge person={person} className="mt-1.5" />
+                    </div>
+                </div>
+                {person.away_back_on && person.away_note && <p className="text-small text-muted">{person.away_note}</p>}
                 {isMe
-                    ? <SecondaryButton icon="edit" onClick={onEdit}>Edit profile</SecondaryButton>
-                    : <PrimaryButton icon="chat" onClick={onMessage}>Message</PrimaryButton>}
+                    ? <Button icon="edit" onClick={onEdit}>Edit profile</Button>
+                    : <Button variant="primary" icon="chat" onClick={onMessage}>Message</Button>}
             </div>
 
             <DrawerSection title="About">
-                {person.description && <p className="text-sm text-soft whitespace-pre-line">{person.description}</p>}
-                <InfoLine icon="mail"><a href={`mailto:${person.email}`} className="hover:text-white hover:underline">{person.email}</a></InfoLine>
-                {person.location && <InfoLine icon="location_on">{person.location}</InfoLine>}
-                {time && <InfoLine icon="schedule">Local time {time}</InfoLine>}
+                {person.description && <p className="text-ui text-soft whitespace-pre-line">{person.description}</p>}
+                <dl className="space-y-1.5">
+                    <Detail label="Email"><a href={`mailto:${person.email}`} className="hover:text-white hover:underline">{person.email}</a></Detail>
+                    {person.location && <Detail label="Location">{person.location}</Detail>}
+                    {time && <Detail label="Local time">{time}</Detail>}
+                </dl>
             </DrawerSection>
 
             {showRoleEditor ? (
@@ -212,21 +184,21 @@ export function ProfileDrawer({ person, people, isMe, canSetManager, canRemove, 
                 </DrawerSection>
             ) : person.teams.length > 0 && (
                 <DrawerSection title={`Team Spaces (${person.teams.length})`}>
-                    {person.teams.map((t) => (
-                        <p key={t.id} className="flex items-center justify-between text-sm text-soft">
-                            <span className="truncate">{t.name}</span>
-                            <span className="text-caption text-muted">{roleName(roleKey(t.id, t.role))}</span>
-                        </p>
-                    ))}
+                    <ul className="space-y-1.5">
+                        {person.teams.map((t) => (
+                            <li key={t.id} className="flex items-center justify-between gap-3 text-ui">
+                                <span className="truncate text-soft">{t.name}</span>
+                                <span className="text-small text-muted shrink-0">{roleName(roleKey(t.id, t.role))}</span>
+                            </li>
+                        ))}
+                    </ul>
                 </DrawerSection>
             )}
 
-            <DrawerSection title="Role & Reporting">
-                <dl className="grid grid-cols-[100px_1fr] gap-y-1.5 text-sm">
-                    <dt className="text-muted">Role</dt><dd className="text-soft truncate">{person.job_title || "—"}</dd>
-                    <dt className="text-muted">Access</dt><dd className="text-soft truncate">{person.orgRole ? roleName(person.orgRole) : "—"}</dd>
-                    <dt className="text-muted">Reports to</dt>
-                    <dd className="text-soft truncate">
+            <DrawerSection title="Access and reporting">
+                <dl className="space-y-1.5">
+                    <Detail label="Access">{person.orgRole ? roleName(person.orgRole) : "Team Space roles only"}</Detail>
+                    <Detail label="Reports to">
                         {canSetManager ? (
                             <Select
                                 aria-label={`Who ${person.name} reports to`}
@@ -237,15 +209,14 @@ export function ProfileDrawer({ person, people, isMe, canSetManager, canRemove, 
                                 <option value="">No one</option>
                                 {people.filter((p) => p.id !== person.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                             </Select>
-                        ) : (manager?.name || "—")}
-                    </dd>
-                    <dt className="text-muted">Department</dt><dd className="text-soft truncate">{person.teams[0]?.name || "—"}</dd>
+                        ) : (manager?.name || <Dash />)}
+                    </Detail>
                 </dl>
             </DrawerSection>
 
             {/* The database also refuses if the person holds an organization role */}
             {(canRemove || canResetTwoFactor) && !isMe && (
-                <div className="pt-3 border-t border-line space-y-2">
+                <div className="px-5 py-4 space-y-2">
                     {canResetTwoFactor && <ResetTwoFactorButton key={`2fa-${person.id}`} person={person} />}
                     {canRemove && <RemoveFromOrganizationButton key={person.id} person={person} onRemoved={onRemoved} />}
                 </div>

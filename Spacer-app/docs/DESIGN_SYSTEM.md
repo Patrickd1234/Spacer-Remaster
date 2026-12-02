@@ -216,3 +216,45 @@ first, one level of panel, no gradients or glow.
   Limits in `profile/profileFields.js` (tested) match the database. The email
   changes through sign-in: links go to the old and new address, and the field
   says it's waiting until they're clicked.
+
+## Project summary
+
+2026-12-01, like Jira's project summary (user request). The Summary tab of an
+ordinary project (`projectSummary/SummaryTab.jsx`; numbers in the pure
+`projectSummary/projectSummary.js`, tested):
+
+- The description, then four numbers: completed and created in the last 7 days,
+  due in the next 7 days, overdue now (`completed_at` is set by the database when
+  a task reaches Done; the page reloads tasks live, so it stays current).
+- Status overview: "N% done · N tasks", one bar split by board column (custom
+  columns included, then Overdue, the same counts as the board) in the board's
+  status colours, and a list with each column's count and share, so colour is
+  never the only way to read it.
+- Recent activity grouped by day (Today, Yesterday, "Fri, Nov 27"), one line per
+  entry with the time; names and titles in the text colour, not lime.
+- Priority breakdown and Team workload (open tasks per person, Unassigned last):
+  label, one-hue bar (`bg-info`), count; hovering a row shows its share.
+- Two stacked columns on wide screens (status and priorities left, activity and
+  workload right), so a short panel never leaves a gap; one column on phones.
+
+## Team Spaces and People
+
+2026-12-01, like Jira's team and people lists (user request).
+
+- **Team Space** (`Department.jsx`, parts in `src/teamSpace/`): the title with a
+  member count, Templates and Add member, Add Team Space as the main action,
+  Delete Team Space in the ⋯ menu (owners and organization admins). Tabs Members
+  and Messages. Owners and organization admins switch Team Spaces with chips.
+  Members are one table: name and email (the name opens their profile in the
+  Directory), role (Department Admin tinted lime, Team Lead blue, others grey),
+  job title, and per row Message and ⋯ > Remove. Admins first, then team leads,
+  members and viewers, by name (`teamSpace/memberList.js`, tested; not
+  `teamMembers.js`, which the case-blind disk would confuse with
+  `TeamMembers.jsx`). Removing asks in the shared `Dialog`.
+- **People** (`general/Directory.jsx`, `DirectoryParts.jsx`): search, Team
+  Space, job title and sort side by side (no Filters pop-up), Clear filters when
+  any is set, and a List / Cards switch (List by default). The list is a table:
+  name and email, job title, Team Spaces, location, local time; the last columns
+  drop while a profile is open. The profile panel: photo, name, job title, away
+  status and Message (or Edit profile), then About, Team Spaces or Roles, and
+  Access and reporting as label / value lines.
