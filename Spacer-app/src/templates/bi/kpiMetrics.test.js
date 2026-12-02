@@ -22,13 +22,22 @@ test("achievement: actual ÷ target when higher is better, target ÷ actual when
     assert.equal(achievement(50000, 40000, "lower"), 125)
 })
 
-test("achievement is N/A when dividing by zero, a value is missing, or the divisor is negative", () => {
+test("achievement is N/A when dividing by zero or a value is missing", () => {
     assert.equal(achievement(0, 10, "higher"), null)
+    assert.equal(achievement(0, -10, "lower"), null)
     assert.equal(achievement(10, 0, "lower"), null)
     assert.equal(achievement(null, 10, "higher"), null)
     assert.equal(achievement(10, null, "higher"), null)
-    assert.equal(achievement(-500, -300, "higher"), null)
     assert.equal(achievement(100, 0, "higher"), 0)
+})
+
+test("a negative target is measured from the target: 100% plus or minus the variance as a share of it (decided 2 Dec 2026)", () => {
+    assert.equal(achievement(-500, -300, "higher"), 140)
+    assert.equal(achievement(-500, -700, "higher"), 60)
+    assert.equal(achievement(-500, -500, "higher"), 100)
+    assert.equal(achievement(-500, 100, "higher"), 220)
+    assert.equal(achievement(-500, -300, "lower"), 60)
+    assert.equal(achievement(-500, -700, "lower"), 140)
 })
 
 test("whether a variance is good depends on the direction", () => {

@@ -140,7 +140,7 @@ export default function KpiManagement({ projectId, definition, people, currentUs
                         addVerb={panel.kind === "target" ? "Set" : "Record"}
                         subtitle={`${panel.kpi.record_key} · ${panel.kpi.title}`}
                         onClose={() => setPanel(null)}
-                        onSaved={() => afterSave(panel.kind === "target" ? `Saved ${panel.kpi.title}'s target.` : `Recorded ${panel.kpi.title}'s actual.`)}
+                        onSaved={() => afterSave(panel.kind === "target" ? `Saved ${panel.kpi.title}'s target.` : `Recorded ${panel.kpi.title}'s actual. Evidence files can be attached on the KPI's page, under Activity Log.`)}
                         onOpenRecord={() => {}}
                     />
                 </PeriodTypeScope>

@@ -52,9 +52,10 @@ function contentProblem(name, ext, bytes) {
 }
 
 /** Why a file can't be added to a campaign, or null. `bytes`: its first 8 bytes. */
-export function checkCampaignFile(file, bytes) {
+// takers: what the files are for, in the message ("campaigns", "evidence")
+export function checkCampaignFile(file, bytes, takers = "campaigns") {
     const ext = extensionOf(file.name)
-    if (!KINDS[ext]) return `${file.name} isn't a kind of file campaigns take (${ACCEPTED_LIST}).`
+    if (!KINDS[ext]) return `${file.name} isn't a kind of file ${takers} take${takers.endsWith("s") ? "" : "s"} (${ACCEPTED_LIST}).`
     if (!file.size) return `${file.name} is empty.`
     if (file.size > FILE_MAX_MB * MB) return `${file.name} is ${megabytes(file.size)}; files can be at most ${FILE_MAX_MB} MB.`
     return contentProblem(file.name, ext, bytes)

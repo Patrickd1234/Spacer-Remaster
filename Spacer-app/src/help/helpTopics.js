@@ -79,7 +79,8 @@ export const HELP_TOPICS = [
         short: "How much of the target was reached. For a KPI where lower is better (costs, defects), the division is turned around so beating the target is still over 100%.",
         formula: "actual ÷ target × 100  ·  lower is better: target ÷ actual × 100",
         details: [
-            "It shows N/A when the target or the actual is missing, or when the division would be by zero or a negative number, because those ratios read backwards.",
+            "A negative target (a loss to stay within) is measured from the target instead, because a ratio of negatives reads backwards: 100% plus the variance as a share of the target, so a result of −300 against a target of −500 is 140% (reversed when lower is better).",
+            "It shows N/A when the target or the actual is missing, or when the division would be by zero.",
         ],
         where: "KPI Management",
         source: "templates/bi/kpiMetrics.js (achievement)",

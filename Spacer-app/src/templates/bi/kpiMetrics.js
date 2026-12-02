@@ -26,16 +26,23 @@ export function variance(target, actual) {
 }
 
 /**
- * Achievement in %. N/A (null) when a value is missing or the divisor is zero
- * or negative: a ratio of negative numbers reads backwards (−300 against a
- * target of −500 is better, not 60%).
+ * Achievement in %, null ("N/A") when a value is missing or the divisor is 0.
+ * Positive targets: actual ÷ target, or target ÷ actual when lower is better
+ * (agreed 2 Dec 2026). A negative target (a loss to stay within) is measured
+ * from the target instead, since a ratio of negatives reads backwards:
+ * 100% ± (actual − target) ÷ |target|, so −300 against −500 is 140%.
  */
 export function achievement(target, actual, direction) {
     const t = numberOf(target)
     const a = numberOf(actual)
-    if (t === null || a === null) return null
-    if (direction === "lower") return a > 0 && t >= 0 ? (t / a) * 100 : null
-    return t > 0 ? (a / t) * 100 : null
+    if (t === null || a === null || t === 0) return null
+    const isLowerBetter = direction === "lower"
+    if (t < 0) {
+        const share = ((a - t) / Math.abs(t)) * 100
+        return isLowerBetter ? 100 - share : 100 + share
+    }
+    if (isLowerBetter) return a > 0 ? (t / a) * 100 : null
+    return (a / t) * 100
 }
 
 /** Whether a variance is in the good direction; null without one */

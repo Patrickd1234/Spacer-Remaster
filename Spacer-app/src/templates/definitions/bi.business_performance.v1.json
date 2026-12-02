@@ -8,7 +8,7 @@
   "metrics": {
     "agreed": "2026-12-02",
     "variance": "actual − target",
-    "achievement": "actual ÷ target × 100 when higher is better; target ÷ actual × 100 when lower is better; N/A when dividing by zero or a value is missing",
+    "achievement": "actual ÷ target × 100 when higher is better; target ÷ actual × 100 when lower is better; a negative target: 100 + (actual − target) ÷ |target| × 100 (minus when lower is better); N/A when dividing by zero or a value is missing",
     "status": "On Track at or above on_track_at (95 by default), At Risk at or above at_risk_at (85 by default), Below Target under that; No data without a target and an actual",
     "actuals": "add-only: the newest actual for a KPI and period counts; earlier ones stay as history",
     "units": "values in different units or currencies are never added up"

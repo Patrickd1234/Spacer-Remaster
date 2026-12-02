@@ -15,6 +15,7 @@ import { kpiHistory, targetFor, thresholdsOf, statusMeta } from "./kpiMetrics"
 import { formatKpiValue, formatVariance, formatPercent, formatCompact } from "./kpiTable"
 import { relatedReports } from "./biAnalysis"
 import useReports from "./useReports"
+import ActualsLog from "./ActualsLog"
 
 const TABS = [
     { id: "overview", label: "Overview", icon: "dashboard" },
@@ -51,24 +52,6 @@ function HistoryTable({ kpi, rows, peopleById }) {
     )
 }
 
-// Every actual ever recorded for the KPI, newest first: corrections stay visible
-function ActualsLog({ kpi, actuals, labels, peopleById }) {
-    const rows = actuals.filter((a) => a.parent_record_id === kpi.id).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
-    if (rows.length === 0) return <p className="text-small text-muted">No actuals recorded yet.</p>
-    return (
-        <ul className="divide-y divide-line/60">
-            {rows.map((a) => (
-                <li key={a.id} className="py-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-small">
-                    <span className="text-white font-medium tabular-nums">{formatKpiValue(kpi, a.fields?.actual_value)}</span>
-                    <span className="text-soft">{labels.get(a.title) ?? "—"}</span>
-                    <span className="text-muted">{peopleById.get(a.created_by)?.name ?? "Someone"} · {valueText({ type: "datetime" }, a.created_at)}</span>
-                    {a.fields?.note && <span className="basis-full text-soft">{a.fields.note}</span>}
-                </li>
-            ))}
-        </ul>
-    )
-}
-
 /**
  * KPI Details (BI spec screen 3): the KPI's latest target, actual, variance,
  * achievement and status; Overview (key information and the performance
@@ -81,6 +64,7 @@ export default function KpiDetails({ projectId, definition, record, people, peop
     const [tab, setTab] = useState("overview")
     const [panel, setPanel] = useState(null) // { kind, record }
     const [message, setMessage] = useState(null)
+    const [notice, setNotice] = useState(null)
     const kpiType = recordTypeOf(definition, "kpi")
     const field = (key) => kpiType.fields.find((f) => f.key === key)
     const kpi = record
@@ -134,6 +118,7 @@ export default function KpiDetails({ projectId, definition, record, people, peop
                 )}
             />
             {message && <p role="alert" className="text-small text-danger">{message}</p>}
+            {notice && <p role="status" className="text-small text-success">{notice}</p>}
             {isArchived && <p className="text-small text-warning">This KPI is archived: it's left out of the dashboards and takes no new actuals{canManage ? "; restore it from More actions." : "."}</p>}
 
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
@@ -188,8 +173,8 @@ export default function KpiDetails({ projectId, definition, record, people, peop
             )}
             {tab === "activity" && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-                    <BiPanel title="Actuals recorded" description="Every update, including corrections.">
-                        <ActualsLog kpi={kpi} actuals={bi.actuals} labels={bi.labels} peopleById={peopleById} />
+                    <BiPanel title="Actuals recorded" description="Every update, including corrections, with its evidence files.">
+                        <ActualsLog projectId={projectId} kpi={kpi} actuals={bi.actuals} labels={bi.labels} peopleById={peopleById} canAdd={canRecord} />
                     </BiPanel>
                     <PageCard className="!p-0 overflow-hidden" title={null}>
                         <RecordHistory recordId={kpi.id} recordType={kpiType} peopleById={peopleById} version={kpi.version} />
@@ -212,7 +197,12 @@ export default function KpiDetails({ projectId, definition, record, people, peop
                         addVerb={panel.kind === "target" ? "Set" : "Record"}
                         subtitle={`${kpi.record_key} · ${kpi.title}`}
                         onClose={() => setPanel(null)}
-                        onSaved={() => { setPanel(null); bi.reload() }}
+                        onSaved={() => {
+                            // A new actual: show it in the Activity Log, where evidence is attached
+                            if (panel.kind === "actual") { setTab("activity"); setMessage(null); setNotice("Actual recorded. Attach evidence to it below if you have any.") }
+                            setPanel(null)
+                            bi.reload()
+                        }}
                         onOpenRecord={() => {}}
                     />
                 </PeriodTypeScope>

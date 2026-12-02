@@ -80,3 +80,14 @@ export async function fetchReports(projectId) {
     if (error) return { data: [], error: failed(error, "Loading reports", "Couldn't load the reports.") }
     return { data: data ?? [], error: null }
 }
+
+/** Evidence files attached to actuals: Map of actual id -> files, newest first */
+export async function fetchEvidence(actualIds) {
+    if (actualIds.length === 0) return { data: new Map(), error: null }
+    const { data, error } = await supabase.from("project_files").select("id, record_id, name, type, size, path, created_at, uploaded_by_id")
+        .in("record_id", actualIds).order("created_at", { ascending: false }).limit(1000)
+    if (error) return { data: new Map(), error: failed(error, "Loading evidence", "Couldn't load the evidence files.") }
+    const byActual = new Map()
+    for (const file of data ?? []) byActual.set(file.record_id, [...(byActual.get(file.record_id) ?? []), file])
+    return { data: byActual, error: null }
+}

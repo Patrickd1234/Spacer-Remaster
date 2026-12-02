@@ -177,7 +177,7 @@ Everything is a template record (definition `src/templates/definitions/bi.busine
 
 New in `template_record_check()`: field types `record` (another record of the workspace) and `businessUnit` (a team space of the organization or a `unit` record), rules `numberOrder`, `countLimit`, `noOverlap`, `uniquePerParent`, `linkedMatches`; the function is now volatile (rules that count other records lock first). New trigger `template_records_type_rules` for `appendOnly` and `addedBy`.
 
-Formulas (`src/templates/bi/kpiMetrics.js`, worked out in the app): variance = actual − target; achievement = actual ÷ target, or target ÷ actual when lower is better. **N/A when the divisor is zero or negative** (a ratio of negative numbers reads backwards; −300 against a target of −500 isn't "60%"). Status from the KPI's thresholds.
+Formulas (`src/templates/bi/kpiMetrics.js`, worked out in the app): variance = actual − target; achievement = actual ÷ target, or target ÷ actual when lower is better. **A negative target is measured from the target** (decided 2 Dec 2026): 100% + (actual − target) ÷ |target|, minus when lower is better, so −300 against a target of −500 is 140%. N/A when a value is missing or the divisor is zero. Status from the KPI's thresholds.
 
 **Dry run on live** (2 Dec 2026, one transaction, rolled back): a unit and 5 periods saved (two overlapping "other" periods allowed); an overlapping month and a backwards period refused; KPIs on a team space and on a unit saved; an unknown business unit, money without a currency, At Risk above On Track and a fifth pin refused; a target saved, a second for the same period, a quarter on a monthly KPI and a unit given as the period refused; a target changed; a negative target saved; two actuals for one period saved (a correction); changing or archiving an actual refused; a member who isn't the owner or a manager refused, the same member as owner allowed; an actual on an archived KPI refused; archiving a pinned KPI freed its pin; a report saved; 21 history rows; the Campaign Planner still saved a campaign.
 
@@ -195,4 +195,4 @@ Screens (`src/templates/bi/`), all seven designed ones:
 
 Charts (`BiCharts.jsx`) draw at their real width with one axis, a legend for two series, a dashed 100% line for achievement, and a readout on hover or keyboard focus. Tabs reload when you come back from a record page.
 
-Known gaps: restoring an archived pinned KPI isn't re-checked against the 4-pin limit; evidence files for actuals aren't built yet.
+**Evidence**: each actual can have evidence files (the KPI's owner or a workspace manager adds them in KPI Details → Activity Log; stored with the actual like campaign files, up to 25 MB, same file types). **Restoring** an archived KPI, period or target is checked against the others again (`template_record_check_others()`): a 5th pin, an overlapping period or a second target for the period is refused with the usual message.

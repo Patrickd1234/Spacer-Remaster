@@ -22,7 +22,8 @@
 --      be changed or archived once added, and can't be added under an
 --      archived parent; a type with addedBy = parentOwnerOrManager (actuals)
 --      is added only by the parent's owner (the KPI owner) or a workspace
---      manager.
+--      manager; a restored record is checked against the others again
+--      (template_record_check_others).
 -- Formulas and thresholds were agreed with the user on 2 Dec 2026; they're
 -- worked out in the app, nothing is stored.
 
@@ -41,7 +42,7 @@ select id, 1, $definition$
   "metrics": {
     "agreed": "2026-12-02",
     "variance": "actual − target",
-    "achievement": "actual ÷ target × 100 when higher is better; target ÷ actual × 100 when lower is better; N/A when dividing by zero or a value is missing",
+    "achievement": "actual ÷ target × 100 when higher is better; target ÷ actual × 100 when lower is better; a negative target: 100 + (actual − target) ÷ |target| × 100 (minus when lower is better); N/A when dividing by zero or a value is missing",
     "status": "On Track at or above on_track_at (95 by default), At Risk at or above at_risk_at (85 by default), Below Target under that; No data without a target and an actual",
     "actuals": "add-only: the newest actual for a KPI and period counts; earlier ones stay as history",
     "units": "values in different units or currencies are never added up"
@@ -918,6 +919,83 @@ $$;
 revoke execute on function public.template_record_value(jsonb, public.template_records, text) from public, anon, authenticated;
 
 -- ─── 3. Field types and rules ───────────────────────────────────────────────
+-- The rules that look at the workspace's other open records of the type. Run
+-- by template_record_check() on every save, and by template_records_type_rules()
+-- when a record is restored (restoring a pinned KPI when 4 are pinned is refused).
+-- Each takes a lock for its group first, so two saves at once can't both pass.
+create or replace function public.template_record_check_others(p_type jsonb, p_record public.template_records)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path to public, pg_temp
+as $$
+declare
+  v_rule jsonb;
+  v_value text;
+  v_group text;
+  v_start text;
+  v_end text;
+  v_count integer;
+begin
+  if p_record.archived_at is not null then
+    return;
+  end if;
+  for v_rule in select r from jsonb_array_elements(coalesce(p_type -> 'rules', '[]'::jsonb)) r loop
+    if v_rule ->> 'type' = 'countLimit' then
+      -- At most max open records of the type with field = equals (pinned KPIs)
+      if template_record_value(p_type, p_record, v_rule ->> 'field') = (v_rule -> 'equals') then
+        perform pg_advisory_xact_lock(hashtextextended(p_record.project_id::text || ':' || p_record.record_type || ':' || (v_rule ->> 'field'), 0));
+        select count(*) into v_count from template_records r
+        where r.project_id = p_record.project_id and r.record_type = p_record.record_type and r.id <> p_record.id
+          and r.archived_at is null and template_record_value(p_type, r, v_rule ->> 'field') = (v_rule -> 'equals');
+        if v_count >= (v_rule ->> 'max')::integer then
+          raise exception '%', v_rule ->> 'message' using errcode = '23514', detail = v_rule ->> 'field';
+        end if;
+      end if;
+
+    elsif v_rule ->> 'type' = 'noOverlap' then
+      -- No two open records with the same groupBy value whose dates overlap,
+      -- except for the exceptValues (two monthly periods can't overlap)
+      v_group := template_record_value(p_type, p_record, v_rule ->> 'groupBy') #>> '{}';
+      v_start := template_record_value(p_type, p_record, v_rule ->> 'start') #>> '{}';
+      v_end := template_record_value(p_type, p_record, v_rule ->> 'end') #>> '{}';
+      if v_group is not null and not coalesce((v_rule -> 'exceptValues') ? v_group, false)
+         and v_start is not null and v_end is not null then
+        perform pg_advisory_xact_lock(hashtextextended(p_record.project_id::text || ':' || p_record.record_type || ':overlap', 0));
+        if exists (
+          select 1 from template_records r
+          where r.project_id = p_record.project_id and r.record_type = p_record.record_type and r.id <> p_record.id
+            and r.archived_at is null
+            and template_record_value(p_type, r, v_rule ->> 'groupBy') #>> '{}' = v_group
+            and (template_record_value(p_type, r, v_rule ->> 'start') #>> '{}')::date <= v_end::date
+            and (template_record_value(p_type, r, v_rule ->> 'end') #>> '{}')::date >= v_start::date
+        ) then
+          raise exception '%', v_rule ->> 'message' using errcode = '23514', detail = v_rule ->> 'start';
+        end if;
+      end if;
+
+    elsif v_rule ->> 'type' = 'uniquePerParent' then
+      -- One open record per parent and field value (one target per KPI and period)
+      v_value := template_record_value(p_type, p_record, v_rule ->> 'field') #>> '{}';
+      if v_value is not null then
+        perform pg_advisory_xact_lock(hashtextextended(p_record.parent_record_id::text || ':' || p_record.record_type || ':unique', 0));
+        if exists (
+          select 1 from template_records r
+          where r.parent_record_id = p_record.parent_record_id and r.record_type = p_record.record_type
+            and r.id <> p_record.id and r.archived_at is null
+            and template_record_value(p_type, r, v_rule ->> 'field') #>> '{}' = v_value
+        ) then
+          raise exception '%', v_rule ->> 'message' using errcode = '23514', detail = v_rule ->> 'field';
+        end if;
+      end if;
+    end if;
+  end loop;
+end;
+$$;
+
+revoke execute on function public.template_record_check_others(jsonb, public.template_records) from public, anon, authenticated;
+
 create or replace function public.template_record_check(p_definition jsonb, p_record public.template_records)
 returns void
 language plpgsql
@@ -946,8 +1024,6 @@ declare
   v_when text;
   v_low numeric;
   v_high numeric;
-  v_group text;
-  v_count integer;
   v_linked template_records;
   v_linked_type jsonb;
 begin
@@ -1169,51 +1245,10 @@ begin
         raise exception '%', v_rule ->> 'message' using errcode = '23514', detail = v_rule ->> 'low';
       end if;
 
-    elsif v_rule ->> 'type' = 'countLimit' then
-      -- At most max open records of the type with field = equals (pinned KPIs)
-      if p_record.archived_at is null and (v_values -> (v_rule ->> 'field')) = (v_rule -> 'equals') then
-        perform pg_advisory_xact_lock(hashtextextended(p_record.project_id::text || ':' || p_record.record_type || ':' || (v_rule ->> 'field'), 0));
-        select count(*) into v_count from template_records r
-        where r.project_id = p_record.project_id and r.record_type = p_record.record_type and r.id <> p_record.id
-          and r.archived_at is null and template_record_value(v_type, r, v_rule ->> 'field') = (v_rule -> 'equals');
-        if v_count >= (v_rule ->> 'max')::integer then
-          raise exception '%', v_rule ->> 'message' using errcode = '23514', detail = v_rule ->> 'field';
-        end if;
-      end if;
-
-    elsif v_rule ->> 'type' = 'noOverlap' then
-      -- No two open records with the same groupBy value whose dates overlap,
-      -- except for the exceptValues (two monthly periods can't overlap)
-      v_group := v_values ->> (v_rule ->> 'groupBy');
-      if p_record.archived_at is null and v_group is not null
-         and not coalesce((v_rule -> 'exceptValues') ? v_group, false)
-         and (v_values ->> (v_rule ->> 'start')) is not null and (v_values ->> (v_rule ->> 'end')) is not null then
-        perform pg_advisory_xact_lock(hashtextextended(p_record.project_id::text || ':' || p_record.record_type || ':overlap', 0));
-        if exists (
-          select 1 from template_records r
-          where r.project_id = p_record.project_id and r.record_type = p_record.record_type and r.id <> p_record.id
-            and r.archived_at is null
-            and template_record_value(v_type, r, v_rule ->> 'groupBy') #>> '{}' = v_group
-            and (template_record_value(v_type, r, v_rule ->> 'start') #>> '{}')::date <= (v_values ->> (v_rule ->> 'end'))::date
-            and (template_record_value(v_type, r, v_rule ->> 'end') #>> '{}')::date >= (v_values ->> (v_rule ->> 'start'))::date
-        ) then
-          raise exception '%', v_rule ->> 'message' using errcode = '23514', detail = v_rule ->> 'start';
-        end if;
-      end if;
-
-    elsif v_rule ->> 'type' = 'uniquePerParent' then
-      -- One open record per parent and field value (one target per KPI and period)
-      if p_record.archived_at is null and (v_values ->> (v_rule ->> 'field')) is not null then
-        perform pg_advisory_xact_lock(hashtextextended(p_record.parent_record_id::text || ':' || p_record.record_type || ':unique', 0));
-        if exists (
-          select 1 from template_records r
-          where r.parent_record_id = p_record.parent_record_id and r.record_type = p_record.record_type
-            and r.id <> p_record.id and r.archived_at is null
-            and template_record_value(v_type, r, v_rule ->> 'field') #>> '{}' = v_values ->> (v_rule ->> 'field')
-        ) then
-          raise exception '%', v_rule ->> 'message' using errcode = '23514', detail = v_rule ->> 'field';
-        end if;
-      end if;
+    elsif v_rule ->> 'type' in ('countLimit', 'noOverlap', 'uniquePerParent') then
+      -- Rules that look at the workspace's other records:
+      -- template_record_check_others(), after this loop (and on restore)
+      null;
 
     elsif v_rule ->> 'type' = 'linkedMatches' then
       -- The linked record's linkedField equals the parent's parentField
@@ -1231,6 +1266,8 @@ begin
       raise exception 'The template has a rule of unknown type "%".', v_rule ->> 'type' using errcode = '22023';
     end if;
   end loop;
+
+  perform template_record_check_others(v_type, p_record);
 end;
 $$;
 
@@ -1254,6 +1291,11 @@ begin
   if tg_op = 'UPDATE' then
     if coalesce((v_type ->> 'appendOnly')::boolean, false) then
       raise exception '% can''t be changed or archived. Record a new one instead.', v_type ->> 'plural' using errcode = '42501';
+    end if;
+    -- A restored record must still fit beside the others (a 5th pin, an
+    -- overlapping period, a second target for the period are refused)
+    if old.archived_at is not null and new.archived_at is null then
+      perform template_record_check_others(v_type, new);
     end if;
     return new;
   end if;
