@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import { callEdgeFunction } from "./edgeFunctions";
+import { failedInviteEmails, isOldInviteFunction } from "./inviteBatch";
 
 export const DESCRIPTION_WORD_LIMIT = 150;
 
@@ -24,6 +25,20 @@ async function insertDepartment(organizationId, name, description) {
     return supabase.from("team_spaces").insert(row).select().single();
 }
 
+// Everyone in one call (the function checks permissions once, then each
+// person); one call per email while the deployed function predates lists.
+// Resolves to the emails that couldn't be added.
+async function invitePeople(teamSpaceId, people) {
+    if (people.length === 0) return [];
+    const { data, error, status } = await callEdgeFunction("invite-department-member", { team_space_id: teamSpaceId, people });
+    if (!error) return failedInviteEmails(people, data);
+    if (!isOldInviteFunction(error, status)) return people.map(({ email }) => email);
+    const results = await Promise.all(people.map(({ email, role }) =>
+        callEdgeFunction("invite-department-member", { email, role, team_space_id: teamSpaceId })
+    ));
+    return people.filter((_, i) => results[i].error).map(({ email }) => email);
+}
+
 // Creates a department, then adds its lead (as department admin) and members.
 // People go through the invite-department-member edge function, which re-checks
 // permissions server-side, notifies existing users and emails invites to new ones.
@@ -39,10 +54,7 @@ export async function createDepartment({ organizationId, name, description, lead
         ...(leadEmail ? [{ email: leadEmail, role: "admin" }] : []),
         ...memberEmails.filter((email) => email !== leadEmail).map((email) => ({ email, role: "member" })),
     ];
-    const results = await Promise.all(people.map(({ email, role }) =>
-        callEdgeFunction("invite-department-member", { email, role, team_space_id: department.id })
-    ));
-    const failedEmails = people.filter((_, i) => results[i].error).map(({ email }) => email);
+    const failedEmails = await invitePeople(department.id, people);
 
     return { department, error: null, failedEmails };
 }

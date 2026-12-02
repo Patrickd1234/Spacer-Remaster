@@ -153,16 +153,21 @@ pure `partials/themeChoice.js` (tested).
 ## Space background
 
 The space background (stars, moon, planet arc, see-through starry sidebar) shows
-only on the sign-in / getting-started pages: `/login`, `/signup`,
-`/forgot-password`, `/reset-password`, `/accept-invite`, `/welcome`, `/launch`,
-`/onboarding`, plus the loading and two-factor screens shown before the router.
-Every app page, Home included (since 2026-12-01, the user's call), gets the plain
-canvas background, like Jira.
+behind every page, and board columns and Home's My Orbit panel
+(`.orbit-column`) have their moon-and-stars backdrop (restored 2026-12-02 at the
+user's request, after a day of showing it on the sign-in pages only).
 
-- `src/spaceBackdrop.js` lists the pages (`showsSpaceBackdrop`, tested in
-  `spaceBackdrop.test.js`). To give another page the backdrop, add its path there.
-- `SpaceBackdropSync` in `App.jsx` sets or clears `orbit-app` on `<body>` when
-  the route changes; `main.jsx` sets it at startup.
-- Every space rule in `index.css` is scoped to `body.orbit-app`, including the
-  board-column backdrop (`.orbit-column`), so boards and Home's My Orbit panel
-  are plain too.
+Home (`/`) and the sign-in / getting-started pages (`/login`, `/signup`,
+`/forgot-password`, `/reset-password`, `/accept-invite`, `/welcome`, `/launch`,
+`/onboarding`) show it in full in dark mode. Every other page shows only the
+big moon: no stars, twinkle, glow, planet, ring or rocks, a plain sidebar and
+plain board columns (the user's call, 2026-12-02). Light mode is daytime, so
+every page, Home and the sign-in pages included, shows only the moon there.
+
+- `main.jsx` adds `orbit-app` to `<body>` at startup; nothing removes it.
+  Every space rule in `index.css` is scoped to `body.orbit-app`.
+- `src/spaceBackdrop.js` lists the full-design pages (`showsFullSpace`,
+  tested in `spaceBackdrop.test.js`); `SpaceDimSync` in `App.jsx` sets
+  `orbit-dim` on `<body>` for every other page.
+- The moon's seven layers (craters, highlight, disc) live in one variable,
+  `--space-moon`, used in the full design and alone under `body.orbit-dim`.

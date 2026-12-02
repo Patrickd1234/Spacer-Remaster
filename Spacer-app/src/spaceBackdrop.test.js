@@ -1,30 +1,25 @@
-// Run with: npm test
-import { test } from "node:test";
-import assert from "node:assert/strict";
-import { showsSpaceBackdrop } from "./spaceBackdrop.js";
+import { test } from "node:test"
+import assert from "node:assert/strict"
+import { showsFullSpace } from "./spaceBackdrop.js"
 
-test("Home has a plain background like the rest of the app", () => {
-    assert.equal(showsSpaceBackdrop("/"), false);
-});
-
-test("sign-in and getting-started pages show the space backdrop", () => {
-    for (const path of ["/login", "/signup", "/forgot-password", "/reset-password", "/accept-invite", "/welcome", "/launch", "/onboarding"]) {
-        assert.equal(showsSpaceBackdrop(path), true, path);
+test("Home and the sign-in pages show the space design in full", () => {
+    for (const path of ["/", "/login", "/signup", "/forgot-password", "/reset-password", "/accept-invite", "/welcome", "/launch", "/onboarding"]) {
+        assert.equal(showsFullSpace(path), true, path)
     }
-});
+})
 
-test("work pages get a plain background", () => {
-    for (const path of ["/tasks", "/project_page/42", "/calendar", "/department", "/reports", "/settings", "/profile", "/notifications", "/general", "/general/directory"]) {
-        assert.equal(showsSpaceBackdrop(path), false, path);
+test("every other page shows only the moon", () => {
+    for (const path of ["/tasks", "/project_page/abc", "/calendar", "/settings", "/general/directory", "/reports"]) {
+        assert.equal(showsFullSpace(path), false, path)
     }
-});
+})
 
 test("a trailing slash doesn't change the answer", () => {
-    assert.equal(showsSpaceBackdrop("/login/"), true);
-    assert.equal(showsSpaceBackdrop("/tasks/"), false);
-});
+    assert.equal(showsFullSpace("/login/"), true)
+    assert.equal(showsFullSpace("/tasks/"), false)
+})
 
-test("a missing path counts as plain", () => {
-    assert.equal(showsSpaceBackdrop(undefined), false);
-    assert.equal(showsSpaceBackdrop(""), false);
-});
+test("before a route is known, the design shows in full (loading and two-factor screens)", () => {
+    assert.equal(showsFullSpace(undefined), true)
+    assert.equal(showsFullSpace(""), true)
+})

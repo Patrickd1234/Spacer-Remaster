@@ -315,6 +315,7 @@ All in `supabase/migrations/`; undo scripts in `supabase/rollback/`. Migrations 
 | `20261127100001_drop_time_entries.sql` | ✅ (27 Nov) | ✅ |
 | `20261127110000_phase2_find_and_view.sql` | ✅ (27 Nov) | ✅ |
 | `20261127120000_epics_and_bug_severity.sql` | ✅ (27 Nov) | ✅ |
+| `20261202090000_batch_reorders.sql` | ❌ not yet (2 Dec: needs `db query -f` then `migration repair`; the app falls back until then) | ✅ |
 
 Undo scripts restore the **previous, insecure** state. Use them only to unblock the app while a policy is fixed.
 

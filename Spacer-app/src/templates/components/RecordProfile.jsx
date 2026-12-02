@@ -6,7 +6,7 @@ import { recordValues } from "../templateEngine"
 import { childTypesOf, formSections, profileSummary, nextFollowUpByRecord } from "../templateRecordView"
 import { valueText } from "../templateFormat"
 import { inputClass } from "../templateClasses"
-import { fetchChildRecords, updateRecord, archiveRecord, restoreRecord } from "../templatesData"
+import { fetchChildRecordsOfTypes, updateRecord, archiveRecord, restoreRecord } from "../templatesData"
 import { FieldValue, ToneChip } from "./TemplateParts"
 import { DetailList, PageCard, RecordPageTop } from "./RecordPageParts"
 import { ChildRecordsList, FollowUpsList, RecordHistory } from "./ProfileTabs"
@@ -44,8 +44,9 @@ export default function RecordProfile({ projectId, definition, recordType, recor
 
     useEffect(() => {
         let active = true
-        Promise.all(children.map((t) => fetchChildRecords(projectId, record.id, t.key).then(({ data }) => [t.key, data])))
-            .then((pairs) => { if (active) setChildRows({ key: `${record.id}|${record.version}|${childReload}`, byType: Object.fromEntries(pairs) }) })
+        // Every child type in one request
+        fetchChildRecordsOfTypes(projectId, record.id, children.map((t) => t.key))
+            .then(({ data }) => { if (active) setChildRows({ key: `${record.id}|${record.version}|${childReload}`, byType: data }) })
         return () => { active = false }
     // children come from the definition, which doesn't change for a workspace
     // eslint-disable-next-line react-hooks/exhaustive-deps

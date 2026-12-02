@@ -2,6 +2,7 @@ import { supabase } from "../supabase"
 import { fetchPeople } from "../general/generalData"
 import { dayKey, eventStart } from "../general/generalFormat"
 import { meetingRow, attendeeChanges, expandRecurring } from "./meetingFormat"
+import { attendeeRemovalFilter } from "./attendeeFilter"
 
 // Reads and writes for meetings (calendar_events with audience 'invited') and
 // their guest lists. Row-level security (migration 20261119090000) lets anyone
@@ -50,18 +51,13 @@ async function addAttendees(eventId, attendees, userId) {
     return error
 }
 
+// People and departments leave in one request (not one per kind)
 async function removeAttendees(eventId, attendees) {
-    for (const kind of ["user", "team"]) {
-        const ids = attendees.filter((a) => a.kind === kind).map((a) => a.id)
-        if (ids.length === 0) continue
-        const column = kind === "user" ? "user_id" : "team_space_id"
-        const { error } = await supabase.from("calendar_event_attendees").delete().eq("event_id", eventId).in(column, ids)
-        if (error) {
-            console.error("Removing attendees failed:", error)
-            return error
-        }
-    }
-    return null
+    const filter = attendeeRemovalFilter(attendees)
+    if (!filter) return null
+    const { error } = await supabase.from("calendar_event_attendees").delete().eq("event_id", eventId).or(filter)
+    if (error) console.error("Removing attendees failed:", error)
+    return error
 }
 
 // organizer: { id, organization_id }. The meeting is removed again when its

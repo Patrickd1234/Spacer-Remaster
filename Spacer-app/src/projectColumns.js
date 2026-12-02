@@ -1,5 +1,6 @@
 import { supabase } from "./supabase"
 import { TASK_STATUSES } from "./taskStatuses"
+import { isMissingFunction } from "./missingFunction"
 
 // Custom task-board columns per project (table project_columns, migration
 // 20261026100000_project_columns.sql). Every column maps to a task status, so a
@@ -52,7 +53,7 @@ export async function ensureSavedColumns(projectId, columns) {
     const inserted = sortByPosition(data).map(toBoardColumn)
     const merged = columns.map((c) => (c.id ? c : inserted.shift() || c))
     if (columns.some((c) => c.id)) {
-        const { error: orderError } = await saveColumnOrder(merged)
+        const { error: orderError } = await saveColumnOrder(projectId, merged)
         // The new columns are saved either way; return them so they aren't inserted twice
         if (orderError) return { columns: merged.map((c, position) => ({ ...c, position })), error: orderError }
     }
@@ -73,8 +74,15 @@ export async function renameColumn(columnId, name) {
     return { error }
 }
 
-// Saves the given order (positions 0..n-1)
-export async function saveColumnOrder(columns) {
+// Saves the given order (positions 0..n-1) in one request
+// (reorder_project_columns, migration 20261202090000); one per column until
+// that migration is applied
+export async function saveColumnOrder(projectId, columns) {
+    if (columns.length === 0) return { error: null }
+    if (projectId) {
+        const { error } = await supabase.rpc("reorder_project_columns", { p_project_id: projectId, p_column_ids: columns.map((c) => c.id) })
+        if (!isMissingFunction(error)) return { error }
+    }
     const results = await Promise.all(columns.map((c, position) =>
         supabase.from("project_columns").update({ position }).eq("id", c.id)
     ))

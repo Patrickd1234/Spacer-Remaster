@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { supabase, getSessionUser } from "../supabase";
 import Select from "../components/Select";
 import { useAwayPeriods } from "../availability/availabilityData";
@@ -24,6 +24,8 @@ const PRIORITY_OPTIONS = [
     { value: "urgent", label: "Urgent" },
 ];
 
+// Every picker here is the shared Select: its list floats above the page and
+// opens upward near the bottom, so no option is cut off by this window or a side panel
 const fieldClass = "w-full bg-panel border border-line rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-accent-ink transition-colors placeholder-muted/60";
 
 const Label = ({ htmlFor, children, isRequired = false }) => (
@@ -31,56 +33,6 @@ const Label = ({ htmlFor, children, isRequired = false }) => (
         {children}{isRequired && <span className="text-danger"> *</span>}
     </label>
 );
-
-const CustomDropdown = ({ options, value, onChange, placeholder, icon = null, isDisabled = false }) => {
-    const [isOpen, setIsOpen] = useState(false);
-    const dropdownRef = useRef(null);
-
-    useEffect(() => {
-        const handleClickOutside = (event) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-                setIsOpen(false);
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
-
-    const selectedOption = options.find(opt => String(opt.value) === String(value));
-
-    return (
-        <div className="relative" ref={dropdownRef}>
-            <button
-                type="button"
-                disabled={isDisabled}
-                onClick={() => setIsOpen(!isOpen)}
-                className={`w-full bg-panel border rounded-lg px-3 py-2.5 text-sm text-white flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${isOpen ? "border-accent-ink" : "border-line hover:border-line-strong"}`}
-            >
-                {icon && <span className="material-symbols-outlined text-[16px] text-muted">{icon}</span>}
-                <span className={`flex-1 text-left truncate ${!selectedOption ? "text-muted" : ""}`}>{selectedOption ? selectedOption.label : placeholder}</span>
-                <span className={`material-symbols-outlined text-muted text-[18px] transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}>expand_more</span>
-            </button>
-            {isOpen && (
-                <div className="font-body-md absolute z-50 top-full mt-1 w-full min-w-[160px] bg-surface1 border border-line rounded-lg shadow-2xl max-h-60 overflow-y-auto p-1">
-                    {options.length === 0 && <p className="px-3 py-2 text-xs text-muted">Nothing to choose yet</p>}
-                    {options.map((opt) => (
-                        <button
-                            type="button"
-                            key={opt.value}
-                            className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors cursor-pointer ${String(value) === String(opt.value) ? "bg-surface2 text-white font-semibold" : "text-soft hover:bg-surface2 hover:text-white"}`}
-                            onClick={() => {
-                                onChange(opt.value);
-                                setIsOpen(false);
-                            }}
-                        >
-                            {opt.label}
-                        </button>
-                    ))}
-                </div>
-            )}
-        </div>
-    );
-};
 
 // `departments` ({ team_space_id, name }[]): a cross-department project's departments.
 // With more than one, the task gets a Department field; its members are the assignees.
@@ -369,23 +321,17 @@ export default function CreateTaskModal({ projectId, organizationId: organizatio
                     <div className="grid grid-cols-1 @md:grid-cols-2 gap-4">
                         <div>
                             <Label>Team Space</Label>
-                            <CustomDropdown
-                                options={teamSpaces.map(ts => ({ value: ts.id, label: ts.name }))}
-                                value={selectedTeamSpaceId}
-                                onChange={chooseTeamSpace}
-                                placeholder="Select a department"
-                                isDisabled={Boolean(teamSpaceId)}
-                            />
+                            <Select aria-label="Team Space" value={selectedTeamSpaceId} onChange={(e) => chooseTeamSpace(e.target.value)} disabled={Boolean(teamSpaceId)} className={fieldClass}>
+                                <option value="" disabled>Select a department</option>
+                                {teamSpaces.map((ts) => <option key={ts.id} value={ts.id}>{ts.name}</option>)}
+                            </Select>
                         </div>
                         <div>
                             <Label isRequired>Project</Label>
-                            <CustomDropdown
-                                options={projects.map(p => ({ value: p.id, label: p.name }))}
-                                value={selectedProjectId}
-                                onChange={setSelectedProjectId}
-                                placeholder={selectedTeamSpaceId ? "Select a project" : "Choose a department first"}
-                                isDisabled={!selectedTeamSpaceId}
-                            />
+                            <Select aria-label="Project" value={selectedProjectId} onChange={(e) => setSelectedProjectId(e.target.value)} disabled={!selectedTeamSpaceId} className={fieldClass}>
+                                <option value="" disabled>{selectedTeamSpaceId ? "Select a project" : "Choose a department first"}</option>
+                                {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                            </Select>
                         </div>
                     </div>
                 )}
@@ -393,24 +339,22 @@ export default function CreateTaskModal({ projectId, organizationId: organizatio
                 {hasDepartments && (
                     <div>
                         <Label isRequired>Department</Label>
-                        <CustomDropdown
-                            options={departments.map((d) => ({ value: d.team_space_id, label: d.name }))}
-                            value={taskDepartmentId}
-                            onChange={(id) => { setTaskDepartmentId(id); setAssigneeId(""); }}
-                            placeholder="Department"
-                            icon="groups"
-                        />
+                        <Select aria-label="Department" value={taskDepartmentId} onChange={(e) => { setTaskDepartmentId(e.target.value); setAssigneeId(""); }} className={fieldClass}>
+                            <option value="" disabled>Department</option>
+                            {departments.map((d) => <option key={d.team_space_id} value={d.team_space_id}>{d.name}</option>)}
+                        </Select>
                     </div>
                 )}
 
                 <div className="grid grid-cols-2 @lg:grid-cols-4 gap-3">
                     <div>
                         <Label isRequired>Status</Label>
-                        <CustomDropdown options={STATUS_OPTIONS} value={status} onChange={setStatus} placeholder="Status" />
+                        <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className={fieldClass}>
+                            {STATUS_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                        </Select>
                     </div>
                     <div>
                         <Label>Assignee</Label>
-                        {/* The shared Select floats above the page, so a long list isn't cut off by this window or a side panel */}
                         <Select
                             aria-label="Assignee"
                             value={assigneeId}
@@ -427,7 +371,9 @@ export default function CreateTaskModal({ projectId, organizationId: organizatio
                     </div>
                     <div>
                         <Label>Priority</Label>
-                        <CustomDropdown options={PRIORITY_OPTIONS} value={priority} onChange={setPriority} placeholder="Priority" icon="flag" />
+                        <Select aria-label="Priority" value={priority} onChange={(e) => setPriority(e.target.value)} className={fieldClass}>
+                            {PRIORITY_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                        </Select>
                     </div>
                 </div>
 
