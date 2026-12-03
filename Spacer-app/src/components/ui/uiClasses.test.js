@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { buttonClass, buttonIconClass, chipClass, tabClass, segmentClass, nextTabIndex, trappedFocusIndex, tabsWithOverflow, BUTTON_VARIANTS } from "./uiClasses.js"
+import { buttonClass, buttonIconClass, chipClass, tabClass, segmentClass, nextTabIndex, trappedFocusIndex, tabsWithOverflow, menuPosition, BUTTON_VARIANTS } from "./uiClasses.js"
 
 test("buttons combine a variant and a size; unknown ones fall back", () => {
     assert.match(buttonClass({ variant: "primary", size: "sm" }), /bg-accent text-on-accent/)
@@ -50,4 +50,31 @@ test("tabs under More: the selected one joins the row, More lists the rest", () 
     assert.deepEqual(picked.visible.map((t) => t.id), ["a", "b", "y"])
     assert.deepEqual(picked.more.map((t) => t.id), ["x"])
     assert.deepEqual(tabsWithOverflow(items, [], "a"), { visible: items, more: [] })
+})
+
+const viewport = { width: 1200, height: 800 }
+
+test("a menu opens under its button, lined up with the button's right edge", () => {
+    const button = { top: 100, bottom: 132, left: 1000, right: 1032 }
+    assert.deepEqual(menuPosition(button, viewport, 2), { right: 168, top: 138, maxHeight: 654 })
+})
+
+test("a menu near the bottom of the screen (a table's last row) opens upwards", () => {
+    const button = { top: 760, bottom: 792, left: 1000, right: 1032 }
+    const position = menuPosition(button, viewport, 1)
+    assert.equal(position.top, undefined)
+    assert.equal(position.bottom, 46)
+})
+
+test("a menu stays below when there's even less room above", () => {
+    const button = { top: 10, bottom: 42, left: 0, right: 32 }
+    const position = menuPosition(button, { width: 400, height: 80 }, 3)
+    assert.equal(position.top, 48)
+    assert.equal(position.bottom, undefined)
+})
+
+test("a left-aligned menu lines up with the button's left edge", () => {
+    const button = { top: 100, bottom: 132, left: 40, right: 72 }
+    assert.equal(menuPosition(button, viewport, 1, "left").left, 40)
+    assert.equal(menuPosition(button, viewport, 1, "left").right, undefined)
 })

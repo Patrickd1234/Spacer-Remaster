@@ -10,7 +10,7 @@ const ROLE_TONES = {
     team_lead: "bg-info/10 text-info",
 }
 
-function RoleTag({ teamId, role }) {
+export function RoleTag({ teamId, role }) {
     return (
         <span className={`inline-flex items-center h-6 px-2 rounded-md text-small font-medium whitespace-nowrap ${ROLE_TONES[role] || "bg-line/60 text-soft"}`}>
             {memberRoleLabel(teamId, role)}

@@ -20,6 +20,9 @@ import TeamMembers from "./teamSpace/TeamMembers";
 import TeamSpaceActions from "./teamSpace/TeamSpaceActions";
 import RemoveMemberDialog from "./teamSpace/RemoveMemberDialog";
 import { filterMembers, sortMembers } from "./teamSpace/memberList";
+import PendingInvites from "./teamSpace/PendingInvites";
+import { fetchPendingInvites } from "./teamSpace/pendingInvitesData";
+import { withoutPending } from "./teamSpace/pendingInviteList";
 
 const MEMBERSHIP_COLUMNS = "user_id, role"
 const MEMBER_PROFILE_COLUMNS = "id, name, email, job_title"
@@ -49,6 +52,9 @@ function Department() {
     const [removingMember, setRemovingMember] = useState(false)
     const [removeMemberError, setRemoveMemberError] = useState("")
     const [activeTab, setActiveTab] = useState("directory")
+    // People invited who haven't signed in yet ({ teamId, items, error }), for those who may see them
+    const [pendingInvites, setPendingInvites] = useState({ teamId: null, items: [], error: "" })
+    const [invitesVersion, setInvitesVersion] = useState(0)
     // Who's away, shown on the member list (empty before migration 20261120130000)
     const awayPeriods = useAwayPeriods()
     const location = useLocation()
@@ -202,6 +208,22 @@ function Department() {
         })))
     }
 
+    // Who's invited and hasn't joined, in the department on screen (invitation.view)
+    const shownTeamId = activeTeam?.id ?? null
+    const canSeeInvites = Boolean(shownTeamId) && can("invitation.view", shownTeamId)
+    const reloadPendingInvites = () => setInvitesVersion((v) => v + 1)
+    useEffect(() => {
+        if (!canSeeInvites) return undefined
+        let cancelled = false
+        fetchPendingInvites(shownTeamId).then(({ data, error }) => {
+            if (!cancelled) setPendingInvites({ teamId: shownTeamId, items: data, error: error || "" })
+        })
+        return () => { cancelled = true }
+    }, [canSeeInvites, shownTeamId, invitesVersion])
+    // Only the department on screen's (a switch shows nothing until its own list arrives)
+    const isInvitesCurrent = canSeeInvites && pendingInvites.teamId === shownTeamId
+    const shownPendingInvites = isInvitesCurrent ? pendingInvites.items : []
+
     const switchTeam = async (team) => {
         setActiveTeam(team)
         setOrgDepartment(team.id) // keeps the super admin sidebar in step
@@ -332,7 +354,7 @@ function Department() {
     };
 
     // What the database allows in the department on screen (docs/RBAC.md)
-    const shownDepartmentId = activeTeam?.id ?? null
+    const shownDepartmentId = shownTeamId
     const canAddMembers = can("member.add", shownDepartmentId)
     const canRemoveMembers = can("member.remove", shownDepartmentId)
     const canCreateDepartment = can("department.create")
@@ -340,7 +362,9 @@ function Department() {
     const canUseTemplates = Boolean(shownDepartmentId) && can("project.create", shownDepartmentId)
     const canDeleteDepartment = can("department.delete")
 
-const visibleMembers = sortMembers(filterMembers(withAvailability(mem_info, awayPeriods), searchQuery))
+// People still pending show under Pending invites, not as members
+const joinedMembers = withoutPending(mem_info, shownPendingInvites)
+const visibleMembers = sortMembers(filterMembers(withAvailability(joinedMembers, awayPeriods), searchQuery))
 
 const pageTitle = isSuperAdmin
     ? (activeTeam ? activeTeam.name : "All Teams")
@@ -348,7 +372,7 @@ const pageTitle = isSuperAdmin
 // Until the department is known, show a placeholder rather than a fallback title
 const isTitleLoading = roleLoading || (loading && !activeTeam)
 const openAddMember = () => setShowAddMemberModal(true)
-const memberCount = loading ? null : mem_info.length
+const memberCount = loading ? null : joinedMembers.length
 
 return (
     <div className="bg-canvas min-h-screen text-white font-sans antialiased flex flex-col">
@@ -423,6 +447,19 @@ return (
                             onMessage={handleOpenChat}
                             onRemove={(member) => handleRemoveMember(member.user_id, member.name || member.email)}
                         />
+                        {!loading && (
+                            <PendingInvites
+                                invites={shownPendingInvites}
+                                teamId={shownDepartmentId}
+                                teamName={activeTeam?.name}
+                                canRevoke={canAddMembers}
+                                error={isInvitesCurrent ? pendingInvites.error : ""}
+                                onRevoked={() => {
+                                    reloadPendingInvites()
+                                    fetchTeamMembers(activeTeam.id)
+                                }}
+                            />
+                        )}
                     </div>
                 )}
 
@@ -530,7 +567,11 @@ return (
                 teamSpaceId={activeTeam.id}
                 teamSpaceName={activeTeam.name}
                 onClose={() => setShowAddMemberModal(false)}
-                onInvited={(teamId) => { if (teamId === activeTeam.id) fetchTeamMembers(teamId) }}
+                onInvited={(teamId) => {
+                    if (teamId !== activeTeam.id) return
+                    fetchTeamMembers(teamId)
+                    reloadPendingInvites()
+                }}
             />
         )}
 

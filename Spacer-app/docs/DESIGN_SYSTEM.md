@@ -94,7 +94,7 @@ Step 2 (2026-11-30). Shared components in `src/components/ui/` (import from
 | `Tabs` | The tab row under a page title: lime underline on the selected tab, arrow keys between tabs, `end` slot outside the tab list. `overflow` tabs go under a "More" menu; the one picked from it shows in the row while it's open. |
 | `SegmentedControl` | A few exclusive options side by side (radio group). |
 | `Chip` | On/off filter chip with an optional count. |
-| `Menu` | The ⋯ button with a short list of options (toggles, danger items); `triggerLabel` makes it a text button ("More ▾"). |
+| `Menu` | The ⋯ button with a short list of options (toggles, danger items); `triggerLabel` makes it a text button ("More ▾"). The list is drawn in a portal (fixed position, `menuPosition()` in `uiClasses.js`) so an `overflow-hidden` table or card can't clip it, and opens upwards when there's no room below. |
 | `Dialog` | Centred dialog: Escape/backdrop/close button, focus moves in, stays in, and returns. `footer` for the buttons. |
 | `EmptyState` | Nothing to show (or failed to load with `isError`), with an optional action. |
 

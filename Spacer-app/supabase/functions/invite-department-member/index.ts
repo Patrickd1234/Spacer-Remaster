@@ -206,6 +206,13 @@ async function invitePerson(email: string, role: string, { team, team_space_id, 
                 new_state: { team_space_id, team_name: team.name, role, email },
             })
 
+            // Never signed in (invited before and still pending, or invited
+            // again after a revoke): they have no password, so "log in" can't
+            // work. Supabase's set-password invite goes out again instead, and
+            // the invite stays pending (Team Space page, Pending invites).
+            const { data: authUser } = await admin.auth.admin.getUserById(existingUser.id)
+            const hasNeverSignedIn = authUser?.user ? !authUser.user.last_sign_in_at : false
+
             // Best-effort audit row. If the `invitations` table hasn't been
             // created yet (see the accompanying migration), this silently
             // no-ops rather than failing the whole request.
@@ -218,13 +225,21 @@ async function invitePerson(email: string, role: string, { team, team_space_id, 
                     role,
                     invited_by: callerId,
                     invited_user_id: existingUser.id,
-                    status: "accepted",
-                    accepted_at: new Date().toISOString(),
+                    status: hasNeverSignedIn ? "pending" : "accepted",
+                    accepted_at: hasNeverSignedIn ? null : new Date().toISOString(),
                 })
                 .then(
                     () => {},
                     () => {}
                 )
+
+            if (hasNeverSignedIn) {
+                const { error: resendErr } = await admin.auth.admin.inviteUserByEmail(email, {
+                    redirectTo: `${SITE_URL}/accept-invite`,
+                })
+                if (!resendErr) return { status: "invited_new", message: `Invite sent to ${email}` }
+                console.error("Resending the invite failed, sending the log-in email:", resendErr.message)
+            }
 
             await sendEmail({
                 to: email,

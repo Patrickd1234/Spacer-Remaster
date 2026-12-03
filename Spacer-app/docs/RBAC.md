@@ -144,12 +144,16 @@ What asks `can(...)` as of step 4:
 | Team Space page: Add member (the Invite people window, several at once) | `member.add` in that department |
 | Create menu: Invite people (pick the team space) | shown with `member.add` in any department; the list holds only those where you have it |
 | Department page: Remove (from the department) | `member.remove` in that department |
+| Team Space page: Pending invites list | `invitation.view` in that department (`department_pending_invites()`, migration `20261203090000`) |
+| Team Space page: Revoke an invite | `member.add` in that department; an organization role also needs `member.assign_role` (`revoke_department_invite()`) |
 | Department page: Add Department / Delete Department | `department.create` / `department.delete` |
 | Create Department window: pick people for it | `member.assign_role` |
 | Create menu, sidebar, Create Project window | `project.create` |
 | `invite-department-member` (edge) | `member.add` in that department |
 | `invite-team-post-launch` (edge) | `member.invite` |
 | `delete-workspace-item` (edge) | `project.delete` / `department.delete` |
+
+**Pending invites** (3 Dec 2026, migration `20261203090000_department_pending_invites`, `src/teamSpace/PendingInvites.jsx`): under the member list, people with `invitation.view` see who was invited and hasn't joined: an account made by `invite-department-member` that has never signed in (`auth.users.last_sign_in_at` is null), or an unaccepted `invites` row from the launch flow. Those people move out of the member list (and its count) for them; others still see them as members. **Revoke** (`member.add`) deletes an `invites` row, or for an account removes the membership, marks `invitations` revoked and deletes this department's `invites` row; if it was their last department they also leave the organization (as `remove_from_organization` does). Someone who has signed in can't be revoked, only removed. Inviting a never-signed-in person again now re-sends Supabase's set-password invite instead of the "log in" email (`invite-department-member`), and records the `invitations` row as pending.
 
 **Inviting several people at once** (1 Dec 2026, `src/invite/`): the Invite people window takes names (from the organization) and email addresses, typed or pasted as a list, up to 20 per send. Each person still goes through `invite-department-member`, one call each (three at a time), so the database checks `member.add` for every one: people already in the organization join at once, new addresses get Supabase's invite email. After the email limit is hit the remaining new addresses aren't tried (they'd fail too) and can be retried; refusals of permission stop the rest. No database or function change. The older `invite-team-post-launch` function (its own role names) has no screen.
 

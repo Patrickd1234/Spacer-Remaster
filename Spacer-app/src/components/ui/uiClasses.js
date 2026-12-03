@@ -86,3 +86,30 @@ export function tabsWithOverflow(items, overflow, value) {
         more: overflow.filter((item) => item.id !== value),
     }
 }
+
+const MENU_GAP = 6
+const MENU_MARGIN = 8
+const MENU_ROW_HEIGHT = 36
+const MENU_PADDING = 8
+
+/**
+ * Where a Menu's list goes, as fixed-position styles: under the button, or
+ * above it when the list wouldn't fit below but fits better above (the last
+ * row of a table). `button` is the button's getBoundingClientRect(), `viewport`
+ * { width, height }; `align` "right" lines the list up with the button's right
+ * edge, "left" with its left edge.
+ */
+export function menuPosition(button, viewport, itemCount, align = "right") {
+    const listHeight = itemCount * MENU_ROW_HEIGHT + MENU_PADDING
+    const below = viewport.height - button.bottom - MENU_GAP - MENU_MARGIN
+    const above = button.top - MENU_GAP - MENU_MARGIN
+    const opensUp = below < listHeight && above > below
+    const side = align === "left"
+        ? { left: button.left }
+        : { right: viewport.width - button.right }
+    return {
+        ...side,
+        maxHeight: Math.max(MENU_ROW_HEIGHT + MENU_PADDING, opensUp ? above : below),
+        ...(opensUp ? { bottom: viewport.height - button.top + MENU_GAP } : { top: button.bottom + MENU_GAP }),
+    }
+}

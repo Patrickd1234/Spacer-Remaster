@@ -1,70 +1,117 @@
 import { useEffect, useId, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { Button, IconButton } from "./Button"
+import { menuPosition } from "./uiClasses"
 
 /**
  * A button that shows a short list of options under it (a plain disclosure:
- * Tab moves through the options; Escape, a click outside or picking one closes
- * it and returns focus to the button).
+ * Tab from the button moves into the options; Escape, a click outside or
+ * picking one closes it and returns focus to the button).
  * items: { label, icon?, onClick, isChecked?, isDanger?, disabled? }; isChecked
  * makes the option a toggle. With `triggerLabel` the button shows that text
  * and a chevron instead of the ⋯ icon (e.g. "More" after a row of tabs).
+ * The list is drawn in a portal so a table or card with overflow-hidden
+ * can't clip it, and opens upwards when there's no room below (the last row
+ * of a table).
  */
 export function Menu({ items, label = "More options", icon = "more_horiz", triggerLabel = null, variant = "secondary", size = "md", align = "right" }) {
     const [isOpen, setIsOpen] = useState(false)
-    const ref = useRef(null)
+    const [position, setPosition] = useState(null)
     const buttonRef = useRef(null)
+    const listRef = useRef(null)
     const listId = useId()
+
+    const place = () => {
+        const rect = buttonRef.current?.getBoundingClientRect()
+        if (rect) setPosition(menuPosition(rect, { width: window.innerWidth, height: window.innerHeight }, items.length, align))
+    }
+
+    const close = (returnFocus) => {
+        setIsOpen(false)
+        if (returnFocus) buttonRef.current?.focus()
+    }
 
     useEffect(() => {
         if (!isOpen) return undefined
-        const onDown = (e) => { if (!ref.current?.contains(e.target)) setIsOpen(false) }
-        const onKey = (e) => {
-            if (e.key !== "Escape") return
-            setIsOpen(false)
-            buttonRef.current?.focus()
-        }
+        const isInside = (target) => buttonRef.current?.contains(target) || listRef.current?.contains(target)
+        const onDown = (e) => { if (!isInside(e.target)) setIsOpen(false) }
+        const onKey = (e) => { if (e.key === "Escape") close(true) }
+        // Follow the button when the page or a panel scrolls
+        const onMove = () => place()
         document.addEventListener("mousedown", onDown)
         document.addEventListener("keydown", onKey)
+        window.addEventListener("scroll", onMove, true)
+        window.addEventListener("resize", onMove)
         return () => {
             document.removeEventListener("mousedown", onDown)
             document.removeEventListener("keydown", onKey)
+            window.removeEventListener("scroll", onMove, true)
+            window.removeEventListener("resize", onMove)
         }
+        // place reads the latest button position and items; re-subscribing on every render isn't needed
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen])
 
+    const toggle = () => {
+        if (!isOpen) place()
+        setIsOpen((v) => !v)
+    }
+
     const choose = (item) => {
-        setIsOpen(false)
-        buttonRef.current?.focus()
+        close(true)
         item.onClick()
     }
 
+    const optionButtons = () => [...(listRef.current?.querySelectorAll("button:not([disabled])") ?? [])]
+
+    // The list lives at the end of the page, so Tab is carried between it and the button by hand
+    const handleButtonKeyDown = (e) => {
+        if (!isOpen || e.key !== "Tab" || e.shiftKey) return
+        const first = optionButtons()[0]
+        if (!first) return
+        e.preventDefault()
+        first.focus()
+    }
+
+    const handleListKeyDown = (e) => {
+        const options = optionButtons()
+        const at = options.indexOf(document.activeElement)
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault()
+            const step = e.key === "ArrowDown" ? 1 : -1
+            options[(at + step + options.length) % options.length]?.focus()
+            return
+        }
+        if (e.key !== "Tab") return
+        const leavesList = e.shiftKey ? at <= 0 : at === options.length - 1
+        if (!leavesList) return
+        e.preventDefault()
+        close(true)
+    }
+
+    const triggerProps = {
+        ref: buttonRef,
+        variant,
+        size,
+        onClick: toggle,
+        onKeyDown: handleButtonKeyDown,
+        "aria-expanded": isOpen,
+        "aria-controls": isOpen ? listId : undefined,
+    }
+
     return (
-        <div ref={ref} className="relative">
-            {triggerLabel ? (
-                <Button
-                    ref={buttonRef}
-                    variant={variant}
-                    size={size}
-                    trailingIcon="expand_more"
-                    onClick={() => setIsOpen((v) => !v)}
-                    aria-expanded={isOpen}
-                    aria-controls={isOpen ? listId : undefined}
+        <div className="relative">
+            {triggerLabel
+                ? <Button {...triggerProps} trailingIcon="expand_more">{triggerLabel}</Button>
+                : <IconButton {...triggerProps} icon={icon} label={label} />}
+            {isOpen && position && createPortal(
+                <div
+                    ref={listRef}
+                    id={listId}
+                    onKeyDown={handleListKeyDown}
+                    style={{ position: "fixed", ...position }}
+                    className={`z-[1000] w-56 overflow-y-auto rounded-xl border border-line bg-surface1 shadow-xl py-1 ${position.bottom != null ? "origin-bottom" : "origin-top"} motion-safe:animate-pop-in`}
                 >
-                    {triggerLabel}
-                </Button>
-            ) : (
-                <IconButton
-                    ref={buttonRef}
-                    icon={icon}
-                    label={label}
-                    variant={variant}
-                    size={size}
-                    onClick={() => setIsOpen((v) => !v)}
-                    aria-expanded={isOpen}
-                    aria-controls={isOpen ? listId : undefined}
-                />
-            )}
-            {isOpen && (
-                <div id={listId} className={`absolute ${align === "left" ? "left-0" : "right-0"} top-full mt-1.5 z-30 w-56 rounded-xl border border-line bg-surface1 shadow-xl py-1 origin-top motion-safe:animate-pop-in`}>
                     {items.map((item) => (
                         <button
                             key={item.label}
@@ -79,7 +126,8 @@ export function Menu({ items, label = "More options", icon = "more_horiz", trigg
                             {item.isChecked && <span className="material-symbols-outlined text-[16px] text-accent-ink" aria-hidden="true">check</span>}
                         </button>
                     ))}
-                </div>
+                </div>,
+                document.body,
             )}
         </div>
     )
