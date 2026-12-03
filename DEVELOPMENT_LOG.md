@@ -679,3 +679,9 @@ Working through the launch list one item at a time; the user reviews each before
   - Hid the bottom-right floating Messages FAB below `sm` (`hidden sm:flex`, `min-w-[44px] min-h-[44px]`) so it never overlaps inline chat controls on mobile (mobile uses the sidebar drawer).
   - Updated `GroupChat.jsx` to collapse the `w-64` Channels sidebar below `md` (with a mobile header back toggle) and balance padding (`p-3 sm:p-6`, `w-full max-w-full min-w-0`) so the inline Department/Project Messages card sits centered without overflow.
   - Added local mocked Playwright regression suite (`Spacer-app/e2e/tests/messages-mobile.spec.js`, `Spacer-app/e2e/playwright.ui.config.js`).
+  - Checked: `npm test` 559/559, ESLint 0 errors on changed files, `vite build` passes. Committed as `69c8a09` and pushed to `origin/personal-changes`.
+  - Local dev note: diagnosed missing Turnstile widget on `http://localhost:5173/` (`captcha protection: request disallowed (no captcha_token found)`) as missing `VITE_TURNSTILE_SITE_KEY` in `Spacer-app/.env`.
+- Fixed mobile `+` (Create Channel) button in `GroupChat.jsx`:
+  - Root cause: `showCreateModal` (and the other channel modals) were rendered inside the `Main Chat Area` container, which is hidden on mobile (`hidden md:flex`) when viewing the Channels list or when no channels exist yet.
+  - Fix: moved all channel modal overlays out of `Main Chat Area` into the always-visible `relative` outer `GroupChat` container, added `setShowMobileChannels(false)` after creating a channel so mobile jumps straight into the new channel, improved the `+` touch target (`min-w-[36px] min-h-[36px]`), and added `p-4 overflow-y-auto` on the Create Channel modal overlay.
+  - Simplified Create Channel modal per user request: removed the "Private Channel (Custom Group)" toggle and member picker so new channels are always created as standard department/project channels (`is_private: false`).

@@ -20,8 +20,6 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
     // Creating channel
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [newChannelName, setNewChannelName] = useState('');
-    const [isPrivate, setIsPrivate] = useState(false);
-    const [selectedMembers, setSelectedMembers] = useState([]);
     const [createError, setCreateError] = useState('');
 
     // Members View state
@@ -312,36 +310,18 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
                     name: newChannelName,
                     project_id: projectId || null,
                     department_id: departmentId || null,
-                    is_private: isPrivate
+                    is_private: false
                 })
                 .select()
                 .single();
 
             if (error) throw error;
 
-            // Add members if private
-            if (isPrivate && selectedMembers.length > 0) {
-                const memberInserts = [
-                    { channel_id: data.id, user_id: currentUserId }, // Add self
-                    ...selectedMembers.map(uid => ({ channel_id: data.id, user_id: uid }))
-                ];
-                const { error: membersError } = await supabase.from('chat_channel_members').insert(memberInserts);
-                // The channel exists but nobody was added: show it, and say so instead of closing as a success (B-04)
-                if (membersError) {
-                    console.error('Error adding channel members:', membersError);
-                    setChannels(prev => [...prev, data]);
-                    setActiveChannel(data);
-                    setCreateError(`The channel was created, but its members couldn't be added: ${membersError.message}`);
-                    return;
-                }
-            }
-
             setChannels(prev => [...prev, data]);
             setActiveChannel(data);
+            setShowMobileChannels(false);
             setShowCreateModal(false);
             setNewChannelName('');
-            setIsPrivate(false);
-            setSelectedMembers([]);
         } catch (error) {
             console.error('Error creating channel:', error);
             setCreateError(error.message || 'An unknown error occurred');
@@ -433,7 +413,7 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
     return (
         <div
             data-testid={!fabMode ? "group-chat-container" : undefined}
-            className={`flex w-full max-w-full min-w-0 ${fabMode ? 'h-full bg-transparent' : 'h-[calc(100dvh-190px)] min-h-[380px] sm:h-[calc(100vh-140px)] bg-raised rounded-2xl overflow-hidden border border-white/5'}`}
+            className={`relative flex w-full max-w-full min-w-0 ${fabMode ? 'h-full bg-transparent' : 'h-[calc(100dvh-190px)] min-h-[380px] sm:h-[calc(100vh-140px)] bg-raised rounded-2xl overflow-hidden border border-white/5'}`}
         >
             {/* Sidebar: Channels (Hidden in FAB Mode; collapsed below md unless toggled or no channel selected) */}
             {!fabMode && (
@@ -443,8 +423,11 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
                         <button 
                             type="button"
                             aria-label="Create channel"
-                            onClick={() => setShowCreateModal(true)}
-                            className="text-white/50 hover:text-white transition-colors p-1 shrink-0"
+                            onClick={() => {
+                                setCreateError('');
+                                setShowCreateModal(true);
+                            }}
+                            className="text-white/50 hover:text-white hover:bg-white/5 rounded-lg transition-colors min-w-[36px] min-h-[36px] flex items-center justify-center cursor-pointer shrink-0"
                         >
                             <span className="material-symbols-outlined text-[20px]">add</span>
                         </button>
@@ -628,11 +611,12 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
                         Select or create a channel to start messaging
                     </div>
                 )}
+            </div>
 
-                {/* Create Channel Modal Overlay */}
-                {showCreateModal && (
-                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center">
-                        <div className="bg-surface1 border border-white/10 rounded-2xl p-6 w-[400px] max-w-[90%] shadow-2xl">
+            {/* Create Channel Modal Overlay */}
+            {showCreateModal && (
+                <div className="absolute inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+                    <div className="bg-surface1 border border-white/10 rounded-2xl p-5 sm:p-6 w-full max-w-[400px] shadow-2xl">
                             <h3 className="text-lg font-semibold text-white/90 mb-4">Create Channel</h3>
                             
                             {createError && (
@@ -649,40 +633,6 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
                                 placeholder="e.g. general, design-team"
                                 className="w-full bg-panel border border-white/10 rounded-xl px-4 py-2 text-white placeholder-white/20 focus:outline-none focus:border-accent-ink mb-4"
                             />
-
-                            <label className="flex items-center gap-2 text-sm text-white/70 mb-4 cursor-pointer">
-                                <input 
-                                    type="checkbox"
-                                    checked={isPrivate}
-                                    onChange={(e) => setIsPrivate(e.target.checked)}
-                                    className="accent-[var(--primary-color)] w-4 h-4 rounded"
-                                />
-                                Private Channel (Custom Group)
-                            </label>
-
-                            {isPrivate && members.length > 0 && (
-                                <div className="mb-4">
-                                    <label className="block text-sm text-white/70 mb-2">Select Members</label>
-                                    <div className="max-h-40 overflow-y-auto space-y-1 bg-panel border border-white/5 rounded-xl p-2">
-                                        {members.filter(m => (m.id || m.user_id) !== currentUserId).map(member => {
-                                            const memberId = member.id || member.user_id;
-                                            return (
-                                            <label key={memberId} className="flex items-center gap-2 text-sm text-white/80 p-1 hover:bg-white/5 rounded cursor-pointer">
-                                                <input 
-                                                    type="checkbox"
-                                                    checked={selectedMembers.includes(memberId)}
-                                                    onChange={(e) => {
-                                                        if (e.target.checked) setSelectedMembers([...selectedMembers, memberId]);
-                                                        else setSelectedMembers(selectedMembers.filter(id => id !== memberId));
-                                                    }}
-                                                    className="accent-[var(--primary-color)] w-3 h-3 rounded"
-                                                />
-                                                {member.name || member.email || 'Unknown User'}
-                                            </label>
-                                        )})}
-                                    </div>
-                                </div>
-                            )}
 
                             <div className="flex justify-end gap-2 mt-6">
                                 <button 
@@ -864,7 +814,6 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
                         </div>
                     </div>
                 )}
-            </div>
         </div>
     );
 }
