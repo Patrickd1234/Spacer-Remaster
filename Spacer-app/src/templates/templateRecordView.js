@@ -75,6 +75,26 @@ export function managerOnlyOptions(recordType, field, canManage) {
         .flatMap((rule) => rule.values))
 }
 
+/**
+ * Why an update moved a record back for review, for its History: "Back to
+ * Ready for review: the test case was changed while Approved, so a manager
+ * approves it again." Null for any other update. The reviewOnEdit rule (the
+ * database applies it) is why; a member choosing Ready with an edit reads the
+ * same, and is the same outcome.
+ */
+export function reviewNote(recordType, row) {
+    const rule = (recordType?.rules ?? []).find((r) => r.type === "reviewOnEdit")
+    const prior = row?.prior_state
+    const next = row?.new_state
+    if (!rule || row?.action !== "updated" || !prior || !next) return null
+    if (!rule.from.includes(prior.status) || next.status !== rule.to) return null
+    const isContentChanged = prior.title !== next.title || JSON.stringify(prior.fields ?? {}) !== JSON.stringify(next.fields ?? {})
+    if (!isContentChanged) return null
+    const status = recordType.fields.find((f) => f.key === recordType.statusField)
+    const labelOf = (value) => status?.options?.find((o) => o.value === value)?.label ?? value
+    return `Back to ${labelOf(rule.to)}: the ${recordType.label.toLowerCase()} was changed while ${labelOf(prior.status)}, so a manager approves it again.`
+}
+
 const STEP_PARTS = [["action", "action"], ["data", "test data"], ["expected", "expected result"]]
 const clip = (text, length = 60) => (text.length > length ? `${text.slice(0, length - 1)}…` : text)
 

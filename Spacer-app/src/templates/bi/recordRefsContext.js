@@ -33,6 +33,19 @@ export function quickAddType(definition, field) {
     return type.fields.every((f) => !f.required || f.key === type.titleField) ? type : null
 }
 
+/**
+ * The fields of a record added from a picker: its name, plus the Team Space
+ * (business unit) fields it shares with the record being written (a module
+ * added while writing a test case gets the test case's project).
+ */
+export function quickAddValues(type, name, sourceValues = {}) {
+    const values = { [type.titleField]: name }
+    for (const field of type.fields) {
+        if (field.type === "businessUnit" && sourceValues?.[field.key]) values[field.key] = sourceValues[field.key]
+    }
+    return values
+}
+
 // state may carry projectId and definition (RecordRefsProvider), for quick adds
 export function refsValue(state, reload, periodType) {
     const records = state.records ?? [...state.periods, ...state.units]

@@ -29,7 +29,11 @@ export function RecordFormNotices({ form, recordType, onOpenRecord, canManage = 
             )}
             {form.duplicate && (
                 <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-info/40 bg-info/10 px-3 py-2 text-small text-info">
-                    <span className="flex-1 min-w-[200px]">{form.duplicate.record_key} “{form.duplicate.title}” already has this {duplicateLabel}. Save again to add this one anyway.</span>
+                    <span className="flex-1 min-w-[200px]">
+                        {form.duplicateRule.mode === "block"
+                            ? `${form.duplicate.record_key} “${form.duplicate.title}” already has this name. Use that one, or another name.`
+                            : `${form.duplicate.record_key} “${form.duplicate.title}” already has this ${duplicateLabel}. Save again to add this one anyway.`}
+                    </span>
                     {onOpenRecord && <Button size="sm" onClick={() => onOpenRecord(form.duplicate.id)}>Open it</Button>}
                 </div>
             )}
@@ -71,6 +75,7 @@ export function FieldGrid({ form, fields, people, recordType = null, canManage =
                     help={recordType ? fieldHelp(recordType, field) : null}
                     lockedValues={managerOnlyOptions(recordType, field, canManage)}
                     savedValue={saved && field.key === recordType?.statusField ? saved.status : null}
+                    formValues={form.values}
                     isDisabled={form.isReadOnly || form.isSaving}
                     onChange={(value) => form.setValue(field.key, value)}
                     // A duplicate is looked for when the field is left, and again on save

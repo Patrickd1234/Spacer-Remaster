@@ -4,7 +4,7 @@ import { Button, EmptyState } from "../../components/ui"
 import { timeAgo } from "../../activityLabels"
 import { EARLIEST_DATE, LATEST_DATE } from "../../dateLimits"
 import { fetchRecordHistory } from "../templatesData"
-import { fileChangeLine, historyKind, historyKinds, recordChanges } from "../templateRecordView"
+import { fileChangeLine, historyKind, historyKinds, recordChanges, reviewNote } from "../templateRecordView"
 import { valueText } from "../templateFormat"
 import { ToneChip } from "./TemplateParts"
 import { useRecordRefs } from "../bi/recordRefsContext"
@@ -81,6 +81,7 @@ export function RecordHistory({ recordId, recordType, peopleById, version }) {
                     {shown.slice(current * PAGE, (current + 1) * PAGE).map(({ row, kind }) => {
                         const fileLine = fileChangeLine(recordType, row)
                         const changes = row.action === "updated" ? recordChanges(recordType, row.prior_state, row.new_state, peopleById, refLabels) : fileLine ? [fileLine] : []
+                        const note = reviewNote(recordType, row)
                         return (
                             <li key={row.id} className="px-4 py-3 text-ui">
                                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-soft">
@@ -88,6 +89,7 @@ export function RecordHistory({ recordId, recordType, peopleById, version }) {
                                     <span className="text-white font-medium">{row.actor?.name ?? "Someone"}</span>
                                     <span className="text-muted" title={valueText({ type: "datetime" }, row.created_at)}>· {timeAgo(row.created_at)}</span>
                                 </p>
+                                {note && <p className="mt-1.5 text-small text-info">{note}</p>}
                                 {changes.length > 0 && (
                                     <ul className="mt-1.5 space-y-0.5 text-small text-muted">
                                         {changes.map((line) => <li key={line}>{line}</li>)}

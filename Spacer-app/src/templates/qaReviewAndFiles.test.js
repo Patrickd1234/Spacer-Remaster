@@ -136,3 +136,38 @@ test("saving a starter case unchanged sends the same title and fields, so it isn
         assert.equal(resaved.title, stored.title)
     }
 })
+
+test("categories and modules can't share a name; a customer's email only warns", async () => {
+    const { duplicateCheckOf } = await import("./appRecordRules.js")
+    const QA = read("definitions/qa.test_cases.v1.json")
+    for (const key of ["category", "module"]) {
+        const type = QA.recordTypes.find((t) => t.key === key)
+        const rule = duplicateCheckOf(type)
+        assert.equal(rule.mode, "block")
+        assert.equal(rule.field, type.titleField)
+    }
+    assert.equal(duplicateCheckOf(CASE), null)
+    const CUSTOMER = read("definitions/marketing.customer_log.v1.json").recordTypes.find((t) => t.key === "customer")
+    assert.equal(duplicateCheckOf(CUSTOMER).mode, "warn")
+})
+
+test("a module added from the test case form takes the test case's Team Space", async () => {
+    const { quickAddValues } = await import("./bi/recordRefsContext.js")
+    const MODULE = read("definitions/qa.test_cases.v1.json").recordTypes.find((t) => t.key === "module")
+    const team = "22222222-2222-4222-8222-222222222222"
+    assert.deepEqual(quickAddValues(MODULE, "Funds transfer", { project: team, priority: "high" }), { name: "Funds transfer", project: team })
+    assert.deepEqual(quickAddValues(MODULE, "Cards", { project: "" }), { name: "Cards" })
+    assert.deepEqual(quickAddValues(MODULE, "Cards"), { name: "Cards" })
+})
+
+test("the History says when an edit sent an approved case back for review", async () => {
+    const { reviewNote } = await import("./templateRecordView.js")
+    const before = { title: "T", status: "approved", fields: { priority: "high" } }
+    const row = (prior, next, action = "updated") => ({ action, prior_state: prior, new_state: next })
+    assert.equal(reviewNote(CASE, row(before, { ...before, status: "ready", fields: { priority: "low" } })),
+        "Back to Ready for review: the test case was changed while Approved, so a manager approves it again.")
+    assert.equal(reviewNote(CASE, row(before, { ...before, status: "ready" })), null, "a status change alone isn't an edit")
+    assert.equal(reviewNote(CASE, row({ ...before, status: "draft" }, { ...before, status: "ready", title: "U" })), null)
+    assert.equal(reviewNote(CASE, row(null, before, "created")), null)
+    assert.equal(reviewNote(CAMPAIGN, row(before, { ...before, status: "ready", title: "U" })), null)
+})

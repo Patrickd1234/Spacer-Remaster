@@ -94,7 +94,7 @@ function StarterSetDialog({ projectId, caseType, rows, onClose, onAdded }) {
     const lists = missingLists(rows)
     const add = async () => {
         setState({ isSaving: true, error: null })
-        const { data, error } = await addStarterSet(projectId, caseType, rows)
+        const { data, error } = await addStarterSet(projectId, caseType)
         if (error) { setState({ isSaving: false, error }); return }
         onAdded(data)
     }

@@ -6,7 +6,7 @@ import { inputClass } from "../templateClasses"
 import { ToneChip } from "./TemplateParts"
 import ImageFieldInput from "./ImageFieldInput"
 import { StepsInput } from "./StepsField"
-import { useRecordRefs } from "../bi/recordRefsContext"
+import { quickAddValues, useRecordRefs } from "../bi/recordRefsContext"
 import { defaultValues, toRecordRow } from "../templateEngine"
 import { createRecord } from "../templatesData"
 
@@ -85,7 +85,7 @@ function MultiChoiceInput({ id, field, value, onChange, isDisabled, describedBy,
  * Adds a record of the type a field points at, by name only, without leaving
  * the form (a new module while writing a test case), then picks it.
  */
-function QuickAdd({ type, field, onAdded }) {
+function QuickAdd({ type, field, formValues, onAdded }) {
     const refs = useRecordRefs()
     const [name, setName] = useState(null) // null: closed
     const [message, setMessage] = useState(null)
@@ -99,7 +99,7 @@ function QuickAdd({ type, field, onAdded }) {
         const existing = refs.openOfType(type.key).find((r) => r.title.trim().toLowerCase() === title.toLowerCase())
         if (existing) { onAdded(existing); close(); return }
         setIsSaving(true)
-        const row = toRecordRow(type, { ...defaultValues(type), [type.titleField]: title })
+        const row = toRecordRow(type, { ...defaultValues(type), ...quickAddValues(type, title, formValues) })
         const { data, error } = await createRecord(refs.projectId, type.key, row)
         setIsSaving(false)
         if (error) { setMessage(error); return }
@@ -128,7 +128,7 @@ function QuickAdd({ type, field, onAdded }) {
 
 // A period, a business unit, a module: options from RecordRefsProvider,
 // grouped when they say so; a module or category can be added right here
-function RefSelect({ id, field, value, onChange, isDisabled, error }) {
+function RefSelect({ id, field, value, onChange, isDisabled, error, formValues }) {
     const refs = useRecordRefs()
     // Just added here: listed until the reload brings it in
     const [added, setAdded] = useState(null)
@@ -151,7 +151,7 @@ function RefSelect({ id, field, value, onChange, isDisabled, error }) {
     return (
         <>
             {select}
-            <QuickAdd type={quickType} field={field} onAdded={(record) => { setAdded(record); onChange(record.id) }} />
+            <QuickAdd type={quickType} field={field} formValues={formValues} onAdded={(record) => { setAdded(record); onChange(record.id) }} />
         </>
     )
 }
@@ -159,8 +159,9 @@ function RefSelect({ id, field, value, onChange, isDisabled, error }) {
 /** The input for one template field; `people` [{ id, name }] for person fields */
 // projectId: where a picture field stores its upload (the workspace's covers folder);
 // help: a help topic (help/helpTopics.js) shown as an ⓘ beside the label;
-// lockedValues: choices this person may not pick (managers only), unless already set
-export default function RecordFieldInput({ field, value, onChange, onBlur, error, people = [], isDisabled = false, projectId = null, help = null, lockedValues = null, savedValue = null }) {
+// lockedValues: choices this person may not pick (managers only), unless already set;
+// formValues: the whole form's values (a module added here takes its Team Space)
+export default function RecordFieldInput({ field, value, onChange, onBlur, error, people = [], isDisabled = false, projectId = null, help = null, lockedValues = null, savedValue = null, formValues = null }) {
     const id = `field-${field.key}`
     const errorId = `${id}-error`
     const describedBy = error ? errorId : undefined
@@ -195,7 +196,7 @@ export default function RecordFieldInput({ field, value, onChange, onBlur, error
             break
         case "record":
         case "businessUnit":
-            input = <RefSelect id={id} field={field} value={value} onChange={onChange} isDisabled={isDisabled} error={error} />
+            input = <RefSelect id={id} field={field} value={value} onChange={onChange} isDisabled={isDisabled} error={error} formValues={formValues} />
             break
         case "tags":
             input = <TagsInput id={id} value={value} onChange={onChange} isDisabled={isDisabled} describedBy={describedBy} />

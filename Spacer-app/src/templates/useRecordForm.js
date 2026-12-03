@@ -2,6 +2,7 @@ import { useState } from "react"
 import { newRecordValues, recordValues, toRecordRow, validateRecord } from "./templateEngine"
 import { followUpProblems, followUpTitle } from "./templateRecordView"
 import { fieldPath } from "./recordQuery"
+import { duplicateCheckOf } from "./appRecordRules"
 import {
     createRecord, createRecordWithFollowUp, updateRecord, archiveRecord, restoreRecord, fetchRecord, findDuplicate,
 } from "./templatesData"
@@ -37,7 +38,7 @@ export default function useRecordForm({ projectId, recordType, parentType = null
     const isReadOnly = !canEdit || isArchived
     const offersFollowUp = !loaded && Boolean(recordType.newFollowUp)
     const isDirty = !sameValues(values, initial) || parentId !== savedParentId || followUp.isOn
-    const duplicateRule = recordType.duplicateCheck ?? null
+    const duplicateRule = duplicateCheckOf(recordType)
 
     const setValue = (key, value) => {
         setValues((prev) => ({ ...prev, [key]: value }))
@@ -99,8 +100,20 @@ export default function useRecordForm({ projectId, recordType, parentType = null
         if (firstProblem) { onProblem?.(firstProblem); return null }
 
         setIsSaving(true)
-        // A duplicate stops the first save so the warning is seen; saving again goes ahead
-        if (!duplicate && await checkDuplicate()) { setIsSaving(false); return null }
+        // A duplicate stops the first save so the warning is seen; saving again
+        // goes ahead, unless the rule blocks duplicates (a category's name)
+        const isBlocking = duplicateRule?.mode === "block"
+        if (!duplicate || isBlocking) {
+            const found = await checkDuplicate()
+            if (found) {
+                setIsSaving(false)
+                if (isBlocking) {
+                    setErrors({ [duplicateRule.field]: `There's already a ${recordType.label.toLowerCase()} called “${found.title}”. Use that one, or another name.` })
+                    onProblem?.(duplicateRule.field)
+                }
+                return null
+            }
+        }
         const row = toRecordRow(recordType, values)
         const parent = parentType ? parentId : null
         const result = loaded
