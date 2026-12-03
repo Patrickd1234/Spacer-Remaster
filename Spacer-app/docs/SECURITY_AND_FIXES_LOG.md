@@ -315,7 +315,7 @@ All in `supabase/migrations/`; undo scripts in `supabase/rollback/`. Migrations 
 | `20261127100001_drop_time_entries.sql` | ✅ (27 Nov) | ✅ |
 | `20261127110000_phase2_find_and_view.sql` | ✅ (27 Nov) | ✅ |
 | `20261127120000_epics_and_bug_severity.sql` | ✅ (27 Nov) | ✅ |
-| `20261202100000_batch_reorders.sql` | Functions on live (checked 3 Dec, same bodies), not recorded: renumbered from 20261202090000 (clashed with `business_performance`); the next `db push --remote` re-runs it harmlessly and records it | ✅ |
+| `20261202100000_batch_reorders.sql` | ✅ (recorded on live, checked 3 Dec; renumbered from 20261202090000, which clashed with `business_performance`) | ✅ |
 
 Undo scripts restore the **previous, insecure** state. Use them only to unblock the app while a policy is fixed.
 
