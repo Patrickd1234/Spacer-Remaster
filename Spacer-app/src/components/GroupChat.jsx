@@ -11,6 +11,7 @@ const CHAT_ATTACHMENTS_BUCKET = 'chat-attachments';
 export default function GroupChat({ projectId, departmentId, currentUserId, members = [], fabMode = false, activeChannelFromFab = null }) {
     const [channels, setChannels] = useState([]);
     const [activeChannel, setActiveChannel] = useState(activeChannelFromFab || null);
+    const [showMobileChannels, setShowMobileChannels] = useState(false);
     const [messages, setMessages] = useState([]);
     const [newMessage, setNewMessage] = useState('');
     // The floating chat is handed its channel, so it has nothing to load
@@ -430,15 +431,20 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
     }
 
     return (
-        <div className={`flex ${fabMode ? 'h-full bg-transparent' : 'h-[calc(100vh-140px)] bg-raised rounded-2xl overflow-hidden border border-white/5'}`}>
-            {/* Sidebar: Channels (Hidden in FAB Mode) */}
+        <div
+            data-testid={!fabMode ? "group-chat-container" : undefined}
+            className={`flex w-full max-w-full min-w-0 ${fabMode ? 'h-full bg-transparent' : 'h-[calc(100dvh-190px)] min-h-[380px] sm:h-[calc(100vh-140px)] bg-raised rounded-2xl overflow-hidden border border-white/5'}`}
+        >
+            {/* Sidebar: Channels (Hidden in FAB Mode; collapsed below md unless toggled or no channel selected) */}
             {!fabMode && (
-                <div className="w-64 bg-surface1 border-r border-white/5 flex flex-col">
-                    <div className="p-4 border-b border-white/5 flex items-center justify-between">
-                        <h3 className="font-semibold text-white/90">Channels</h3>
+                <div className={`${showMobileChannels || !activeChannel ? 'flex w-full md:w-64' : 'hidden md:flex md:w-64'} shrink-0 bg-surface1 md:border-r border-white/5 flex-col min-w-0`}>
+                    <div className="p-4 border-b border-white/5 flex items-center justify-between gap-2">
+                        <h3 className="font-semibold text-white/90 truncate">Channels</h3>
                         <button 
+                            type="button"
+                            aria-label="Create channel"
                             onClick={() => setShowCreateModal(true)}
-                            className="text-white/50 hover:text-white transition-colors p-1"
+                            className="text-white/50 hover:text-white transition-colors p-1 shrink-0"
                         >
                             <span className="material-symbols-outlined text-[20px]">add</span>
                         </button>
@@ -452,14 +458,18 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
                         {channels.map(channel => (
                             <button
                                 key={channel.id}
-                                onClick={() => setActiveChannel(channel)}
+                                type="button"
+                                onClick={() => {
+                                    setActiveChannel(channel);
+                                    setShowMobileChannels(false);
+                                }}
                                 className={`w-full flex items-center gap-2 p-2 rounded-lg mb-1 text-sm transition-colors ${
                                     activeChannel?.id === channel.id 
                                         ? 'bg-[var(--primary-color)]/20 text-accent-ink font-medium' 
                                         : 'text-white/70 hover:bg-white/5'
                                 }`}
                             >
-                                <span className="material-symbols-outlined text-[18px]">
+                                <span className="material-symbols-outlined text-[18px] shrink-0">
                                     {channel.is_private ? 'lock' : 'tag'}
                                 </span>
                                 <span className="truncate">{channel.name}</span>
@@ -470,26 +480,38 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
             )}
 
             {/* Main Chat Area */}
-            <div className="flex-1 flex flex-col relative">
+            <div className={`${!fabMode && (showMobileChannels || !activeChannel) ? 'hidden md:flex' : 'flex'} flex-1 min-w-0 flex-col relative`}>
                 {activeChannel ? (
                     <>
                         {/* Chat Header */}
-                        <div className="h-14 border-b border-white/5 flex items-center justify-between px-6 bg-surface1">
-                            <div className="flex items-center gap-3">
-                                <span className="material-symbols-outlined text-white/50">
+                        <div className="h-14 border-b border-white/5 flex items-center justify-between gap-2 px-3 sm:px-6 bg-surface1 shrink-0">
+                            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                                {!fabMode && (
+                                    <button
+                                        type="button"
+                                        aria-label="Show channels"
+                                        onClick={() => setShowMobileChannels(true)}
+                                        className="md:hidden text-white/60 hover:text-white p-1.5 -ml-1 rounded-lg hover:bg-white/5 flex items-center justify-center shrink-0"
+                                    >
+                                        <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+                                    </button>
+                                )}
+                                <span className="material-symbols-outlined text-white/50 shrink-0">
                                     {activeChannel.is_private ? 'lock' : 'tag'}
                                 </span>
-                                <h2 className="font-semibold text-white/90">{activeChannel.name}</h2>
+                                <h2 className="font-semibold text-white/90 truncate">{activeChannel.name}</h2>
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
                                 <button 
+                                    type="button"
                                     onClick={() => setShowMembersModal(true)}
-                                    className="flex items-center gap-2 text-sm text-white/50 hover:text-white transition-colors p-2 rounded-lg hover:bg-white/5"
+                                    className="flex items-center gap-1.5 sm:gap-2 text-sm text-white/50 hover:text-white transition-colors p-2 rounded-lg hover:bg-white/5"
                                 >
                                     <span className="material-symbols-outlined text-[18px]">group</span>
                                     <span>{activeChannelMembers.length}</span>
                                 </button>
                                 <button 
+                                    type="button"
                                     onClick={() => {
                                         setEditChannelName(activeChannel.name);
                                         setShowSettingsModal(true);
@@ -502,7 +524,7 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
                         </div>
 
                         {/* Messages List */}
-                        <div className="flex-1 overflow-y-auto p-6 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
+                        <div className="flex-1 overflow-y-auto p-3 sm:p-6 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
                             {messages.length === 0 && (
                                 <div className="h-full flex flex-col items-center justify-center text-white/40 space-y-4">
                                     <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center">
@@ -524,7 +546,7 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
                         </div>
 
                         {/* Input Area */}
-                        <div className="p-4 bg-surface1 border-t border-white/5">
+                        <div className="p-3 sm:p-4 bg-surface1 border-t border-white/5 shrink-0">
                             {/* Reply Indicator */}
                             {replyingTo && (
                                 <div className="flex items-center justify-between bg-black/20 p-2 rounded-t-lg border-l-2 border-accent-ink mb-[-1px]">
@@ -564,12 +586,12 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
                                 </div>
                             )}
 
-                            <form onSubmit={handleSendMessage} className="flex gap-2">
+                            <form onSubmit={handleSendMessage} className="flex gap-2 min-w-0">
                                 <button 
                                     type="button"
                                     onClick={() => fileInputRef.current?.click()}
                                     disabled={uploading.length > 0}
-                                    className="p-3 rounded-xl bg-white/5 text-white/70 hover:bg-white/10 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="p-2.5 sm:p-3 shrink-0 rounded-xl bg-white/5 text-white/70 hover:bg-white/10 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     <span className="material-symbols-outlined">attach_file</span>
                                 </button>
@@ -586,13 +608,13 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
                                     value={newMessage}
                                     onChange={(e) => setNewMessage(e.target.value)}
                                     placeholder={`Message ${activeChannel.name}...`}
-                                    className={`flex-1 bg-white/5 border border-white/10 rounded-xl px-4 text-white placeholder-white/30 focus:outline-none focus:border-accent-ink transition-colors ${replyingTo ? 'rounded-tl-none' : ''}`}
+                                    className={`flex-1 min-w-0 bg-white/5 border border-white/10 rounded-xl px-3 sm:px-4 text-white placeholder-white/30 focus:outline-none focus:border-accent-ink transition-colors ${replyingTo ? 'rounded-tl-none' : ''}`}
                                 />
                                 <button 
                                     type="submit"
                                     disabled={uploading.length > 0 || (!newMessage.trim() && attachments.length === 0)}
                                     aria-label={uploading.length > 0 ? "Uploading" : "Send"}
-                                    className="p-3 rounded-xl bg-[var(--primary-color)] text-on-accent disabled:opacity-50 disabled:cursor-not-allowed hover:brightness-110 transition-all flex items-center justify-center"
+                                    className="p-2.5 sm:p-3 shrink-0 rounded-xl bg-[var(--primary-color)] text-on-accent disabled:opacity-50 disabled:cursor-not-allowed hover:brightness-110 transition-all flex items-center justify-center"
                                 >
                                     {uploading.length > 0
                                         ? <PlanetLoader className="text-[20px]" />

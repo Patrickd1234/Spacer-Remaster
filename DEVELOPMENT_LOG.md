@@ -671,3 +671,11 @@ Working through the launch list one item at a time; the user reviews each before
   - Restore check: the cross-record rules (pin limit, overlapping periods, one target per period) moved into `template_record_check_others()`, run on every save and again when a record is restored. Migration `20261202090000_business_performance` regenerated (still not applied); live dry run passed, rolled back: restoring a 5th pinned KPI and a second target for a period were refused, a lone target archived and restored fine.
   - Evidence files on actuals: `ActualsLog.jsx` in KPI Details → Activity Log lists each actual's files and lets the KPI's owner or a manager add them (record files, 25 MB, the campaign file checks); recording an actual there opens the Activity Log.
   - Checked: `npm test` 559/559, ESLint 0 errors, screenshots of the Activity Log with evidence.
+
+## 2026-12-03
+
+- Mobile Messages panel & inline `GroupChat` responsive fix (`SidebarRouter.jsx`, `GroupChat.jsx`):
+  - Below `sm` (`< 640px`), the floating Messages panel renders as a full-screen sheet (`fixed inset-0 w-full h-[100dvh] rounded-none`) with safe-area insets (`env(safe-area-inset-top/bottom)`), `visualViewport` tracking for on-screen keyboard and landscape orientation, background scroll lock + scroll/focus restoration, `Escape` to close, and `min-w-0` + `truncate` on flex children. From `sm` upward, the floating window is clamped to `max-w-[calc(100vw-1rem)]` and `max-h-[calc(100dvh-2rem)]`.
+  - Hid the bottom-right floating Messages FAB below `sm` (`hidden sm:flex`, `min-w-[44px] min-h-[44px]`) so it never overlaps inline chat controls on mobile (mobile uses the sidebar drawer).
+  - Updated `GroupChat.jsx` to collapse the `w-64` Channels sidebar below `md` (with a mobile header back toggle) and balance padding (`p-3 sm:p-6`, `w-full max-w-full min-w-0`) so the inline Department/Project Messages card sits centered without overflow.
+  - Added local mocked Playwright regression suite (`Spacer-app/e2e/tests/messages-mobile.spec.js`, `Spacer-app/e2e/playwright.ui.config.js`).

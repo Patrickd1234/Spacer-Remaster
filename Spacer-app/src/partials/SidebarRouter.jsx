@@ -11,6 +11,7 @@ import PersonPhoto from "../avatars/PersonPhoto";
 
 // How close (px) to the bottom of the DM list still counts as "at the bottom"
 const NEAR_BOTTOM_PX = 120;
+const MOBILE_BREAKPOINT_QUERY = "(max-width: 639px)";
 
 // direct_message_reactions rows -> [{ emoji, users: [userId, ...] }] as the chat UI expects
 function groupReactions(rows) {
@@ -60,7 +61,14 @@ export default function SidebarRouter(props) {
     const [chatMessages, setChatMessages] = useState([]);
     const [newMessage, setNewMessage] = useState("");
     const [isChatMinimized, setIsChatMinimized] = useState(false);
+    const [isMobileViewport, setIsMobileViewport] = useState(() =>
+        typeof window !== "undefined" && typeof window.matchMedia === "function"
+            ? window.matchMedia(MOBILE_BREAKPOINT_QUERY).matches
+            : false
+    );
+    const [mobileViewportStyle, setMobileViewportStyle] = useState(null);
     const chatPanelRef = useRef(null);
+    const lastFocusedBeforeChatRef = useRef(null);
     const [editingMessageId, setEditingMessageId] = useState(null);
     const [editingText, setEditingText] = useState("");
     const [replyingToMessage, setReplyingToMessage] = useState(null);
@@ -279,6 +287,86 @@ export default function SidebarRouter(props) {
         const el = e.currentTarget;
         isNearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX;
     };
+
+    // Track mobile (< sm) breakpoint for full-screen sheet vs floating window
+    useEffect(() => {
+        if (typeof window === "undefined" || typeof window.matchMedia !== "function") return undefined;
+        const mql = window.matchMedia(MOBILE_BREAKPOINT_QUERY);
+        const onChange = (e) => setIsMobileViewport(e.matches);
+        if (typeof mql.addEventListener === "function") {
+            mql.addEventListener("change", onChange);
+            return () => mql.removeEventListener("change", onChange);
+        }
+        mql.addListener(onChange);
+        return () => mql.removeListener(onChange);
+    }, []);
+
+    // Lock background scroll and restore scroll position + focus when full-screen sheet opens/closes
+    useEffect(() => {
+        if (!showChatModal || !isMobileViewport) return undefined;
+        lastFocusedBeforeChatRef.current = document.activeElement;
+        const scrollY = window.scrollY || window.pageYOffset || 0;
+        const { overflow, position, top, left, right, width } = document.body.style;
+        document.body.style.overflow = "hidden";
+        document.body.style.position = "fixed";
+        document.body.style.top = `-${scrollY}px`;
+        document.body.style.left = "0";
+        document.body.style.right = "0";
+        document.body.style.width = "100%";
+
+        return () => {
+            document.body.style.overflow = overflow;
+            document.body.style.position = position;
+            document.body.style.top = top;
+            document.body.style.left = left;
+            document.body.style.right = right;
+            document.body.style.width = width;
+            window.scrollTo(0, scrollY);
+            const prev = lastFocusedBeforeChatRef.current;
+            if (prev && typeof prev.focus === "function" && document.contains(prev)) {
+                prev.focus({ preventScroll: true });
+            }
+        };
+    }, [showChatModal, isMobileViewport]);
+
+    // Keep sheet sized to the visible viewport when the on-screen keyboard opens or orientation changes
+    useEffect(() => {
+        if (!showChatModal || !isMobileViewport) return undefined;
+        const vv = window.visualViewport;
+        if (!vv) return undefined;
+        const syncViewport = () => {
+            setMobileViewportStyle({
+                height: `${Math.round(vv.height)}px`,
+                top: `${Math.max(0, Math.round(vv.offsetTop))}px`,
+            });
+        };
+        const rafId = window.requestAnimationFrame(syncViewport);
+        vv.addEventListener("resize", syncViewport);
+        vv.addEventListener("scroll", syncViewport);
+        window.addEventListener("orientationchange", syncViewport);
+        return () => {
+            window.cancelAnimationFrame(rafId);
+            vv.removeEventListener("resize", syncViewport);
+            vv.removeEventListener("scroll", syncViewport);
+            window.removeEventListener("orientationchange", syncViewport);
+            setMobileViewportStyle(null);
+        };
+    }, [showChatModal, isMobileViewport]);
+
+    // Escape closes the open Messages dialog
+    useEffect(() => {
+        if (!showChatModal) return undefined;
+        const onKeyDown = (e) => {
+            if (e.key === "Escape") {
+                setShowChatModal(false);
+                setChatRecipient(null);
+                setActiveGroupChat(null);
+                setIsChatMinimized(false);
+            }
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [showChatModal]);
 
     // Global real-time listener for incoming messages to update unread badge counts in real time
     useEffect(() => {
@@ -634,12 +722,14 @@ export default function SidebarRouter(props) {
     // The role (from RoleContext) decides which sidebar renders
     if (roleLoading) return null;
 
+    const effectiveChatMinimized = isChatMinimized && !isMobileViewport;
+
     // Every role shares one sidebar; it adapts to super admins itself
     const sidebarElement = (
         <WorkspaceSidebar
             {...props}
             unreadMessages={getUnreadConversationsCount()}
-            isMessagesOpen={showChatModal && !isChatMinimized}
+            isMessagesOpen={showChatModal && !effectiveChatMinimized}
             onOpenMessages={() => { setShowChatModal(true); setIsChatMinimized(false); }}
         />
     );
@@ -648,13 +738,15 @@ export default function SidebarRouter(props) {
         <>
             {sidebarElement}
 
-            {/* Floating Message Hub Button */}
+            {/* Floating Message Hub Button (desktop / tablet only; mobile opens Messages from the sidebar drawer) */}
             {!showChatModal && (
                 <button
-                    onClick={() => setShowChatModal(true)}
+                    type="button"
+                    data-testid="messages-launcher"
+                    onClick={() => { setShowChatModal(true); setIsChatMinimized(false); }}
                     aria-label="Open messages"
                     title="Messages"
-                    className="fixed bottom-6 right-6 z-[100] w-12 h-12 rounded-full bg-surface1 border border-line-strong text-accent-ink shadow-xl flex items-center justify-center cursor-pointer transition-colors hover:bg-surface2 hover:text-white group"
+                    className="hidden sm:flex fixed bottom-6 right-6 z-[100] w-12 h-12 min-w-[44px] min-h-[44px] rounded-full bg-surface1 border border-line-strong text-accent-ink shadow-xl items-center justify-center cursor-pointer transition-colors hover:bg-surface2 hover:text-white group"
                 >
                     <span className="material-symbols-outlined text-2xl">forum</span>
                     {getUnreadConversationsCount() > 0 && (
@@ -665,47 +757,58 @@ export default function SidebarRouter(props) {
                 </button>
             )}
 
-            {/* Floating Message Hub Window */}
+            {/* Floating Message Hub Window (full-screen sheet below sm, clamped floating window from sm+) */}
             {showChatModal && (
                 <div 
                     ref={chatPanelRef}
-                    className={`fixed z-[100] transition-all duration-300 shadow-2xl border border-line bg-panel/95 backdrop-blur-md rounded-2xl flex flex-col overflow-hidden ${
-                        isChatMinimized 
-                            ? 'bottom-6 right-6 w-[280px] h-[48px]' 
-                            : 'bottom-6 right-6 w-[360px] h-[480px]'
+                    role="dialog"
+                    aria-label="Messages"
+                    data-testid="messages-panel"
+                    style={isMobileViewport && mobileViewportStyle ? mobileViewportStyle : undefined}
+                    className={`fixed z-[100] transition-all duration-300 shadow-2xl border-line bg-panel/95 backdrop-blur-md flex flex-col overflow-hidden ${
+                        isChatMinimized && !isMobileViewport
+                            ? 'bottom-6 right-6 w-[280px] max-w-[calc(100vw-1rem)] h-[48px] rounded-2xl border'
+                            : 'inset-0 w-full h-[100dvh] rounded-none border-0 sm:inset-auto sm:bottom-6 sm:right-6 sm:w-[360px] sm:max-w-[calc(100vw-1rem)] sm:h-[480px] sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl sm:border'
                     }`}
                 >
                     {/* Header */}
                     <div 
-                        onClick={() => isChatMinimized && setIsChatMinimized(false)}
-                        className={`px-4 py-3 border-b border-line flex items-center justify-between bg-black/20 ${isChatMinimized ? 'cursor-pointer hover:bg-black/30' : ''}`}
+                        onClick={() => effectiveChatMinimized && setIsChatMinimized(false)}
+                        style={isMobileViewport ? { paddingTop: 'max(0.75rem, env(safe-area-inset-top))' } : undefined}
+                        className={`px-3 sm:px-4 py-3 border-b border-line flex items-center justify-between gap-2 bg-black/20 shrink-0 ${effectiveChatMinimized ? 'cursor-pointer hover:bg-black/30' : ''}`}
                     >
-                        <div className="flex items-center gap-2 overflow-hidden">
-                            {(chatRecipient || activeGroupChat) && !isChatMinimized ? (
+                        <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
+                            {(chatRecipient || activeGroupChat) && !effectiveChatMinimized ? (
                                 <button 
+                                    type="button"
+                                    aria-label="Back to inbox"
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         setChatRecipient(null);
                                         setActiveGroupChat(null);
                                     }}
-                                    className="text-muted hover:text-white cursor-pointer mr-1 flex items-center"
+                                    className="text-muted hover:text-white cursor-pointer mr-0.5 min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 flex items-center justify-center shrink-0"
                                 >
                                     <span className="material-symbols-outlined text-base">arrow_back</span>
                                 </button>
                             ) : null}
                             
-                            <div className="w-5 h-5 rounded-full overflow-hidden bg-faint/20 text-accent-ink flex items-center justify-center font-semibold text-micro">
+                            <div className="w-5 h-5 rounded-full overflow-hidden bg-faint/20 text-accent-ink flex items-center justify-center font-semibold text-micro shrink-0">
                                 {chatRecipient
                                     ? <PersonPhoto userId={chatRecipient.user_id} fallback={(chatRecipient.name || "?").charAt(0).toUpperCase()} />
                                     : (activeGroupChat ? "#" : "M")}
                             </div>
                             
-                            <h4 className="text-white font-semibold text-xs truncate flex items-center gap-1.5">
-                                {chatRecipient ? (chatRecipient.name || "Team Member") : activeGroupChat ? activeGroupChat.name : (
+                            <h4 className="text-white font-semibold text-xs min-w-0 truncate flex items-center gap-1.5">
+                                {chatRecipient ? (
+                                    <span className="truncate">{chatRecipient.name || "Team Member"}</span>
+                                ) : activeGroupChat ? (
+                                    <span className="truncate">{activeGroupChat.name}</span>
+                                ) : (
                                     <>
-                                        Messages
+                                        <span className="truncate">Messages</span>
                                         {getUnreadConversationsCount() > 0 && (
-                                            <span className="bg-danger-fill text-[#ffffff] font-semibold text-micro min-w-[16px] h-[16px] rounded-full flex items-center justify-center px-1">
+                                            <span className="bg-danger-fill text-[#ffffff] font-semibold text-micro min-w-[16px] h-[16px] rounded-full flex items-center justify-center px-1 shrink-0">
                                                 {getUnreadConversationsCount()}
                                             </span>
                                         )}
@@ -714,48 +817,56 @@ export default function SidebarRouter(props) {
                             </h4>
                         </div>
 
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1 shrink-0">
                             <button 
+                                type="button"
+                                aria-label={isChatMinimized ? "Expand messages" : "Minimize messages"}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     setIsChatMinimized(!isChatMinimized);
                                 }}
-                                className="text-muted hover:text-white cursor-pointer p-0.5 flex items-center justify-center transition-colors"
+                                className="hidden sm:flex text-muted hover:text-white cursor-pointer p-0.5 items-center justify-center transition-colors"
                             >
                                 <span className="material-symbols-outlined text-sm">{isChatMinimized ? "open_in_full" : "minimize"}</span>
                             </button>
                             <button 
+                                type="button"
+                                aria-label="Close messages"
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     setShowChatModal(false);
                                     setChatRecipient(null);
                                     setActiveGroupChat(null);
+                                    setIsChatMinimized(false);
                                 }}
-                                className="text-muted hover:text-white cursor-pointer p-0.5 flex items-center justify-center transition-colors"
+                                className="text-muted hover:text-white cursor-pointer p-1 sm:p-0.5 min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 flex items-center justify-center transition-colors"
                             >
-                                <span className="material-symbols-outlined text-sm">close</span>
+                                <span className="material-symbols-outlined text-base sm:text-sm">close</span>
                             </button>
                         </div>
                     </div>
 
-                    {!isChatMinimized && (
+                    {!effectiveChatMinimized && (
                         <>
                             {!chatRecipient && !activeGroupChat ? (
                                 /* UNIFIED INBOX LISTING */
-                                <div className="flex-1 flex flex-col overflow-hidden bg-black/5">
-                                    <div className="p-3 border-b border-line bg-black/10">
-                                        <div className="relative mb-2">
+                                <div className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden bg-black/5">
+                                    <div className="p-3 border-b border-line bg-black/10 shrink-0 min-w-0">
+                                        <div className="relative mb-2 min-w-0">
                                             <input 
                                                 type="text"
                                                 placeholder="Search people or groups..."
                                                 value={searchQuery}
                                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                                className="w-full bg-panel border border-white/10 rounded text-white text-xs px-3 py-1.5 focus:outline-none focus:border-accent-ink"
+                                                className="w-full min-w-0 bg-panel border border-white/10 rounded text-white text-xs px-3 py-2 sm:py-1.5 focus:outline-none focus:border-accent-ink"
                                             />
                                         </div>
-                                        <p className="text-micro text-muted font-semibold uppercase tracking-wider">Inbox</p>
+                                        <p className="text-micro text-muted font-semibold uppercase tracking-wider truncate">Inbox</p>
                                     </div>
-                                    <div className="flex-1 overflow-y-auto divide-y divide-line/40 scrollbar-thin">
+                                    <div
+                                        style={isMobileViewport ? { paddingBottom: 'env(safe-area-inset-bottom)' } : undefined}
+                                        className="flex-1 min-h-0 overflow-y-auto divide-y divide-line/40 scrollbar-thin"
+                                    >
                                         {(() => {
                                             const lowerQuery = searchQuery.toLowerCase();
                                             
@@ -802,11 +913,11 @@ export default function SidebarRouter(props) {
                                                             }}
                                                             className="px-4 py-3 flex items-center justify-between hover:bg-white/5 transition-colors cursor-pointer"
                                                         >
-                                                            <div className="flex items-center gap-3 overflow-hidden flex-1">
+                                                            <div className="flex items-center gap-3 min-w-0 overflow-hidden flex-1">
                                                                 <div className="w-8 h-8 rounded-xl bg-[var(--primary-color)]/20 flex items-center justify-center font-semibold text-accent-ink text-xs uppercase shrink-0">
                                                                     <span className="material-symbols-outlined text-[16px]">tag</span>
                                                                 </div>
-                                                                <div className="overflow-hidden flex-1">
+                                                                <div className="min-w-0 overflow-hidden flex-1">
                                                                     <div className="flex items-center justify-between gap-1">
                                                                         <p className="text-white font-semibold text-xs truncate">{item.name}</p>
                                                                     </div>
@@ -836,11 +947,11 @@ export default function SidebarRouter(props) {
                                                             }}
                                                             className="px-4 py-3 flex items-center justify-between hover:bg-white/5 transition-colors cursor-pointer"
                                                         >
-                                                            <div className="flex items-center gap-3 overflow-hidden flex-1">
+                                                            <div className="flex items-center gap-3 min-w-0 overflow-hidden flex-1">
                                                                 <div className="w-8 h-8 rounded-xl overflow-hidden bg-line flex items-center justify-center font-semibold text-white text-xs uppercase shrink-0">
                                                                     <PersonPhoto userId={item.user_id} fallback={(item.name || "?").charAt(0)} />
                                                                 </div>
-                                                                <div className="overflow-hidden flex-1">
+                                                                <div className="min-w-0 overflow-hidden flex-1">
                                                                     <div className="flex items-center justify-between gap-1">
                                                                         <p className="text-white font-semibold text-xs truncate">{item.name || "User"}</p>
                                                                         {lastMsg && (
@@ -871,7 +982,7 @@ export default function SidebarRouter(props) {
                                 </div>
                             ) : chatRecipient ? (
                                 /* ACTIVE DM CONVERSATION VIEW */
-                                <div className="flex-1 flex flex-col overflow-hidden">
+                                <div className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden">
 
                                     {/* Chat Messages Log */}
                                     <div className="flex-1 overflow-y-auto p-4 space-y-3 scrollbar-thin" onScroll={handleMessagesScroll}>
@@ -1101,7 +1212,11 @@ export default function SidebarRouter(props) {
                                     )}
 
                                     {/* Input Footer */}
-                                    <form onSubmit={handleSendMessage} className="p-3 border-t border-line bg-black/20 flex gap-2 items-center relative">
+                                    <form
+                                        onSubmit={handleSendMessage}
+                                        style={isMobileViewport ? { paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' } : undefined}
+                                        className="p-3 border-t border-line bg-black/20 flex gap-2 items-center relative shrink-0 min-w-0"
+                                    >
                                         {/* Hidden input tags */}
                                         <input 
                                             type="file" 
@@ -1163,7 +1278,7 @@ export default function SidebarRouter(props) {
                                             value={newMessage}
                                             onChange={(e) => setNewMessage(e.target.value)}
                                             placeholder={attachedFile ? "Add a caption..." : `Message ${chatRecipient.name ? chatRecipient.name.split(' ')[0] : 'member'}...`}
-                                            className="flex-1 bg-canvas border border-line rounded-xl px-3 py-2 text-white text-xs focus:ring-1 focus:ring-primary-accent focus:outline-none"
+                                            className="flex-1 min-w-0 bg-canvas border border-line rounded-xl px-3 py-2 text-white text-xs focus:ring-1 focus:ring-primary-accent focus:outline-none"
                                         />
                                         <button
                                             type="submit"
