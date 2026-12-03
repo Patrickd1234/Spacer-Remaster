@@ -55,7 +55,7 @@ export default function TemplatePreview() {
     const canCreate = canAnywhere("project.create")
     const sample = definition.preview?.sample
     const sampleType = sample && recordTypeOf(definition, sample.recordType)
-    const sampleFields = sampleType ? sampleType.listFields.map((k) => sampleType.fields.find((f) => f.key === k)).filter((f) => f && f.type !== "user") : []
+    const sampleFields = sampleType ? sampleType.listFields.map((k) => sampleType.fields.find((f) => f.key === k)).filter((f) => f && !["user", "record", "businessUnit"].includes(f.type)) : []
 
     return (
         <TemplatePageShell>

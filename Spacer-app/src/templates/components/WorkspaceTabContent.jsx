@@ -8,13 +8,15 @@ import PerformanceAnalysis from "../bi/PerformanceAnalysis"
 import DepartmentPerformance from "../bi/DepartmentPerformance"
 import PerformanceByPeriod from "../bi/PerformanceByPeriod"
 import BiReports from "../bi/BiReports"
+import QaOverview from "../qa/QaOverview"
 
 /**
  * The content of one of a template's own tabs on the project page (the
  * "tasks" tab is the project's board and isn't drawn here). `tab` comes from
- * workspaceTabs(): { id, kind, recordType, label }.
+ * workspaceTabs(): { id, kind, recordType, label }. onOpenTab(id) switches to
+ * another of the workspace's tabs (the Overview's "All test cases").
  */
-export default function WorkspaceTabContent({ tab, definition, projectId, people, currentUserId, canEdit, canManage, tasks, onTaskCreated }) {
+export default function WorkspaceTabContent({ tab, definition, projectId, people, currentUserId, canEdit, canManage, tasks, onTaskCreated, onOpenTab = null }) {
     switch (tab.kind) {
         case "overview": {
             const tasksLabel = definition.tabs.find((t) => t.kind === "tasks")?.label ?? "Tasks"
@@ -54,6 +56,8 @@ export default function WorkspaceTabContent({ tab, definition, projectId, people
             return <DepartmentPerformance projectId={projectId} definition={definition} />
         case "biPeriods":
             return <PerformanceByPeriod projectId={projectId} />
+        case "qaOverview":
+            return <QaOverview projectId={projectId} definition={definition} people={people} canEdit={canEdit} onOpenTab={onOpenTab} />
         case "biReports":
             return <BiReports projectId={projectId} definition={definition} people={people} canEdit={canEdit} />
         default:

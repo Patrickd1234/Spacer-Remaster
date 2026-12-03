@@ -22,6 +22,8 @@ export default function RecordScreen({ projectId, definition, people, currentUse
     const recordId = view && view.kind !== "new" ? view.id : null
     const peopleById = useMemo(() => new Map(people.map((p) => [p.id, p])), [people])
     const [loaded, setLoaded] = useState({ id: null, record: null, error: null })
+    // Files a new record's form couldn't add: { id, text }, shown on its page
+    const [notice, setNotice] = useState(null)
 
     useEffect(() => {
         if (!recordId) return undefined
@@ -32,8 +34,9 @@ export default function RecordScreen({ projectId, definition, people, currentUse
 
     if (!view) return null
     const shared = { projectId, people, currentUserId, canEdit }
-    const afterSave = (record, task) => {
+    const afterSave = (record, task, fileNotice = null) => {
         if (task) onTaskCreated(task)
+        setNotice(fileNotice ? { id: record.id, text: fileNotice } : null)
         route.open(record.id, { replace: view.kind === "new" })
     }
 
@@ -55,7 +58,7 @@ export default function RecordScreen({ projectId, definition, people, currentUse
     const replaceRecord = (next) => setLoaded({ id: next.id, record: next, error: null })
 
     if (view.kind === "edit") {
-        return <RecordFormPage key={record.version} {...shared} recordType={recordType} record={record} onDone={(saved) => { replaceRecord(saved); route.open(saved.id, { replace: true }) }} onCancel={() => route.open(record.id, { replace: true })} />
+        return <RecordFormPage key={record.version} {...shared} canManage={canManage} recordType={recordType} record={record} onDone={(saved) => { replaceRecord(saved); route.open(saved.id, { replace: true }) }} onCancel={() => route.open(record.id, { replace: true })} />
     }
     if (view.kind === "log") {
         const childType = recordTypeOf(definition, view.type)
@@ -77,19 +80,23 @@ export default function RecordScreen({ projectId, definition, people, currentUse
         const Page = record.record_type === "kpi" ? KpiDetails : ReportView
         return <Page {...shared} definition={definition} record={record} peopleById={peopleById} canManage={canManage} route={route} onRecordChange={replaceRecord} />
     }
+    const profileNotice = notice?.id === record.id ? notice.text : null
     return (
-        <RecordProfile
-            {...shared}
-            definition={definition}
-            recordType={recordType}
-            record={record}
-            onRecordChange={replaceRecord}
-            peopleById={peopleById}
-            canManage={canManage}
-            tasks={tasks}
-            columns={columns}
-            route={route}
-            onTaskCreated={onTaskCreated}
-        />
+        <>
+            {profileNotice && <p role="alert" className="mb-4 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-small text-warning">{profileNotice}</p>}
+            <RecordProfile
+                {...shared}
+                definition={definition}
+                recordType={recordType}
+                record={record}
+                onRecordChange={replaceRecord}
+                peopleById={peopleById}
+                canManage={canManage}
+                tasks={tasks}
+                columns={columns}
+                route={route}
+                onTaskCreated={onTaskCreated}
+            />
+        </>
     )
 }

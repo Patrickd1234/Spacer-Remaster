@@ -3,7 +3,7 @@ import Select from "../../components/Select"
 import { Button, Menu, Tabs } from "../../components/ui"
 import { isOpenStatus } from "../../taskStatuses"
 import { recordValues } from "../templateEngine"
-import { childTypesOf, formSections, profileSummary, nextFollowUpByRecord } from "../templateRecordView"
+import { childTypesOf, filesViewText, formSections, profileSummary, nextFollowUpByRecord } from "../templateRecordView"
 import { valueText, nounText } from "../templateFormat"
 import { inputClass } from "../templateClasses"
 import { fetchChildRecords, updateRecord, archiveRecord, restoreRecord } from "../templatesData"
@@ -15,6 +15,7 @@ import { CampaignBudgetView, CampaignPerformanceView } from "./CampaignViews"
 import { budgetSummary } from "../campaignMetrics"
 import CampaignFilesView from "./CampaignFilesView"
 import useSignedUrls from "../useSignedUrls"
+import { StepsTable } from "./StepsField"
 
 // The summary strip's items; a start and end date pair reads as one Timeline
 function stripItems(strip, peopleById) {
@@ -91,9 +92,22 @@ export default function RecordProfile({ projectId, definition, recordType, recor
 
     const sections = formSections(recordType)
     const overviewItems = (section) => section.fields
-        .filter((f) => f.key !== recordType.titleField && f.type !== "longtext" && f.type !== "image")
+        .filter((f) => f.key !== recordType.titleField && f.type !== "longtext" && f.type !== "image" && f.type !== "steps")
         .map((f) => ({ key: f.key, label: f.label, value: <FieldValue field={f} value={values[f.key]} peopleById={peopleById} />, isWide: f.type === "tags" }))
     const longTexts = recordType.fields.filter((f) => f.type === "longtext" && values[f.key])
+    // A test case shows its steps under its details
+    const stepsFields = recordType.fields.filter((f) => f.type === "steps")
+    // Long texts of a section marked profileAside (a test case's conditions) sit
+    // beside the details; the first section's (a description) come before the steps
+    const asideSections = sections.filter((s) => s.profileAside)
+    const sectionOf = (f) => f.section ?? "details"
+    const mainTexts = longTexts.filter((f) => !asideSections.some((s) => s.key === sectionOf(f)))
+    const leadTexts = stepsFields.length ? mainTexts.filter((f) => sectionOf(f) === sections[0]?.key) : []
+    // With steps, the first section's card comes first, then its texts and the steps, then the rest
+    const detailCards = sections.filter((s) => overviewItems(s).length > 0)
+    const detailCard = (s) => <PageCard key={s.key} icon={s.icon} title={s.label}><DetailList items={overviewItems(s)} /></PageCard>
+    const textCard = (f) => <PageCard key={f.key} icon="notes" title={f.label}><p className="text-ui text-soft whitespace-pre-line">{values[f.key]}</p></PageCard>
+    const hasEngagement = children.length > 0 || hasFollowUps
 
     const menuItems = [
         ...(canManage ? [isArchived
@@ -184,12 +198,13 @@ export default function RecordProfile({ projectId, definition, recordType, recor
                 <div className="space-y-4 min-w-0">
                     {tab === "overview" && (
                         <>
-                            {sections.filter((s) => overviewItems(s).length > 0).map((s) => (
-                                <PageCard key={s.key} icon={s.icon} title={s.label}><DetailList items={overviewItems(s)} /></PageCard>
+                            {detailCards.slice(0, 1).map(detailCard)}
+                            {leadTexts.map(textCard)}
+                            {stepsFields.map((f) => (
+                                <PageCard key={f.key} icon="format_list_numbered" title={`${f.label} (${(values[f.key] ?? []).length})`}><StepsTable steps={values[f.key]} /></PageCard>
                             ))}
-                            {longTexts.map((f) => (
-                                <PageCard key={f.key} icon="notes" title={f.label}><p className="text-ui text-soft whitespace-pre-line">{values[f.key]}</p></PageCard>
-                            ))}
+                            {detailCards.slice(1).map(detailCard)}
+                            {mainTexts.filter((f) => !leadTexts.includes(f)).map(textCard)}
                         </>
                     )}
                     {children.map((t) => tab === `child:${t.key}` && (
@@ -214,7 +229,7 @@ export default function RecordProfile({ projectId, definition, recordType, recor
                             spent={spent} peopleById={peopleById} canAdd={canAddChild} onAdd={() => addChild(performanceType)}
                             onOpen={(row) => setOpenChild({ type: performanceType, record: row })} />
                     )}
-                    {tab === "view:files" && <CampaignFilesView record={record} canEdit={canEdit && !isArchived} peopleById={peopleById} />}
+                    {tab === "view:files" && <CampaignFilesView record={record} canEdit={canEdit && !isArchived} peopleById={peopleById} {...filesViewText(recordType)} />}
                     {tab === "follow_ups" && (
                         <PageCard className="!p-0 overflow-hidden">
                             <FollowUpsList record={record} config={workItems} tasks={followUps} people={people} peopleById={peopleById} columns={columns}
@@ -237,12 +252,27 @@ export default function RecordProfile({ projectId, definition, recordType, recor
                             </Select>
                         </PageCard>
                     )}
-                    <PageCard icon="monitoring" title="Engagement Summary">
+                    {asideSections.map((s) => {
+                        const texts = longTexts.filter((f) => sectionOf(f) === s.key)
+                        return texts.length > 0 && (
+                            <PageCard key={s.key} icon={s.icon} title={s.label}>
+                                <div className="space-y-3">
+                                    {texts.map((f) => (
+                                        <div key={f.key}>
+                                            <h4 className="text-small font-semibold text-white">{f.label}</h4>
+                                            <p className="mt-1 text-small text-soft whitespace-pre-line">{values[f.key]}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </PageCard>
+                        )
+                    })}
+                    {hasEngagement && <PageCard icon="monitoring" title="Engagement Summary">
                         <div className="grid grid-cols-2 gap-2">
                             {children.map((t) => <Stat key={t.key} icon={t.icon} value={isChildLoading ? "…" : rowsOf(t.key).length} label={t.plural} />)}
                             {hasFollowUps && <Stat icon="event_upcoming" value={followUps.filter((f) => isOpenStatus(f.status)).length} label={`Open ${workPlural.toLowerCase()}`} />}
                         </div>
-                    </PageCard>
+                    </PageCard>}
                     {hasFollowUps && (
                         <PageCard icon="event" title={`Next ${workLabel}`}>
                             {nextFollowUp ? (

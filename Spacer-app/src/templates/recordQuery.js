@@ -4,7 +4,8 @@
 import { columnFields } from "./templateEngine.js"
 
 export const PAGE_SIZE = 25
-const FILTERABLE_TYPES = new Set(["choice", "user"])
+// A record or business-unit field filters by the picked record's id (a test case's category)
+const FILTERABLE_TYPES = new Set(["choice", "user", "record", "businessUnit"])
 
 /** Where a field's value is: its own column, or a path into `fields` */
 export function fieldPath(recordType, key) {

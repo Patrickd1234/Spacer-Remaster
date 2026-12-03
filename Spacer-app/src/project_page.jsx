@@ -1471,6 +1471,7 @@ function ProjectPage() {
                             canManage={canDeleteProject === true}
                             tasks={project_tasks}
                             onTaskCreated={addCreatedFollowUp}
+                            onOpenTab={setActiveTab}
                         />
                     )}
                     {/* Summary Tab: like Jira's project summary (projectSummary/) */}

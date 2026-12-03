@@ -8,20 +8,26 @@ import { RECORD_FIELDS, failed } from "../templatesData"
 // update, so they're capped and the screens say so when the cap is reached
 export const BI_LIMIT = 5000
 
-/** The workspace's periods and units (archived ones too, so old values keep their names) and the organization's team spaces */
-export async function fetchRecordRefs(projectId, organizationId) {
+/**
+ * The workspace's records that fields point at (periods and units for BI,
+ * categories and modules for QA; archived ones too, so old values keep their
+ * names) and the organization's team spaces
+ */
+export async function fetchRecordRefs(projectId, organizationId, recordTypes = ["period", "unit"]) {
     const [records, teams] = await Promise.all([
-        supabase.from("template_records").select(RECORD_FIELDS)
-            .eq("project_id", projectId).in("record_type", ["period", "unit"]).limit(BI_LIMIT),
+        recordTypes.length
+            ? supabase.from("template_records").select(RECORD_FIELDS)
+                .eq("project_id", projectId).in("record_type", recordTypes).limit(BI_LIMIT)
+            : Promise.resolve({ data: [], error: null }),
         organizationId
             ? supabase.from("team_spaces").select("id, name").eq("organization_id", organizationId).order("name")
             : Promise.resolve({ data: [], error: null }),
     ])
     const error = records.error || teams.error
-    if (error) return { data: { periods: [], units: [], teamSpaces: [] }, error: failed(error, "Loading periods and business units", "Couldn't load the periods and business units.") }
+    if (error) return { data: { periods: [], units: [], records: [], teamSpaces: [] }, error: failed(error, "Loading the lists to pick from", "Couldn't load the lists to pick from.") }
     const rows = records.data ?? []
     return {
-        data: { periods: rows.filter((r) => r.record_type === "period"), units: rows.filter((r) => r.record_type === "unit"), teamSpaces: teams.data ?? [] },
+        data: { periods: rows.filter((r) => r.record_type === "period"), units: rows.filter((r) => r.record_type === "unit"), records: rows, teamSpaces: teams.data ?? [] },
         error: null,
     }
 }

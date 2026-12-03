@@ -26,6 +26,9 @@ const SENTENCES = {
     priority_changed: (s) => <>set <Strong>{s.title}</Strong> to <Tag>{s.priority}</Tag> priority</>,
     file_added: (s) => <>uploaded <Strong>{s.name}</Strong></>,
     file_removed: (s) => <>deleted the file <Strong>{s.name}</Strong></>,
+    // A template record's files (migration 20261202130000)
+    file_renamed: (s) => <>renamed <Strong>{s.old_name}</Strong> to <Strong>{s.name}</Strong></>,
+    file_moved: (s) => <>moved <Strong>{s.name}</Strong> {s.folder ? <>to <Strong>{s.folder}</Strong></> : "out of its folder"}</>,
     sprint_started: (s) => (
         <>started <Strong>{s.name}</Strong> with {s.totalTasks} task{s.totalTasks === 1 ? "" : "s"}{s.committedPoints > 0 && ` (${s.committedPoints} pts)`}</>
     ),

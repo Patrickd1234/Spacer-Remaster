@@ -2,14 +2,24 @@ import Select from "../../components/Select"
 import { Button } from "../../components/ui"
 import { EARLIEST_DATE, LATEST_DATE } from "../../dateLimits"
 import { inputClass } from "../templateClasses"
-import { followUpTitle } from "../templateRecordView"
+import { followUpTitle, reviewOnEditRule } from "../templateRecordView"
 import RecordFieldInput from "./RecordFieldInput"
 
-/** "Someone else saved this" and "this email is already used" above a record form */
-export function RecordFormNotices({ form, recordType, onOpenRecord }) {
+/**
+ * "Someone else saved this", "this email is already used" and "saving sends
+ * this approved test case back for review" above a record form
+ */
+export function RecordFormNotices({ form, recordType, onOpenRecord, canManage = false }) {
     const duplicateLabel = form.duplicateRule && recordType.fields.find((f) => f.key === form.duplicateRule.field)?.label.toLowerCase()
+    const review = form.isReadOnly ? null : reviewOnEditRule(recordType, form.loaded, canManage)
     return (
         <>
+            {review && (
+                <div role="note" className="flex items-start gap-2 rounded-lg border border-info/40 bg-info/10 px-3 py-2 text-small text-info">
+                    <span className="material-symbols-outlined text-[18px] leading-5" aria-hidden="true">rate_review</span>
+                    <span>{review.message}</span>
+                </div>
+            )}
             {form.isStale && (
                 <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-small text-warning">
                     <span className="flex-1 min-w-[200px]">Someone else saved this record after you opened it. Reload to see their version; your unsaved changes will be lost.</span>

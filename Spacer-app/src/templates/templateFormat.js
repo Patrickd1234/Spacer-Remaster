@@ -33,6 +33,8 @@ export function valueText(field, value, peopleById = new Map(), refLabels = new 
         case "choice": return optionOf(field, value)?.label ?? String(value)
         case "multichoice": return value.map((v) => optionOf(field, v)?.label ?? v).join(", ")
         case "tags": return value.join(", ")
+        // Test steps in full, for exports: "1. Open the page → The page shows"
+        case "steps": return value.map((s, i) => `${i + 1}. ${s.action}${s.data ? ` [${s.data}]` : ""} → ${s.expected}`).join("\n")
         case "user": return peopleById.get(value)?.name ?? "Someone outside the workspace"
         case "date": {
             const [year, month, day] = String(value).slice(0, 10).split("-").map(Number)

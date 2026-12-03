@@ -96,7 +96,7 @@ export const SUMMARY_LIMIT = 2000
 /** The newest open records (at most SUMMARY_LIMIT), for the Overview and Reports counts */
 export async function fetchWorkspaceSummary(projectId) {
     const { data, error } = await supabase.from("template_records")
-        .select("id, record_type, record_key, title, status, parent_record_id, fields, created_at, archived_at")
+        .select("id, record_type, record_key, title, status, owner_id, parent_record_id, fields, created_at, updated_at, archived_at")
         .eq("project_id", projectId).is("archived_at", null)
         .order("created_at", { ascending: false }).limit(SUMMARY_LIMIT)
     if (error) return { data: [], error: failed(error, "Loading the overview", "Couldn't load the overview.") }
@@ -195,6 +195,22 @@ export async function fetchChildDates(projectId, recordTypeKey, parentIds) {
 }
 
 /** A record's history, newest first: activity_log rows with who did it */
+/**
+ * How many open records of a type point at each of the given records through
+ * one field (a category's test cases): a Map of record id -> count. Reads only
+ * that field of the matching records.
+ */
+export async function fetchLinkedCounts(projectId, recordTypeKey, fieldKey, ids) {
+    const { data, error } = await supabase.from("template_records")
+        .select(`linked:fields->>${fieldKey}`)
+        .eq("project_id", projectId).eq("record_type", recordTypeKey).is("archived_at", null)
+        .in(`fields->>${fieldKey}`, ids).limit(SUMMARY_LIMIT)
+    if (error) return { data: new Map(), error: failed(error, "Counting linked records", "Couldn't count the linked records.") }
+    const counts = new Map()
+    for (const row of data ?? []) counts.set(row.linked, (counts.get(row.linked) ?? 0) + 1)
+    return { data: counts, error: null }
+}
+
 export async function fetchRecordHistory(recordId) {
     const { data, error } = await supabase.from("activity_log")
         .select("id, action, prior_state, new_state, created_at, actor:users(name)")

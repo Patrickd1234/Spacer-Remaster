@@ -12,8 +12,42 @@ const TAG_MAX_LENGTH = 40
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const PHONE = /^\+?[0-9 ()\-.]{5,25}$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const LIST_TYPES = new Set(["tags", "multichoice"])
+const LIST_TYPES = new Set(["tags", "multichoice", "steps"])
 const IMAGE_PATH = /^[0-9a-f-]{36}\/covers\/[A-Za-z0-9._-]{1,120}$/
+// A record's fields as stored can be at most this big (template_record_check)
+export const MAX_FIELDS_BYTES = 16384
+
+// A test case's steps (field type "steps"): the database checks the same limits
+export const STEP_LIMITS = { action: 500, data: 300, expected: 500, maxItems: 30 }
+export const EMPTY_STEP = { action: "", data: "", expected: "" }
+
+/**
+ * Steps as stored: trimmed, without rows left completely empty, and without
+ * empty test data. Anything that isn't a list reads as no steps.
+ */
+export function normalizeSteps(value) {
+    if (!Array.isArray(value)) return []
+    return value
+        .map((step) => ({
+            action: String(step?.action ?? "").trim(),
+            data: String(step?.data ?? "").trim(),
+            expected: String(step?.expected ?? "").trim(),
+        }))
+        .filter((step) => step.action || step.data || step.expected)
+        .map(({ data, ...rest }) => (data ? { ...rest, data } : rest))
+}
+
+function stepsProblem(field, steps) {
+    const max = field.maxItems ?? STEP_LIMITS.maxItems
+    if (steps.length > max) return `${field.label} can have at most ${max} steps.`
+    for (const [i, step] of steps.entries()) {
+        const n = i + 1
+        if (!step.action || step.action.length > STEP_LIMITS.action) return `Step ${n} needs an action (at most ${STEP_LIMITS.action} characters).`
+        if (!step.expected || step.expected.length > STEP_LIMITS.expected) return `Step ${n} needs an expected result (at most ${STEP_LIMITS.expected} characters).`
+        if ((step.data ?? "").length > STEP_LIMITS.data) return `Step ${n}'s test data can be at most ${STEP_LIMITS.data} characters.`
+    }
+    return null
+}
 
 // Which definition keys name a field stored in its own column, and the column
 const COLUMN_OF = { titleField: "title", statusField: "status", ownerField: "owner_id", occurredAtField: "occurred_at" }
@@ -79,6 +113,10 @@ export function recordValues(recordType, row) {
 }
 
 const cleanValue = (field, value) => {
+    if (field.type === "steps") {
+        const steps = normalizeSteps(value)
+        return steps.length ? steps : null
+    }
     if (isEmptyValue(value)) return null
     if (typeof value === "string") return field.type === "datetime" ? new Date(value).toISOString() : value.trim()
     if (field.type === "tags") return value.map((t) => String(t).trim())
@@ -114,7 +152,7 @@ function typeProblem(field, value) {
         case "user": return UUID.test(String(value)) ? null : "Pick someone from the list."
         // Another record of the workspace / a team space or unit record (the database checks they exist)
         case "record": return UUID.test(String(value)) ? null : `Pick a ${label.toLowerCase()} from the list.`
-        case "businessUnit": return UUID.test(String(value)) ? null : "Pick a business unit from the list."
+        case "businessUnit": return UUID.test(String(value)) ? null : `Pick a ${label.toLowerCase()} from the list.`
         // A picture uploaded to the workspace folder of the private bucket (the database also checks the workspace)
         case "image": return IMAGE_PATH.test(String(value)) ? null : `${label} must be an image uploaded to this workspace.`
         case "number": {
@@ -123,6 +161,7 @@ function typeProblem(field, value) {
             if (number < (field.min ?? 0)) return `${label} can't be below ${field.min ?? 0}.`
             return field.max !== undefined && number > field.max ? `${label} can be at most ${field.max}.` : null
         }
+        case "steps": return stepsProblem(field, value)
         case "tags": {
             const max = field.maxItems ?? DEFAULT_MAX_TAGS
             if (value.length > max) return `${label} can have at most ${max} items.`
@@ -154,7 +193,8 @@ const RULES = {
 export function validateRecord(recordType, values) {
     const problems = {}
     for (const field of recordType.fields) {
-        const value = values[field.key]
+        // Steps left completely empty don't count (a blank row in the editor)
+        const value = field.type === "steps" ? normalizeSteps(values[field.key]) : values[field.key]
         const problem = isEmptyValue(value)
             ? (field.required ? `${field.label} is required.` : null)
             : typeProblem(field, value)
@@ -164,7 +204,21 @@ export function validateRecord(recordType, values) {
         const broken = RULES[rule.type]?.(rule, values)
         if (broken && !problems[broken[0]]) problems[broken[0]] = broken[1]
     }
+    if (Object.keys(problems).length === 0) {
+        const sizeProblem = oversizeProblem(recordType, values)
+        if (sizeProblem) problems[sizeProblem[0]] = sizeProblem[1]
+    }
     return problems
+}
+
+// The database refuses a record whose fields take more than 16 KB; say so
+// beside the biggest field before sending (long steps are the usual cause)
+function oversizeProblem(recordType, values) {
+    const { fields } = toRecordRow(recordType, values)
+    const size = new TextEncoder().encode(JSON.stringify(fields)).length
+    if (size <= MAX_FIELDS_BYTES) return null
+    const [biggest] = Object.entries(fields).sort((a, b) => JSON.stringify(b[1]).length - JSON.stringify(a[1]).length)
+    return [biggest[0], `This ${recordType.label.toLowerCase()} is too long to save (at most 16 KB in all). Shorten this field.`]
 }
 
 const BUILT_IN_OVERFLOW = [

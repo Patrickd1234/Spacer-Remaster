@@ -6,13 +6,13 @@ import { recordTypeOf } from "../templateEngine"
 import { PAGE_SIZE } from "../recordQuery"
 import { rowValue, valueText } from "../templateFormat"
 import { childTypesOf, lastInteractionByParent, nextFollowUpByRecord, recordsToCsv } from "../templateRecordView"
-import { fetchRecords, fetchRecordChoices, fetchRecord, fetchChildDates, fetchRecordsForExport } from "../templatesData"
+import { fetchRecords, fetchRecordChoices, fetchRecord, fetchChildDates, fetchRecordsForExport, fetchLinkedCounts } from "../templatesData"
 import useRecordRoute from "../useRecordRoute"
 import useSignedUrls from "../useSignedUrls"
 import { FieldValue } from "./TemplateParts"
 import RecordFormPanel from "./RecordFormPanel"
 import { downloadCsv } from "../downloadCsv"
-import { useRecordRefs } from "../bi/recordRefsContext"
+import { referencedRecordTypes, useRecordRefs } from "../bi/recordRefsContext"
 
 const SEARCH_DELAY_MS = 250
 const filterClass = "h-8 rounded-lg border border-line bg-panel px-2.5 text-small text-soft"
@@ -88,6 +88,19 @@ export default function RecordsTab({ projectId, definition, recordTypeKey, peopl
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [projectId, rowIds])
 
+    // Counts of the records that point at the rows on this page (a category's test cases)
+    const countColumns = recordType?.countColumns ?? []
+    const [linkedCounts, setLinkedCounts] = useState({ key: null, byColumn: {} })
+    useEffect(() => {
+        if (countColumns.length === 0 || !rowIds) return undefined
+        let active = true
+        Promise.all(countColumns.map((c) => fetchLinkedCounts(projectId, c.recordType, c.field, rowIds.split(",")).then(({ data }) => [c.key, data])))
+            .then((pairs) => { if (active) setLinkedCounts({ key: rowIds, byColumn: Object.fromEntries(pairs) }) })
+        return () => { active = false }
+    // countColumns come from the definition, which doesn't change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [projectId, rowIds])
+
     useEffect(() => {
         if (!parentType) return undefined
         let active = true
@@ -118,6 +131,14 @@ export default function RecordsTab({ projectId, definition, recordTypeKey, peopl
         if (task) onTaskCreated?.(task)
         setPanel(null)
         setReloadKey((k) => k + 1)
+        // A new category or module is then offered by the pickers that point at it
+        if (referencedRecordTypes(definition).includes(recordType.key)) refs.reload()
+    }
+    // Options of a filter: people, the records a record field points at, or the choices
+    const filterOptions = (field) => {
+        if (field.type === "user") return people.map((p) => ({ value: p.id, label: p.name }))
+        if (field.type === "record" || field.type === "businessUnit") return refs.optionsFor(field)
+        return field.options
     }
     const canAdd = canEdit && !showArchived && (!parentType || parentChoices.length > 0)
     const hasPage = Boolean(recordType.page)
@@ -125,9 +146,13 @@ export default function RecordsTab({ projectId, definition, recordTypeKey, peopl
     const addRecord = () => (hasPage ? route.openNew(recordType.key) : setPanel({ record: null }))
     const nextFollowUps = nextFollowUpByRecord(tasks)
     const lastInteractions = childDates.key === rowIds ? childDates.last : new Map()
+    const counts = linkedCounts.key === rowIds ? linkedCounts.byColumn : {}
     const derivedColumns = [
+        // How many open records point at each row (a category's test cases)
+        ...countColumns.map((c) => ({ key: c.key, label: c.label, valueOf: (row) => (counts[c.key] ? counts[c.key].get(row.id) ?? 0 : "…") })),
         ...(derived.includes("last_interaction") && childType ? [{ key: "last_interaction", label: `Last ${childType.label.toLowerCase()}`, valueOf: (row) => dateText(lastInteractions.get(row.id)) }] : []),
         ...(derived.includes("next_follow_up") ? [{ key: "next_follow_up", label: `Next ${(definition.followUps?.label ?? "follow-up").toLowerCase()}`, valueOf: (row) => dateText(nextFollowUps.get(row.id)?.due_date) }] : []),
+        ...(derived.includes("last_updated") ? [{ key: "last_updated", label: "Last updated", valueOf: (row) => (row.updated_at ? valueText({ type: "datetime" }, row.updated_at) : "—") }] : []),
     ]
     const exportCsv = async () => {
         setExportState({ isExporting: true, message: null })
@@ -155,7 +180,7 @@ export default function RecordsTab({ projectId, definition, recordTypeKey, peopl
                 {filterFields.map((field) => (
                     <Select key={field.key} aria-label={field.label} className={filterClass} value={filters[field.key] ?? ""} onChange={(e) => changeFilter(field.key, e.target.value)}>
                         <option value="">{field.label}: all</option>
-                        {(field.type === "user" ? people.map((p) => ({ value: p.id, label: p.name })) : field.options).map((o) => (
+                        {filterOptions(field).map((o) => (
                             <option key={o.value} value={o.value}>{o.label}</option>
                         ))}
                     </Select>

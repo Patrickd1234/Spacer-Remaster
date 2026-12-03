@@ -33,11 +33,13 @@ const th = "px-4 py-2 font-medium whitespace-nowrap"
 const td = "px-4 py-2.5 whitespace-nowrap"
 
 /**
- * A campaign's Files tab (the design's asset library): folders one level
- * deep, upload (several at once, or dropped on the list), search, a type
- * filter, sorting, and per row open, move and delete.
+ * A record's files tab (a campaign's asset library, a test case's
+ * attachments): folders one level deep, upload (several at once, or dropped
+ * on the list), search, a type filter, sorting, and per row open, move and
+ * delete. `title`, `description` and `takers` (in "isn't a kind of file
+ * campaigns take") name what the files are for.
  */
-export default function CampaignFilesView({ record, canEdit, peopleById }) {
+export default function CampaignFilesView({ record, canEdit, peopleById, title = "Campaign Files", description = "Creative assets, documents and campaign resources.", takers = "campaigns" }) {
     const [state, setState] = useState({ key: null, folders: [], files: [], error: null })
     const [reloadKey, setReloadKey] = useState(0)
     const [folderId, setFolderId] = useState(null)
@@ -68,7 +70,7 @@ export default function CampaignFilesView({ record, canEdit, peopleById }) {
         const problems = []
         for (const [index, file] of files.entries()) {
             setUploading(`${index + 1} of ${files.length}`)
-            const issue = checkCampaignFile(file, await readFirstBytes(file))
+            const issue = checkCampaignFile(file, await readFirstBytes(file), takers)
             if (issue) { problems.push(issue); continue }
             const { error } = await uploadRecordFile({ projectId: record.project_id, recordId: record.id, folderId, file })
             if (error) problems.push(error)
@@ -122,12 +124,12 @@ export default function CampaignFilesView({ record, canEdit, peopleById }) {
             icon="folder"
             title={currentFolder ? (
                 <span className="flex items-center gap-1.5">
-                    <button type="button" className="text-muted hover:text-white cursor-pointer" onClick={() => setFolderId(null)}>Campaign Files</button>
+                    <button type="button" className="text-muted hover:text-white cursor-pointer" onClick={() => setFolderId(null)}>{title}</button>
                     <span className="material-symbols-outlined text-[16px] text-muted" aria-hidden="true">chevron_right</span>
                     {currentFolder.name}
                 </span>
-            ) : "Campaign Files"}
-            description={`Creative assets, documents and campaign resources. Up to ${FILE_MAX_MB} MB a file.`}
+            ) : title}
+            description={`${description} Up to ${FILE_MAX_MB} MB a file.`}
             className="overflow-hidden"
             action={canEdit && (
                 <span className="flex flex-wrap gap-2">

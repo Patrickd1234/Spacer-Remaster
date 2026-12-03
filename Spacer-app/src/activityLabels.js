@@ -58,6 +58,10 @@ export function describeActivity(row) {
         case "template_record:created": return { title: `Added ${s.record_key || "a record"} ${quoted(s.title)}`, icon: "note_add", badge: "Records" };
         case "template_record:updated": return { title: `Updated ${s.record_key || "a record"} ${quoted(s.title)}`, icon: "edit_note", badge: "Records" };
         case "template_record:archived": return { title: `Archived ${s.record_key || "a record"} ${quoted(s.title)}`, icon: "archive", badge: "Records" };
+        case "template_record:file_added": return { title: `Added ${quoted(s.name)} to ${s.record_key || "a record"}`, icon: "upload_file", badge: "Files" };
+        case "template_record:file_removed": return { title: `Removed ${quoted(s.name)} from ${s.record_key || "a record"}`, icon: "scan_delete", badge: "Files" };
+        case "template_record:file_renamed": return { title: `Renamed ${quoted(s.old_name)} to ${quoted(s.name)} on ${s.record_key || "a record"}`, icon: "drive_file_rename_outline", badge: "Files" };
+        case "template_record:file_moved": return { title: `Moved ${quoted(s.name)} ${s.folder ? `to ${s.folder}` : "out of its folder"} on ${s.record_key || "a record"}`, icon: "drive_file_move", badge: "Files" };
         case "template_record:restored": return { title: `Restored ${s.record_key || "a record"} ${quoted(s.title)}`, icon: "unarchive", badge: "Records" };
         default: return { title: `${row.action.replace(/_/g, " ")} ${row.entity_type}`, icon: "history", badge: "Activity" };
     }

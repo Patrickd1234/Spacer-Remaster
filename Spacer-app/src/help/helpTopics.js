@@ -11,6 +11,7 @@ export const HELP_GROUPS = [
     { id: "projects", label: "Project summary", icon: "space_dashboard" },
     { id: "sprints", label: "Sprints", icon: "sprint" },
     { id: "reports", label: "Reports", icon: "bar_chart" },
+    { id: "testcases", label: "Test cases", icon: "fact_check" },
 ]
 
 // The longest `short` the popover is designed for
@@ -250,6 +251,82 @@ export const HELP_TOPICS = [
         formula: "done ÷ all tasks × 100",
         where: "Reports",
         source: "Reports.jsx (metrics)",
+    },
+
+    // Test Case Management (templates/qa/, definitions/qa.test_cases.v1.json)
+    {
+        id: "qa-status",
+        group: "testcases",
+        title: "Test case status",
+        short: "Draft while it's being written, Ready for review when it's done, then Approved, or Obsolete once it no longer applies. Only a workspace manager approves a case or marks it obsolete.",
+        details: [
+            "If someone who isn't a manager changes an approved case (its steps, its title or any detail), it goes back to Ready for review, so a manager approves the changed version. Assigning it to someone doesn't count, and a manager's own changes keep it Approved.",
+            "The status is about the test case itself, not about running it: Test Case Management doesn't record test runs or results.",
+            "Obsolete cases still count in the status breakdown but not in the design coverage, because they're no longer used.",
+        ],
+        where: "Test Case Management: Overview, Test Cases and each test case",
+        source: "definitions/qa.test_cases.v1.json (status, managerOnlyValues and reviewOnEdit rules)",
+    },
+    {
+        id: "qa-scenario-types",
+        group: "testcases",
+        title: "Scenario types",
+        short: "Positive: valid input the system should accept. Negative: invalid input or use it should refuse safely. Edge case: values at or just past a limit. End-to-end: a whole journey across several features.",
+        where: "Test Case Management: Overview and each test case",
+        source: "templates/qa/qaMetrics.js (coverage)",
+    },
+    {
+        id: "qa-techniques",
+        group: "testcases",
+        title: "Test design techniques",
+        short: "How the test values were chosen, using the ISTQB Foundation Level (v4.0) techniques, such as equivalence partitioning, boundary value analysis, decision tables, state transitions and experience-based ones.",
+        details: [
+            "Equivalence partitioning (EP): split the inputs into partitions the system should treat the same way, and test at least one value from each, valid and invalid.",
+            "Boundary value analysis (BVA): test the edges of ordered partitions. In 2-value BVA that's each boundary value and its closest neighbour in the next partition, for example the minimum amount and one cent below it.",
+            "Decision table testing: one test per combination of conditions (a column of the table) and the action it should lead to.",
+            "State transition testing: the states something moves through (a card: active, frozen), the valid transitions between them, and invalid ones that must be refused.",
+            "Error guessing, checklist-based and exploratory testing are the experience-based techniques: tests from known kinds of mistakes, from a checklist, or designed while testing.",
+        ],
+        where: "Test Case Management: Overview and each test case",
+        source: "ISTQB CTFL syllabus v4.0, sections 4.2 and 4.4",
+    },
+    {
+        id: "qa-test-types",
+        group: "testcases",
+        title: "Test types and levels",
+        short: "Test type: what's tested, functional behaviour, a quality characteristic (security, performance efficiency, usability, compatibility, reliability) or a change (confirmation, regression). Test level: component to acceptance.",
+        details: [
+            "The quality characteristics are those of ISO/IEC 25010, which the ISTQB syllabus uses for non-functional testing.",
+            "Confirmation testing re-runs a test that found a defect once the defect is fixed; regression testing checks that a change didn't break something else.",
+            "The levels follow the ISTQB syllabus: component, component integration, system, system integration and acceptance testing.",
+        ],
+        where: "Each test case",
+        source: "ISTQB CTFL syllabus v4.0, sections 2.2.1 to 2.2.3",
+    },
+    {
+        id: "qa-coverage",
+        group: "testcases",
+        title: "Design coverage",
+        short: "How many test cases in use (not Obsolete) are of each scenario type and use each design technique. A row at 0 is a gap: no case covers it yet.",
+        details: [
+            "A test case can use several techniques, so the technique counts can add up to more than the number of cases.",
+            "Coverage here counts test cases, not requirements: it shows how the cases were designed, not how much of the product they test.",
+        ],
+        where: "Test Case Management: Overview",
+        source: "templates/qa/qaMetrics.js (qaSummary)",
+    },
+    {
+        id: "qa-starter-set",
+        group: "testcases",
+        title: "Fintech starter set",
+        short: "Ready-made test cases for common fintech features (sign-in, onboarding, payments, statements, cards, security and APIs), added as Draft for your team to review against its own requirements.",
+        details: [
+            "Limits the product decides, such as the minimum transfer amount or the failed sign-in limit, are written as names in angle brackets, never as made-up numbers. Fill them in from your requirements before approving a case.",
+            "The cases name the public references they follow: the ISTQB syllabus, OWASP Top 10 2021, PCI DSS v4.0, the IBAN and currency standards, and the HTTP status codes.",
+            "Adding the set again only adds cases, categories and modules whose names the workspace doesn't have yet.",
+        ],
+        where: "Test Case Management: Overview",
+        source: "templates/qa/fintechStarterSet.js",
     },
 ]
 

@@ -71,7 +71,7 @@ export default function RecordFormPanel({ projectId, recordType, parentType = nu
                 </div>
 
                 <div className="flex-1 overflow-y-auto px-5 py-4 space-y-6">
-                    <RecordFormNotices form={form} recordType={recordType} onOpenRecord={onOpenRecord} />
+                    <RecordFormNotices form={form} recordType={recordType} onOpenRecord={onOpenRecord} canManage={canManage} />
                     {parentType && !fixedParentId && <ParentPicker form={form} parentType={parentType} choices={parentChoices} />}
                     {formSections(recordType).map((section) => (
                         <div key={section.key} className="space-y-4">

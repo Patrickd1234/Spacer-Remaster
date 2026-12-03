@@ -29,6 +29,15 @@ The flow follows Jira (project templates) and monday.com (board templates): pick
 | Reporting periods (2 Dec 2026, T4) | **Fully custom.** BI defines each period by hand: name, start, end, and type (month, quarter, year or other). Periods of one type must not overlap. Targets and actuals are per KPI and period. |
 | KPI permissions (2 Dec 2026, T4) | Anyone who can edit the workspace adds KPIs and sets targets. **Actuals are recorded by the KPI's owner or a workspace manager.** Everyone with access views. Every change is in history. |
 | BI Overview cards (2 Dec 2026, T4) | **Overall achievement with On Track / At Risk / Below counts, then up to 4 KPIs the workspace pins.** Never adds up KPIs with different units or currencies. |
+| QA template scope (2 Dec 2026, T6) | **Test Case Management first**, from the QA spec PDF "Circle Corp QA Template 1: Test Case Management" (7 screens). No test runs or bug tracking in it, as the spec says. |
+| Test case status (2 Dec 2026, T6) | **Draft → Ready for review → Approved → Obsolete**; no Pass/Fail (that's test execution). |
+| Test steps (2 Dec 2026, T6) | **An ordered list on the test case**, each step with an action, optional test data and an expected result (at most 30). |
+| Project / module / category (2 Dec 2026, T6) | **Project = a Team Space**; **modules and categories are their own small lists** the workspace adds to (like BI business units). |
+| Test case ID (2 Dec 2026, T6) | **TC-001**, numbered per workspace (more digits past 999). |
+| QA permissions (2 Dec 2026, T6) | Anyone who can edit the workspace writes and edits test cases; **only a workspace manager approves a case or marks it obsolete**. |
+| Editing an approved test case (3 Dec 2026, T6) | **A change by someone who isn't a manager sends it back to Ready for review** (title, any detail or step; assigning it to someone doesn't count). A manager's own changes keep it Approved. The database applies it (`reviewOnEdit` rule); the edit form says so beforehand. |
+| Attachments (3 Dec 2026, T6) | **Can be added on the Create form** (kept until the case is saved, then uploaded), and **adding or removing one shows in the History**. |
+| ISTQB and fintech (2 Dec 2026, T6) | The user asked for an **ISTQB-standard** way, without hallucinations, covering top-priority **fintech** tests: positive and negative paths, edge cases, BVA, EP, security, API validations and E2E scenarios. Each case records its scenario type, ISTQB CTFL v4.0 design techniques, test type, test level and interface, and a **fintech starter set** of reviewed examples can be added from the Overview. Product limits are never invented: the set names them (<minimum transfer amount>) for the team to fill in. |
 | BI reports and export (2 Dec 2026, T4) | **A saved report keeps its period, business units and filters and shows a printable page** (browser Print to PDF); tables export as CSV; shared in-app. A designed PDF layout is later. |
 
 Calls made without asking (smallest reasonable reading; easy to change because they live in the definition):
@@ -77,7 +86,7 @@ The definition JSON lives once in `src/templates/definitions/` and is copied int
 | T3b | Campaign files with folders and the cover image | Done (9f5b7d0), applied |
 | T4 | Business Performance Dashboard: KPIs, business units, custom periods, targets, actuals (add-only, typed or CSV), the seven designed screens, saved reports with CSV and print; formulas and thresholds as decided in section 1 | Built (section 10); migration dry-run OK, **not applied** |
 | T5 | Executive Reporting: the nine designed screens, review and approval, versions, in-app distribution | Planned |
-| T6 | QA: Project Task Tracker, Test Case Template, Test Execution Tracker (needs screen designs first) | Planned |
+| T6 | QA: **Test Case Management** (section 11) first; then Project Task Tracker and Test Execution Tracker (need screen designs) | Test Case Management built; migration dry-run OK, **not applied** |
 | T7 | QA: QA Test Plan, Release Readiness Checklist | Planned |
 
 Each milestone: tests first for the rules and calculations, migration dry-run on live inside a rolled-back transaction, `/code-review`, then a commit; this file and `DEVELOPMENT_LOG.md` updated in the same change.
@@ -87,7 +96,7 @@ Each milestone: tests first for the rules and calculations, migration dry-run on
 | Needed by | Question |
 |---|---|
 | T5 | Who reviews and approves executive reports; one reviewer or several in turn; whether "Changes Requested" is a status (the BI spec has it, the Spacer spec doesn't); email or in-app distribution; export format. |
-| T6 | Screen designs for the QA templates; whether a failed test must link a defect; who may approve a release and whether people may approve their own. |
+| T6 | Screen designs for the other QA templates; whether a failed test must link a defect; who may approve a release and whether people may approve their own. |
 | All | File type and size limits, retention and archive rules. |
 
 ## 6. How it fits together (T1)
@@ -196,3 +205,36 @@ Screens (`src/templates/bi/`), all seven designed ones:
 Charts (`BiCharts.jsx`) draw at their real width with one axis, a legend for two series, a dashed 100% line for achievement, and a readout on hover or keyboard focus. Tabs reload when you come back from a record page.
 
 **Evidence**: each actual can have evidence files (the KPI's owner or a workspace manager adds them in KPI Details → Activity Log; stored with the actual like campaign files, up to 25 MB, same file types). **Restoring** an archived KPI, period or target is checked against the others again (`template_record_check_others()`): a 5th pin, an overlapping period or a second target for the period is refused with the usual message.
+
+## 11. Test Case Management (T6, first QA template)
+
+Migration `supabase/migrations/20261202130000_qa_test_cases.sql` (rollback in `supabase/rollback/`). **Not applied yet.**
+
+Everything is a template record (definition `src/templates/definitions/qa.test_cases.v1.json`):
+
+| Record type | What | Rules |
+|---|---|---|
+| `testcase` (TC-001) | Title, description, project (a Team Space), module, category, priority, requirement / user story; **steps**; scenario type, design techniques, test type, test level, tested through (UI, API, database, batch); status, assignee, estimated time, environment; preconditions, postconditions | Steps: 1 to 30, each with an action and an expected result (500 characters), test data optional (300). Approved and Obsolete only by a workspace manager. |
+| `category` (CAT-n) | Name, description, project | |
+| `module` (MOD-n) | Name, description, project | |
+
+New in the database: the `steps` field type in `template_record_check()`; the `managerOnlyValues` rule in `template_records_type_rules()` (on a new record, or when the value changes); the `reviewOnEdit` rule there (an Approved case whose title, fields, parent or date a non-manager changes is set to Ready for review; the status column only); `project_files_log_record_activity()`, an after insert / delete / update of name or folder trigger on `project_files` that logs `file_added`, `file_removed`, `file_renamed` (with `old_name`) and `file_moved` (with the folder's name, null when moved out) on the record (`entity_type` template_record, `new_state` with the file name; skipped when the record, workspace or organization is being deleted); `keyDigits` in `template_records_before_insert()` (TC-001). A business-unit field that's refused now names itself ("Pick a project (team space) from the list."). The functions were generated from their BI versions, changing only these (the rollback restores those versions).
+
+**Dry run on live** (2 Dec 2026, in a DO block that ends with an error, so nothing was kept; checked afterwards): a QA workspace on version 1; CAT-1, MOD-1 and TC-001 saved; a step without an expected result, a step with an unknown key, 31 steps and no steps refused; a module given as the category and a category given as the project refused; a manager added an Approved case (TC-002); a member couldn't add an Approved case or approve one, could set Ready and edit an approved case without changing its status; the manager approved it; archive and restore worked; 7 history rows; a campaign (CMP-1) and a BI period (PER-1) still saved unpadded.
+
+Screens (all seven designed ones):
+
+| Screen | What |
+|---|---|
+| Overview (dashboard) | Total, Approved, Ready for review, Draft; the status breakdown; test cases by category; **ISTQB design coverage** (scenario types, techniques, test types, with gaps named); the most recently changed cases; Create test case; **Fintech starter set** (`qa/QaOverview.jsx`, numbers in `qa/qaMetrics.js`) |
+| Test Cases (library) | The generic records table: search, filters by category, module, priority, status, scenario type, test type and assignee (record fields filter now), sorting, paging, export, Last updated |
+| Create / Edit Test Case | The generic full-page form with the definition's sections; the steps editor (`components/StepsField.jsx`: add, move up or down, remove; labels on phones) |
+| Test Case Details | The record page: header with ID, status and description; Project, Module, Category, Priority strip; details, description, the steps table, the ISTQB design, additional information; Conditions beside them (`profileAside`); Attachments tab (record files, as for campaigns); History |
+| Categories, Modules | The generic records table with a **Test cases** count per row (`countColumns`) and Last updated; Archived for managers |
+| Test Case History | Every change with its kind (Created, Status changed, Steps changed, Details updated, Archived, Restored), the changes line by line (steps step by step), filters by kind and date range, 20 a page (`components/RecordHistory.jsx`, used by every template) |
+
+**Fintech starter set** (`qa/fintechStarterSet.js`, 26 cases, 7 categories, 12 modules): sign-in, two-factor codes, lockout, idle timeout, registration and the minimum age, identity verification states, transfers (valid, over the balance, minimum and maximum, decimal places, a decision table of approval rules, duplicate requests, IBAN check digits, a rejected payment reversed end to end), history date filters, statements, card freeze and masking, access control and injection (OWASP Top 10 2021), and the payment and account APIs (invalid requests, authentication, rate limit). Each names its ISTQB technique and the public reference it follows; boundaries the product decides are names in angle brackets, never made-up numbers. Added as Draft, skipping titles, categories and modules the workspace already has (`qa/starterPlan.js`, `qa/qaData.js`).
+
+Engine additions any template can use: the `steps` field type, `keyDigits`, `managerOnlyValues`, `countColumns`, the `last_updated` derived column, filters on record and Team Space fields, `profileAside` sections, and pickers for any record type a field points at (`referencedRecordTypes()`; BI still loads periods and units).
+
+Fixed on 3 Dec 2026 (the earlier gaps): an approved case edited by a non-manager goes back to Ready for review; attachments can be added on the Create form (`components/PendingFilesCard.jsx`, `pendingFiles.js`: at most 10, checked like any record file, uploaded one by one after the save; any that fail are named on the new case's page); adding and removing files is in the History ("Attachments changed") and the project's activity. The Attachments tab is titled "Test Case Attachments" (it said "Campaign Files"). Dry run on live repeated (3 Dec 2026): a member assigning an approved case kept it Approved; a member's edit set it to Ready; a manager's edit kept it Approved; a member moving it to Draft with an edit kept Draft; a file added and removed logged both with the member as actor; deleting a workspace with a file on a record still worked; nothing kept. Renaming a file and moving it in or out of a folder are in the History too (user asked, 3 Dec 2026; dry run: rename, move in, rename + move out in one update (two rows), delete, all logged with the member as actor; an update that keeps the name logged nothing).

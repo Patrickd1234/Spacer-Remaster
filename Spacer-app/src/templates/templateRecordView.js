@@ -45,8 +45,107 @@ export function recordChanges(recordType, prior, next, peopleById = new Map(), r
         const after = valueOf(recordType, next, field.key)
         if (JSON.stringify(before ?? null) === JSON.stringify(after ?? null)) return []
         if (isEmptyValue(before) && isEmptyValue(after)) return []
+        if (field.type === "steps") return stepChanges(before ?? [], after ?? [])
         return [`${field.label}: ${valueText(field, before, peopleById, refLabels)} → ${valueText(field, after, peopleById, refLabels)}`]
     })
+}
+
+/**
+ * The definition's reviewOnEdit rule that would apply if this person saved
+ * changes to the record (an approved test case changed by someone who isn't a
+ * workspace manager goes back to Ready for review), else null. The database
+ * applies the same rule (template_records_type_rules()).
+ */
+export function reviewOnEditRule(recordType, record, canManage) {
+    if (!record || canManage || !recordType.statusField) return null
+    return (recordType.rules ?? []).find((rule) =>
+        rule.type === "reviewOnEdit" && rule.field === recordType.statusField && rule.from.includes(record.status)) ?? null
+}
+
+const STEP_PARTS = [["action", "action"], ["data", "test data"], ["expected", "expected result"]]
+const clip = (text, length = 60) => (text.length > length ? `${text.slice(0, length - 1)}…` : text)
+
+/**
+ * What changed in a test case's steps, step by step in order: "Added step 4:
+ * Click Pay", "Removed step 5", "Step 2: expected result changed". Steps are
+ * compared by position, so a step moved up reads as changes to both places.
+ */
+export function stepChanges(before, after) {
+    const lines = []
+    const count = Math.max(before.length, after.length)
+    for (let i = 0; i < count; i += 1) {
+        const old = before[i]
+        const now = after[i]
+        if (!old) lines.push(`Added step ${i + 1}: ${clip(now.action)}`)
+        else if (!now) lines.push(`Removed step ${i + 1}: ${clip(old.action)}`)
+        else {
+            const parts = STEP_PARTS.filter(([key]) => (old[key] ?? "") !== (now[key] ?? "")).map(([, label]) => label)
+            if (parts.length) lines.push(`Step ${i + 1}: ${parts.join(", ")} changed`)
+        }
+    }
+    return lines
+}
+
+// The kinds of history entry a record's History can be filtered by
+export const HISTORY_KINDS = [
+    { value: "created", label: "Created" },
+    { value: "status", label: "Status changed" },
+    { value: "steps", label: "Steps changed" },
+    { value: "details", label: "Details updated" },
+    { value: "files", label: "Files changed" },
+    { value: "archived", label: "Archived" },
+    { value: "restored", label: "Restored" },
+]
+// A record's files added, removed, renamed or moved between its folders
+// (the database logs them, migration 20261202130000): each action's line
+const quote = (name) => `“${name ?? "a file"}”`
+const FILE_ACTIONS = {
+    file_added: (noun, s) => `Added ${noun} ${quote(s.name)}`,
+    file_removed: (noun, s) => `Removed ${noun} ${quote(s.name)}`,
+    file_renamed: (noun, s) => `Renamed ${noun} ${quote(s.old_name)} → ${quote(s.name)}`,
+    file_moved: (noun, s) => (s.folder ? `Moved ${noun} ${quote(s.name)} to ${s.folder}` : `Moved ${noun} ${quote(s.name)} out of its folder`),
+}
+
+/** The record type's files tab ("Attachments" for a test case), or null */
+export const filesTabOf = (recordType) => (recordType.profileTabs ?? []).find((t) => t.kind === "files") ?? null
+
+/** The history kinds for a record type, with its own word for files ("Attachments changed") */
+export function historyKinds(recordType) {
+    const tab = filesTabOf(recordType)
+    return HISTORY_KINDS.map((k) => (k.value === "files" && tab ? { ...k, label: `${tab.label} changed` } : k))
+}
+
+/**
+ * The words a record type's files tab uses (CampaignFilesView): { title,
+ * description, takers } ("Test Case Attachments", "test cases"), {} for none
+ */
+export function filesViewText(recordType) {
+    const tab = filesTabOf(recordType)
+    if (!tab) return {}
+    return {
+        title: `${recordType.label} ${tab.label}`,
+        ...(tab.description ? { description: tab.description } : {}),
+        takers: recordType.plural.toLowerCase(),
+    }
+}
+
+/** "Added attachment “report.pdf”", "Renamed attachment “a.pdf” → “b.pdf”"… for a file row of the history, else null */
+export function fileChangeLine(recordType, row) {
+    const line = FILE_ACTIONS[row?.action]
+    if (!line) return null
+    const noun = (filesTabOf(recordType)?.label ?? "Files").toLowerCase().replace(/s$/, "")
+    return line(noun, row.new_state ?? {})
+}
+
+/** What kind of entry one history row is: a change of status wins over steps, steps over other details */
+export function historyKind(recordType, row) {
+    if (FILE_ACTIONS[row.action]) return "files"
+    if (row.action !== "updated") return HISTORY_KINDS.some((k) => k.value === row.action) ? row.action : "details"
+    const changed = (key) => key && JSON.stringify(valueOf(recordType, row.prior_state, key) ?? null) !== JSON.stringify(valueOf(recordType, row.new_state, key) ?? null)
+    if (changed(recordType.statusField)) return "status"
+    const stepsField = recordType.fields.find((f) => f.type === "steps")
+    if (stepsField && changed(stepsField.key)) return "steps"
+    return "details"
 }
 
 /** One CSV cell: quoted when needed, and never read as a formula by a spreadsheet */

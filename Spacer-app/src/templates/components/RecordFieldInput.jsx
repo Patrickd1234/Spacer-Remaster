@@ -4,6 +4,7 @@ import { EARLIEST_DATE, LATEST_DATE } from "../../dateLimits"
 import { inputClass } from "../templateClasses"
 import { ToneChip } from "./TemplateParts"
 import ImageFieldInput from "./ImageFieldInput"
+import { StepsInput } from "./StepsField"
 import { useRecordRefs } from "../bi/recordRefsContext"
 
 // Words typed and added with Enter or a comma; Backspace in the empty box removes the last
@@ -137,6 +138,9 @@ export default function RecordFieldInput({ field, value, onChange, onBlur, error
         case "image":
             input = <ImageFieldInput id={id} field={field} value={value} onChange={onChange} projectId={projectId} isDisabled={isDisabled} describedBy={describedBy} />
             break
+        case "steps":
+            input = <StepsInput id={id} field={field} value={Array.isArray(value) ? value : []} onChange={onChange} isDisabled={isDisabled} describedBy={describedBy} hasError={Boolean(error)} />
+            break
         case "multichoice":
             input = <MultiChoiceInput id={id} field={field} value={value} onChange={onChange} isDisabled={isDisabled} describedBy={describedBy} hasError={Boolean(error)} />
             break
@@ -159,7 +163,7 @@ export default function RecordFieldInput({ field, value, onChange, onBlur, error
     }
 
     return (
-        <div className={["longtext", "tags", "multichoice", "image"].includes(field.type) ? "sm:col-span-2" : ""}>
+        <div className={["longtext", "tags", "multichoice", "image", "steps"].includes(field.type) ? "sm:col-span-2" : ""}>
             <label htmlFor={id} className="block text-small text-soft mb-1.5">
                 {field.label}
                 {field.required && <span className="text-danger" aria-hidden="true"> *</span>}
