@@ -92,3 +92,47 @@ test("after saving, files upload one by one and the ones that fail are named", a
     assert.deepEqual(progress, ["1 of 3", "2 of 3", "3 of 3"])
     assert.deepEqual(problems, ["Couldn't upload b.pdf.", "Couldn't upload c.pdf."])
 })
+
+test("the test case form's ⓘ tips point at real fields and real help topics", async () => {
+    const { FIELD_HELP_ENTRIES, fieldHelp } = await import("./fieldHelp.js")
+    const { helpTopic } = await import("../help/helpTopics.js")
+    for (const [type, field, topic] of FIELD_HELP_ENTRIES) {
+        const recordType = read("definitions/qa.test_cases.v1.json").recordTypes.find((t) => t.key === type)
+        assert.ok(recordType?.fields.some((f) => f.key === field), `${type}.${field} isn't a field`)
+        assert.ok(helpTopic(topic), `${topic} isn't a help topic`)
+    }
+    assert.equal(fieldHelp(CASE, { key: "steps" }), "qa-steps")
+    assert.equal(fieldHelp(CAMPAIGN, { key: "status" }), null)
+})
+
+test("a module or category can be added from its picker by name; a period can't", async () => {
+    const { quickAddType } = await import("./bi/recordRefsContext.js")
+    const QA = read("definitions/qa.test_cases.v1.json")
+    const BI = read("definitions/bi.business_performance.v1.json")
+    assert.equal(quickAddType(QA, CASE.fields.find((f) => f.key === "module")).key, "module")
+    assert.equal(quickAddType(QA, CASE.fields.find((f) => f.key === "category")).key, "category")
+    assert.equal(quickAddType(QA, CASE.fields.find((f) => f.key === "project")), null)
+    const periodField = BI.recordTypes.flatMap((t) => t.fields).find((f) => f.type === "record" && f.recordType === "period")
+    assert.equal(quickAddType(BI, periodField), null)
+})
+
+test("members see Approved and Obsolete as managers-only; managers don't", async () => {
+    const { managerOnlyOptions } = await import("./templateRecordView.js")
+    const status = CASE.fields.find((f) => f.key === "status")
+    assert.deepEqual([...managerOnlyOptions(CASE, status, false)].sort(), ["approved", "obsolete"])
+    assert.equal(managerOnlyOptions(CASE, status, true).size, 0)
+    assert.equal(managerOnlyOptions(CASE, CASE.fields.find((f) => f.key === "priority"), false).size, 0)
+})
+
+test("saving a starter case unchanged sends the same title and fields, so it isn't sent back for review", async () => {
+    const { recordValues, toRecordRow } = await import("./templateEngine.js")
+    const { STARTER_TEST_CASES } = await import("./qa/fintechStarterSet.js")
+    const { caseRow } = await import("./qa/starterPlan.js")
+    const ids = { teamSpaceId: "11111111-1111-4111-8111-111111111111", categoryIds: new Map(), moduleIds: new Map() }
+    for (const item of STARTER_TEST_CASES) {
+        const stored = { ...caseRow(CASE, item, ids), status: "approved" }
+        const resaved = toRecordRow(CASE, recordValues(CASE, stored))
+        assert.deepEqual(resaved.fields, stored.fields, item.name)
+        assert.equal(resaved.title, stored.title)
+    }
+})

@@ -21,6 +21,19 @@ export function referencedRecordTypes(definition) {
     return [...new Set(named)].filter((key) => keys.has(key)).sort()
 }
 
+/**
+ * The record type a record field can add a new record of right from the
+ * picker (a test case's module or category): one whose only required field
+ * is its name. Null for any other field (a period needs its dates).
+ */
+export function quickAddType(definition, field) {
+    if (field?.type !== "record") return null
+    const type = definition?.recordTypes?.find((t) => t.key === field.recordType)
+    if (!type?.titleField) return null
+    return type.fields.every((f) => !f.required || f.key === type.titleField) ? type : null
+}
+
+// state may carry projectId and definition (RecordRefsProvider), for quick adds
 export function refsValue(state, reload, periodType) {
     const records = state.records ?? [...state.periods, ...state.units]
     const labels = new Map([
@@ -36,6 +49,7 @@ export function refsValue(state, reload, periodType) {
         reload,
         openPeriods,
         openOfType,
+        quickAddType: (field) => quickAddType(state.definition, field),
         /** [{ value, label, group }] for a field of type record or businessUnit */
         optionsFor(field) {
             if (field.type === "businessUnit") {

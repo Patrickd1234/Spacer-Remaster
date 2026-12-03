@@ -51,7 +51,7 @@ export default function RecordFormPage({ projectId, recordType, record = null, p
     const card = (section) => (
         <PageCard key={section.key} icon={section.icon} title={section.label} description={section.description}>
             <div className="space-y-4">
-                {section.fields.length > 0 && <FieldGrid form={form} fields={section.fields} people={people} />}
+                {section.fields.length > 0 && <FieldGrid form={form} fields={section.fields} people={people} recordType={recordType} canManage={canManage} />}
                 {section.key === followUpSection && <FollowUpFields form={form} recordType={recordType} />}
             </div>
         </PageCard>

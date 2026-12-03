@@ -75,7 +75,7 @@ export default function RecordFormPanel({ projectId, recordType, parentType = nu
                     {parentType && !fixedParentId && <ParentPicker form={form} parentType={parentType} choices={parentChoices} />}
                     {formSections(recordType).map((section) => (
                         <div key={section.key} className="space-y-4">
-                            <FieldGrid form={form} fields={section.fields} people={people} />
+                            <FieldGrid form={form} fields={section.fields} people={people} recordType={recordType} canManage={canManage} />
                             {section.key === recordType.newFollowUp?.section && <FollowUpFields form={form} recordType={recordType} />}
                         </div>
                     ))}

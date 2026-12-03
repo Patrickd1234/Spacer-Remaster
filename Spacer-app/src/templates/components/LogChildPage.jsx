@@ -54,7 +54,7 @@ export default function LogChildPage({ projectId, definition, parent, childType,
                 <div className="space-y-4">
                     {formSections(childType).map((section) => (
                         <PageCard key={section.key} icon={section.icon} title={section.label} description={section.description}>
-                            <FieldGrid form={form} fields={section.fields} people={people} />
+                            <FieldGrid form={form} fields={section.fields} people={people} recordType={childType} />
                         </PageCard>
                     ))}
                     {childType.newFollowUp && (

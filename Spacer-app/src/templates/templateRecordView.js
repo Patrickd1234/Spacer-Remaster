@@ -62,6 +62,19 @@ export function reviewOnEditRule(recordType, record, canManage) {
         rule.type === "reviewOnEdit" && rule.field === recordType.statusField && rule.from.includes(record.status)) ?? null
 }
 
+/**
+ * The values of a field only a workspace manager may set (managerOnlyValues:
+ * Approved and Obsolete on a test case), as a Set; empty for a manager. Pickers
+ * show them disabled, except the value the record already has; the database
+ * refuses them anyway.
+ */
+export function managerOnlyOptions(recordType, field, canManage) {
+    if (canManage || !field) return new Set()
+    return new Set((recordType?.rules ?? [])
+        .filter((rule) => rule.type === "managerOnlyValues" && rule.field === field.key)
+        .flatMap((rule) => rule.values))
+}
+
 const STEP_PARTS = [["action", "action"], ["data", "test data"], ["expected", "expected result"]]
 const clip = (text, length = 60) => (text.length > length ? `${text.slice(0, length - 1)}…` : text)
 

@@ -177,7 +177,11 @@ export default function QaOverview({ projectId, definition, people, canEdit, onO
     if (isLoading) return <div className="flex items-center justify-center py-16 text-small text-muted"><PlanetLoader className="text-[16px] mr-2" />Loading…</div>
     if (error) return <EmptyState isFramed isError icon="error" title={error} action={<Button size="sm" icon="refresh" onClick={reload}>Try again</Button>} />
 
-    const summary = qaSummary(definition, rows)
+    // Category names from the full list (archived ones too), not only the newest rows the Overview loads
+    const summaryRows = refs.isLoaded
+        ? [...rows.filter((r) => r.record_type !== "category"), ...refs.records.filter((r) => r.record_type === "category")]
+        : rows
+    const summary = qaSummary(definition, summaryRows)
     const createCase = () => route.openNew("testcase")
     const afterStarterSet = (result) => {
         setIsAddingSet(false)

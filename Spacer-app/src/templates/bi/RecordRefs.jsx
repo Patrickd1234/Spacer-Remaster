@@ -15,7 +15,7 @@ export function RecordRefsProvider({ projectId, organizationId, definition, chil
         fetchRecordRefs(projectId, organizationId, typesKey ? typesKey.split(",") : []).then(({ data, error }) => { if (active) setState({ ...data, error, isLoaded: true }) })
         return () => { active = false }
     }, [isUsed, projectId, organizationId, typesKey, reloadKey])
-    const value = refsValue(state, () => setReloadKey((k) => k + 1), null)
+    const value = refsValue({ ...state, projectId, definition }, () => setReloadKey((k) => k + 1), null)
     return <RecordRefsContext.Provider value={value}>{children}</RecordRefsContext.Provider>
 }
 

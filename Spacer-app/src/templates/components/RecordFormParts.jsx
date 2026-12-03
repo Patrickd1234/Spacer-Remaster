@@ -2,7 +2,8 @@ import Select from "../../components/Select"
 import { Button } from "../../components/ui"
 import { EARLIEST_DATE, LATEST_DATE } from "../../dateLimits"
 import { inputClass } from "../templateClasses"
-import { followUpTitle, reviewOnEditRule } from "../templateRecordView"
+import { followUpTitle, managerOnlyOptions, reviewOnEditRule } from "../templateRecordView"
+import { fieldHelp } from "../fieldHelp"
 import RecordFieldInput from "./RecordFieldInput"
 
 /**
@@ -53,7 +54,10 @@ export function ParentPicker({ form, parentType, choices }) {
 }
 
 /** The inputs of some fields, two to a row */
-export function FieldGrid({ form, fields, people }) {
+// recordType: for the ⓘ that explain some fields (fieldHelp.js) and the
+// values only managers set; canManage: whether this person is one
+export function FieldGrid({ form, fields, people, recordType = null, canManage = true }) {
+    const saved = form.loaded ? form.loaded : null
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {fields.map((field) => (
@@ -64,6 +68,9 @@ export function FieldGrid({ form, fields, people }) {
                     error={form.errors[field.key]}
                     people={people}
                     projectId={form.projectId}
+                    help={recordType ? fieldHelp(recordType, field) : null}
+                    lockedValues={managerOnlyOptions(recordType, field, canManage)}
+                    savedValue={saved && field.key === recordType?.statusField ? saved.status : null}
                     isDisabled={form.isReadOnly || form.isSaving}
                     onChange={(value) => form.setValue(field.key, value)}
                     // A duplicate is looked for when the field is left, and again on save

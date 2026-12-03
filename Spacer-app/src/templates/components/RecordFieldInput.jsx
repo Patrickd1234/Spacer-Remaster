@@ -1,11 +1,14 @@
 import { useState } from "react"
 import Select from "../../components/Select"
+import { Button, InfoTip } from "../../components/ui"
 import { EARLIEST_DATE, LATEST_DATE } from "../../dateLimits"
 import { inputClass } from "../templateClasses"
 import { ToneChip } from "./TemplateParts"
 import ImageFieldInput from "./ImageFieldInput"
 import { StepsInput } from "./StepsField"
 import { useRecordRefs } from "../bi/recordRefsContext"
+import { defaultValues, toRecordRow } from "../templateEngine"
+import { createRecord } from "../templatesData"
 
 // Words typed and added with Enter or a comma; Backspace in the empty box removes the last
 function TagsInput({ id, value, onChange, isDisabled, describedBy }) {
@@ -78,15 +81,65 @@ function MultiChoiceInput({ id, field, value, onChange, isDisabled, describedBy,
     )
 }
 
-// A period, a business unit: options from RecordRefsProvider, grouped when they say so
+/**
+ * Adds a record of the type a field points at, by name only, without leaving
+ * the form (a new module while writing a test case), then picks it.
+ */
+function QuickAdd({ type, field, onAdded }) {
+    const refs = useRecordRefs()
+    const [name, setName] = useState(null) // null: closed
+    const [message, setMessage] = useState(null)
+    const [isSaving, setIsSaving] = useState(false)
+    const noun = field.label.toLowerCase()
+    const close = () => { setName(null); setMessage(null) }
+    const add = async () => {
+        const title = (name ?? "").trim()
+        if (!title) { setMessage(`Enter the ${noun}'s name.`); return }
+        // One that's already there is picked instead of added again
+        const existing = refs.openOfType(type.key).find((r) => r.title.trim().toLowerCase() === title.toLowerCase())
+        if (existing) { onAdded(existing); close(); return }
+        setIsSaving(true)
+        const row = toRecordRow(type, { ...defaultValues(type), [type.titleField]: title })
+        const { data, error } = await createRecord(refs.projectId, type.key, row)
+        setIsSaving(false)
+        if (error) { setMessage(error); return }
+        onAdded(data)
+        refs.reload()
+        close()
+    }
+    if (name === null) {
+        return <Button size="sm" variant="ghost" icon="add" className="mt-1.5" onClick={() => setName("")}>{`New ${noun}`}</Button>
+    }
+    return (
+        <div className="mt-2">
+            <div className="flex gap-2">
+                <label htmlFor={`${field.key}-new`} className="sr-only">{`New ${noun} name`}</label>
+                <input id={`${field.key}-new`} autoFocus maxLength={type.fields.find((f) => f.key === type.titleField)?.maxLength ?? 200}
+                    className={`${inputClass(Boolean(message))} flex-1`} placeholder={`New ${noun} name`} value={name}
+                    onChange={(e) => { setName(e.target.value); setMessage(null) }}
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add() } if (e.key === "Escape") { e.preventDefault(); close() } }} />
+                <Button size="sm" variant="primary" isLoading={isSaving} onClick={add}>Add</Button>
+                <Button size="sm" variant="ghost" onClick={close}>Cancel</Button>
+            </div>
+            {message && <p role="alert" className="text-caption text-danger mt-1">{message}</p>}
+        </div>
+    )
+}
+
+// A period, a business unit, a module: options from RecordRefsProvider,
+// grouped when they say so; a module or category can be added right here
 function RefSelect({ id, field, value, onChange, isDisabled, error }) {
     const refs = useRecordRefs()
-    const options = refs.optionsFor(field)
+    // Just added here: listed until the reload brings it in
+    const [added, setAdded] = useState(null)
+    const quickType = refs.projectId ? refs.quickAddType(field) : null
+    const loaded = refs.optionsFor(field)
+    const options = added && !loaded.some((o) => o.value === added.id) ? [...loaded, { value: added.id, label: added.title, group: null }] : loaded
     const groups = [...new Set(options.map((o) => o.group))]
     const render = (list) => list.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)
     const isMissing = value && !options.some((o) => o.value === value)
     const empty = !refs.isLoaded ? "Loading…" : options.length === 0 ? `No ${field.label.toLowerCase()} yet` : field.required ? `Select ${field.label.toLowerCase()}` : "None"
-    return (
+    const select = (
         <Select id={id} disabled={isDisabled} className={inputClass(error)} value={value} onChange={(e) => onChange(e.target.value)}>
             <option value="">{empty}</option>
             {/* An archived or other-frequency value stays listed while picked */}
@@ -94,11 +147,20 @@ function RefSelect({ id, field, value, onChange, isDisabled, error }) {
             {groups.length > 1 || groups[0] ? groups.map((g) => <optgroup key={g ?? "none"} label={g ?? ""}>{render(options.filter((o) => o.group === g))}</optgroup>) : render(options)}
         </Select>
     )
+    if (!quickType || isDisabled) return select
+    return (
+        <>
+            {select}
+            <QuickAdd type={quickType} field={field} onAdded={(record) => { setAdded(record); onChange(record.id) }} />
+        </>
+    )
 }
 
 /** The input for one template field; `people` [{ id, name }] for person fields */
-// projectId: where a picture field stores its upload (the workspace's covers folder)
-export default function RecordFieldInput({ field, value, onChange, onBlur, error, people = [], isDisabled = false, projectId = null }) {
+// projectId: where a picture field stores its upload (the workspace's covers folder);
+// help: a help topic (help/helpTopics.js) shown as an ⓘ beside the label;
+// lockedValues: choices this person may not pick (managers only), unless already set
+export default function RecordFieldInput({ field, value, onChange, onBlur, error, people = [], isDisabled = false, projectId = null, help = null, lockedValues = null, savedValue = null }) {
     const id = `field-${field.key}`
     const errorId = `${id}-error`
     const describedBy = error ? errorId : undefined
@@ -114,7 +176,10 @@ export default function RecordFieldInput({ field, value, onChange, onBlur, error
             input = (
                 <Select id={id} disabled={isDisabled} className={inputClass(error)} value={value} onChange={onText}>
                     <option value="">{field.required ? `Select ${field.label.toLowerCase()}` : "None"}</option>
-                    {field.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    {field.options.map((o) => {
+                        const isLocked = Boolean(lockedValues?.has(o.value)) && o.value !== savedValue
+                        return <option key={o.value} value={o.value} disabled={isLocked}>{isLocked ? `${o.label} (managers only)` : o.label}</option>
+                    })}
                 </Select>
             )
             break
@@ -164,10 +229,13 @@ export default function RecordFieldInput({ field, value, onChange, onBlur, error
 
     return (
         <div className={["longtext", "tags", "multichoice", "image", "steps"].includes(field.type) ? "sm:col-span-2" : ""}>
-            <label htmlFor={id} className="block text-small text-soft mb-1.5">
-                {field.label}
-                {field.required && <span className="text-danger" aria-hidden="true"> *</span>}
-            </label>
+            <div className="flex items-center gap-1 mb-1.5">
+                <label htmlFor={id} className="block text-small text-soft">
+                    {field.label}
+                    {field.required && <span className="text-danger" aria-hidden="true"> *</span>}
+                </label>
+                {help && <InfoTip topic={help} size="sm" />}
+            </div>
             {input}
             {error && <p id={errorId} className="text-caption text-danger mt-1">{error}</p>}
         </div>

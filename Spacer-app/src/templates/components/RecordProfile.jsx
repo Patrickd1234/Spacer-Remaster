@@ -3,7 +3,7 @@ import Select from "../../components/Select"
 import { Button, Menu, Tabs } from "../../components/ui"
 import { isOpenStatus } from "../../taskStatuses"
 import { recordValues } from "../templateEngine"
-import { childTypesOf, filesViewText, formSections, profileSummary, nextFollowUpByRecord } from "../templateRecordView"
+import { childTypesOf, filesViewText, formSections, managerOnlyOptions, profileSummary, nextFollowUpByRecord } from "../templateRecordView"
 import { valueText, nounText } from "../templateFormat"
 import { inputClass } from "../templateClasses"
 import { fetchChildRecordsOfTypes, updateRecord, archiveRecord, restoreRecord } from "../templatesData"
@@ -249,7 +249,10 @@ export default function RecordProfile({ projectId, definition, recordType, recor
                         <PageCard icon="track_changes" title={`${recordType.label} Status`}>
                             <Select aria-label={statusField.label} disabled={!canEdit || isArchived} className={inputClass(false)} value={values[statusField.key] ?? ""} onChange={(e) => changeStatus(e.target.value)}>
                                 {!statusField.required && <option value="">Not set</option>}
-                                {statusField.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                                {statusField.options.map((o) => {
+                                    const isLocked = managerOnlyOptions(recordType, statusField, canManage).has(o.value) && o.value !== record.status
+                                    return <option key={o.value} value={o.value} disabled={isLocked}>{isLocked ? `${o.label} (managers only)` : o.label}</option>
+                                })}
                             </Select>
                         </PageCard>
                     )}

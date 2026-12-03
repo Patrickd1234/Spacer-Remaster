@@ -43,7 +43,7 @@ export default function RecordScreen({ projectId, definition, people, currentUse
     if (view.kind === "new") {
         const recordType = recordTypeOf(definition, view.type)
         if (!recordType?.page) return <EmptyState isFramed icon="help" title="This workspace has no such page." action={<Button size="sm" icon="arrow_back" onClick={route.close}>Back</Button>} />
-        return <RecordFormPage {...shared} recordType={recordType} onDone={afterSave} onCancel={route.close} onOpenRecord={(id) => route.open(id)} />
+        return <RecordFormPage {...shared} canManage={canManage} recordType={recordType} onDone={afterSave} onCancel={route.close} onOpenRecord={(id) => route.open(id)} />
     }
 
     if (loaded.id !== recordId) {

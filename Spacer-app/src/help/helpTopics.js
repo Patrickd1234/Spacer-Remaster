@@ -328,6 +328,52 @@ export const HELP_TOPICS = [
         where: "Test Case Management: Overview",
         source: "templates/qa/fintechStarterSet.js",
     },
+    {
+        id: "qa-modules-categories",
+        group: "testcases",
+        title: "Modules and categories",
+        short: "The workspace's own lists for grouping test cases: a module is the feature under test (Funds transfer), a category the kind of check (Payments, Security). Add one from the picker with New, or on the Modules and Categories tabs.",
+        details: [
+            "A new workspace starts with empty lists. The Fintech starter set on the Overview adds a ready set of categories and modules along with its test cases.",
+            "Each category and module shows how many test cases use it. Archiving one keeps it on the cases that already use it.",
+        ],
+        where: "Test Case Management: creating or editing a test case, the Modules and Categories tabs",
+        source: "definitions/qa.test_cases.v1.json (category, module)",
+    },
+    {
+        id: "qa-steps",
+        group: "testcases",
+        title: "Test steps",
+        short: "The ordered actions a tester performs, each with the test data to use (optional) and the expected result to compare against. Up to 30 steps, each action and expected result up to 500 characters.",
+        details: [
+            "In ISTQB terms a test case is a set of preconditions, inputs, actions, expected results and postconditions; the steps hold the inputs, actions and expected results.",
+            "Write one observable expected result per step, so whoever runs the test can say pass or fail without guessing.",
+        ],
+        where: "Test Case Management: each test case",
+        source: "ISTQB glossary (test case); definitions/qa.test_cases.v1.json (steps)",
+    },
+    {
+        id: "qa-priority",
+        group: "testcases",
+        title: "Test case priority",
+        short: "Which cases to run first when time is short: Critical, then High, Medium and Low. Your team decides what each level means; risk is the usual guide (how likely a failure is, and how much harm it would do).",
+        details: [
+            "The ISTQB syllabus describes prioritising test cases by risk, by coverage, or by requirement priority.",
+        ],
+        where: "Test Case Management: each test case and the library filters",
+        source: "ISTQB CTFL syllabus v4.0, section 5.1.5",
+    },
+    {
+        id: "qa-traceability",
+        group: "testcases",
+        title: "Requirement / user story",
+        short: "The requirement, user story or ticket the test case checks (for example PAY-142). It links each case to what it verifies, so you can see which requirements have tests.",
+        details: [
+            "ISTQB calls this traceability between the test basis and the testware. It also tells you which cases to update when a requirement changes.",
+        ],
+        where: "Test Case Management: each test case (searchable in the library)",
+        source: "ISTQB CTFL syllabus v4.0, section 1.4.4",
+    },
 ]
 
 const BY_ID = new Map(HELP_TOPICS.map((topic) => [topic.id, topic]))
