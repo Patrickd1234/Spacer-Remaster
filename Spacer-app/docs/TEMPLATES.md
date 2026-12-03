@@ -84,9 +84,9 @@ The definition JSON lives once in `src/templates/definitions/` and is copied int
 | T2 | Marketing Customer Log as designed: the full-page Add/Edit Customer layout, the customer profile (header, interactions, follow-ups, history), Log Interaction that can create a follow-up, follow-up details in the task panel linked to the customer (next actions as the checklist, reminder, completion note), CSV export | Done, applied |
 | T3a | Campaign Planner: campaigns, activities (tasks with a type and channel), budget and expenses, performance records, workspace-wide Budget and Performance | Done (69b1c08), applied |
 | T3b | Campaign files with folders and the cover image | Done (9f5b7d0), applied |
-| T4 | Business Performance Dashboard: KPIs, business units, custom periods, targets, actuals (add-only, typed or CSV), the seven designed screens, saved reports with CSV and print; formulas and thresholds as decided in section 1 | Built (section 10); migration dry-run OK, **not applied** |
+| T4 | Business Performance Dashboard: KPIs, business units, custom periods, targets, actuals (add-only, typed or CSV), the seven designed screens, saved reports with CSV and print; formulas and thresholds as decided in section 1 | Built (section 10); migration applied on live (checked 3 Dec 2026) |
 | T5 | Executive Reporting: the nine designed screens, review and approval, versions, in-app distribution | Planned |
-| T6 | QA: **Test Case Management** (section 11) first; then Project Task Tracker and Test Execution Tracker (need screen designs) | Test Case Management built; migration dry-run OK, **not applied** |
+| T6 | QA: **Test Case Management** (section 11) first; then Project Task Tracker and Test Execution Tracker (need screen designs) | Test Case Management built and live (migration applied, checked 3 Dec 2026; first used by the user that day) |
 | T7 | QA: QA Test Plan, Release Readiness Checklist | Planned |
 
 Each milestone: tests first for the rules and calculations, migration dry-run on live inside a rolled-back transaction, `/code-review`, then a commit; this file and `DEVELOPMENT_LOG.md` updated in the same change.
@@ -171,7 +171,7 @@ Known gap: a cover uploaded on a form that's then cancelled stays in storage (no
 
 ## 10. Business Performance Dashboard (T4)
 
-Migration `supabase/migrations/20261202090000_business_performance.sql` (rollback in `supabase/rollback/`). **Not applied yet.**
+Migration `supabase/migrations/20261202090000_business_performance.sql` (rollback in `supabase/rollback/`). Applied on live (checked 3 Dec 2026).
 
 Everything is a template record (definition `src/templates/definitions/bi.business_performance.v1.json`):
 
@@ -208,7 +208,7 @@ Charts (`BiCharts.jsx`) draw at their real width with one axis, a legend for two
 
 ## 11. Test Case Management (T6, first QA template)
 
-Migration `supabase/migrations/20261202130000_qa_test_cases.sql` (rollback in `supabase/rollback/`). **Not applied yet.**
+Migration `supabase/migrations/20261202130000_qa_test_cases.sql` (rollback in `supabase/rollback/`). Applied on live by the user on 3 Dec 2026 with `db push --remote` (with `20261202100000_batch_reorders`); the template is available. Later fixes needed no migration.
 
 Everything is a template record (definition `src/templates/definitions/qa.test_cases.v1.json`):
 

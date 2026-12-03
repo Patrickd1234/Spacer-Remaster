@@ -282,3 +282,8 @@ ordinary project (`projectSummary/SummaryTab.jsx`; numbers in the pure
   button. In a tile, pin it to the top-right corner so it doesn't take the
   label's width on phones.
 - When a number's rule changes, change its topic in the same commit.
+- On a template's form, an ⓘ beside a field's label comes from
+  `src/templates/fieldHelp.js` (record type → field → topic), not from the
+  definition: a published definition version can't change. Test Case
+  Management uses it for status, module, category, priority, requirement,
+  steps, scenario type, techniques, test type and level.
