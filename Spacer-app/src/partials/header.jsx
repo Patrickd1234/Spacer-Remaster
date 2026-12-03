@@ -297,62 +297,98 @@ function Header({ breadcrumb = null, insetLeft = 0 }) {
                             )}
                         </button>
                         {showNotifications && (
-                            <div className="font-body-md absolute right-0 mt-2 w-80 rounded-xl border border-line bg-raised shadow-xl p-3 z-50 origin-top-right motion-safe:animate-pop-in">
-                                <div className="flex items-center justify-between mb-3">
-                                    <div>
-                                        <p className="text-sm font-semibold text-white">In-app notifications</p>
-                                        <p className="text-xs text-muted">{unreadCount > 0 ? `${unreadCount} unread` : "All caught up"}</p>
+                            <div className="font-body-md absolute right-0 mt-2.5 w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl border border-line/80 bg-raised/95 backdrop-blur-xl shadow-2xl overflow-hidden z-50 origin-top-right motion-safe:animate-pop-in">
+                                <div className="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-line/60">
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-semibold text-white tracking-tight">Notifications</p>
+                                        <p className="text-xs text-muted mt-0.5">{unreadCount > 0 ? `${unreadCount} unread` : "All caught up"}</p>
                                     </div>
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex items-center gap-1.5 shrink-0">
                                         {unreadCount > 0 && (
                                             <button
-                                                className="text-xs text-accent-ink hover:underline"
+                                                type="button"
+                                                className="text-xs font-medium text-accent-ink px-2.5 py-1 rounded-full hover:bg-white/5 transition-colors duration-200 cursor-pointer"
                                                 onClick={handleMarkAllRead}
                                             >
                                                 Mark all read
                                             </button>
                                         )}
-                                        <button className="text-xs text-muted hover:underline" onClick={() => setShowNotifications(false)}>Close</button>
+                                        <button
+                                            type="button"
+                                            aria-label="Close notifications"
+                                            className="w-7 h-7 rounded-full flex items-center justify-center text-muted hover:text-white hover:bg-white/5 transition-colors duration-200 cursor-pointer"
+                                            onClick={() => setShowNotifications(false)}
+                                        >
+                                            <span className="material-symbols-outlined text-[16px]">close</span>
+                                        </button>
                                     </div>
                                 </div>
-                                {notificationsLoading ? (
-                                    <SkeletonRows count={3} isFramed={false} label="Loading notifications" />
-                                ) : notifications.length === 0 ? (
-                                    <div className="rounded-lg bg-surface2 p-3 border border-line text-sm text-muted">
-                                        No notifications right now.
-                                    </div>
-                                ) : (
-                                    <div className="space-y-2 max-h-72 overflow-y-auto pr-1 custom-scrollbar">
-                                        {notifications.map((notification) => (
-                                            <button
-                                                type="button"
-                                                key={notification.id}
-                                                onClick={() => handleNotificationClick(notification)}
-                                                aria-label={notification.unread ? `Mark as read: ${notification.title}` : notification.title}
-                                                className={`w-full text-left rounded-lg p-3 border flex gap-2 transition-colors cursor-pointer ${notification.unread ? "bg-surface2 border-line hover:border-line-strong" : "bg-surface1 border-line/60 opacity-75 hover:opacity-100"}`}
-                                            >
-                                                <span className={`material-symbols-outlined mt-0.5 text-sm ${notification.type === "success" || notification.type === "personal" ? "text-accent-ink" : notification.type === "deadline" ? "text-warning" : "text-muted"}`}>
-                                                    {notification.icon || (notification.type === "success" ? "check_circle" : notification.type === "deadline" ? "schedule" : notification.type === "reminder" ? "assignment" : "notifications_active")}
-                                                </span>
-                                                <div className="flex-1">
-                                                    <div className="flex items-start justify-between gap-2">
-                                                        <p className="text-sm text-white">{notification.title}</p>
-                                                        {notification.unread && <span className="w-2 h-2 rounded-full bg-[var(--primary-color)] mt-1.5 flex-shrink-0" />}
-                                                    </div>
-                                                    <p className="text-xs text-muted mt-1">{notification.message}</p>
-                                                    <p className="text-caption text-muted mt-2">{notification.time}</p>
-                                                </div>
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                                <button
-                                    type="button"
-                                    onClick={() => { setShowNotifications(false); navigate("/notifications"); }}
-                                    className="mt-3 w-full h-8 rounded-lg border border-line text-xs font-semibold text-soft hover:text-white hover:bg-line transition-colors cursor-pointer"
-                                >
-                                    View all notifications
-                                </button>
+                                <div className="p-2">
+                                    {notificationsLoading ? (
+                                        <div className="p-2">
+                                            <SkeletonRows count={3} isFramed={false} label="Loading notifications" />
+                                        </div>
+                                    ) : notifications.length === 0 ? (
+                                        <div className="rounded-xl bg-surface1/60 px-4 py-8 text-center">
+                                            <span className="material-symbols-outlined text-2xl text-muted/60 mb-1.5 block">notifications_off</span>
+                                            <p className="text-sm font-medium text-soft">You&apos;re all caught up</p>
+                                            <p className="text-xs text-muted mt-0.5">No new notifications right now.</p>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-1 max-h-80 overflow-y-auto pr-0.5 custom-scrollbar">
+                                            {notifications.map((notification) => {
+                                                const isAccent = notification.type === "success" || notification.type === "personal";
+                                                const isWarning = notification.type === "deadline";
+                                                const iconTone = isWarning
+                                                    ? "bg-warning/15 text-warning"
+                                                    : isAccent
+                                                        ? "bg-[var(--primary-color)]/15 text-accent-ink"
+                                                        : "bg-white/5 text-muted";
+                                                return (
+                                                    <button
+                                                        type="button"
+                                                        key={notification.id}
+                                                        onClick={() => handleNotificationClick(notification)}
+                                                        aria-label={notification.unread ? `Mark as read: ${notification.title}` : notification.title}
+                                                        className={`w-full text-left rounded-xl px-3 py-2.5 flex items-start gap-3 transition-all duration-200 ease-out active:scale-[0.99] cursor-pointer ${
+                                                            notification.unread
+                                                                ? "bg-surface2/80 hover:bg-surface2 shadow-sm"
+                                                                : "bg-transparent hover:bg-white/[0.04] opacity-80 hover:opacity-100"
+                                                        }`}
+                                                    >
+                                                        <span className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${iconTone}`}>
+                                                            <span className="material-symbols-outlined text-[16px]">
+                                                                {notification.icon || (notification.type === "success" ? "check_circle" : notification.type === "deadline" ? "schedule" : notification.type === "reminder" ? "assignment" : "notifications_active")}
+                                                            </span>
+                                                        </span>
+                                                        <div className="flex-1 min-w-0">
+                                                            <div className="flex items-start justify-between gap-2">
+                                                                <p className={`text-sm leading-snug ${notification.unread ? "font-semibold text-white" : "font-medium text-soft"}`}>
+                                                                    {notification.title}
+                                                                </p>
+                                                                {notification.unread && (
+                                                                    <span className="w-2 h-2 rounded-full bg-[var(--primary-color)] mt-1.5 shrink-0 ring-4 ring-[var(--primary-color)]/15" />
+                                                                )}
+                                                            </div>
+                                                            <p className="text-xs text-muted mt-0.5 leading-relaxed line-clamp-2">{notification.message}</p>
+                                                            <p className="text-caption text-muted/80 mt-1.5">{notification.time}</p>
+                                                        </div>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="px-2 pb-2 pt-1 border-t border-line/50">
+                                    <button
+                                        type="button"
+                                        onClick={() => { setShowNotifications(false); navigate("/notifications"); }}
+                                        className="w-full h-9 rounded-xl text-xs font-semibold text-soft hover:text-white hover:bg-white/5 transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1"
+                                    >
+                                        <span>View all notifications</span>
+                                        <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
+                                    </button>
+                                </div>
                             </div>
                         )}
                     </div>

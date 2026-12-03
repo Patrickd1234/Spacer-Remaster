@@ -3,8 +3,8 @@ import { useEffect } from "react"
 const TOAST_DURATION_MS = 4500
 
 const STYLES = {
-    success: { icon: "check_circle", accent: "text-primary-fixed", border: "border-line" },
-    error: { icon: "error", accent: "text-danger", border: "border-danger/30" },
+    success: { icon: "check_circle", accent: "bg-[var(--primary-color)]/15 text-accent-ink", border: "border-line/80" },
+    error: { icon: "error", accent: "bg-danger/15 text-danger", border: "border-danger/30" },
 }
 
 // Small top-center notice. `toast` is { type: "success" | "error", title, message } or null.
@@ -21,14 +21,21 @@ export default function Toast({ toast, onClose }) {
     return (
         <div
             role={toast.type === "error" ? "alert" : "status"}
-            className={`fixed top-4 left-1/2 -translate-x-1/2 z-[70] w-[min(92vw,360px)] bg-raised border ${style.border} rounded-xl shadow-2xl px-4 py-3 flex items-start gap-3 animate-fadeIn`}
+            className={`fixed top-4 left-1/2 -translate-x-1/2 z-[70] w-[min(92vw,380px)] bg-raised/95 backdrop-blur-xl border ${style.border} rounded-2xl shadow-2xl px-4 py-3 flex items-start gap-3 animate-fadeIn transition-all duration-200`}
         >
-            <span className={`material-symbols-outlined text-[18px] mt-0.5 ${style.accent}`}>{style.icon}</span>
+            <span className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${style.accent}`}>
+                <span className="material-symbols-outlined text-[16px]">{style.icon}</span>
+            </span>
             <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-white">{toast.title}</p>
-                {toast.message && <p className="text-xs text-muted mt-0.5">{toast.message}</p>}
+                <p className="text-sm font-semibold text-white leading-snug">{toast.title}</p>
+                {toast.message && <p className="text-xs text-muted mt-0.5 leading-relaxed">{toast.message}</p>}
             </div>
-            <button type="button" onClick={onClose} aria-label="Dismiss" className="text-muted hover:text-white cursor-pointer">
+            <button
+                type="button"
+                onClick={onClose}
+                aria-label="Dismiss"
+                className="w-7 h-7 rounded-full flex items-center justify-center text-muted hover:text-white hover:bg-white/5 transition-colors duration-200 cursor-pointer shrink-0"
+            >
                 <span className="material-symbols-outlined text-[16px]">close</span>
             </button>
         </div>

@@ -615,8 +615,17 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
 
             {/* Create Channel Modal Overlay */}
             {showCreateModal && (
-                <div className="absolute inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-                    <div className="bg-surface1 border border-white/10 rounded-2xl p-5 sm:p-6 w-full max-w-[400px] shadow-2xl">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Create Channel"
+                    onClick={() => setShowCreateModal(false)}
+                    className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[110] flex items-center justify-center p-4 overflow-y-auto"
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="bg-surface1 border border-white/10 rounded-2xl p-5 sm:p-6 w-full max-w-[400px] max-h-[calc(100dvh-2rem)] overflow-y-auto shadow-2xl min-w-0"
+                    >
                             <h3 className="text-lg font-semibold text-white/90 mb-4">Create Channel</h3>
                             
                             {createError && (
@@ -655,8 +664,17 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
 
                 {/* View Members Modal */}
                 {showMembersModal && activeChannel && (
-                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center">
-                        <div className="bg-surface1 border border-white/10 rounded-2xl p-6 w-[400px] max-w-[90%] shadow-2xl">
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Channel members"
+                        onClick={() => setShowMembersModal(false)}
+                        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[110] flex items-center justify-center p-4 overflow-y-auto"
+                    >
+                        <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="bg-surface1 border border-white/10 rounded-2xl p-5 sm:p-6 w-full max-w-[400px] max-h-[calc(100dvh-2rem)] overflow-y-auto shadow-2xl min-w-0"
+                        >
                             <div className="flex items-center justify-between mb-4">
                                 <h3 className="text-lg font-semibold text-white/90">
                                     Members in #{activeChannel.name}
@@ -705,8 +723,20 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
 
                 {/* Add Member to Private Channel Modal */}
                 {showAddMemberModal && activeChannel && (
-                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center">
-                        <div className="bg-surface1 border border-white/10 rounded-2xl p-6 w-[400px] max-w-[90%] shadow-2xl">
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Add members"
+                        onClick={() => {
+                            setShowAddMemberModal(false);
+                            setNewMembersToAdd([]);
+                        }}
+                        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[110] flex items-center justify-center p-4 overflow-y-auto"
+                    >
+                        <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="bg-surface1 border border-white/10 rounded-2xl p-5 sm:p-6 w-full max-w-[400px] max-h-[calc(100dvh-2rem)] overflow-y-auto shadow-2xl min-w-0"
+                        >
                             <h3 className="text-lg font-semibold text-white/90 mb-4">Add Members</h3>
                             
                             <div className="max-h-40 overflow-y-auto space-y-1 bg-panel border border-white/5 rounded-xl p-2 mb-6">
@@ -759,8 +789,17 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
 
                 {/* Channel Settings Modal */}
                 {showSettingsModal && activeChannel && (
-                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center">
-                        <div className="bg-surface1 border border-white/10 rounded-2xl p-6 w-[400px] max-w-[90%] shadow-2xl">
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Channel settings"
+                        onClick={() => setShowSettingsModal(false)}
+                        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[110] flex items-center justify-center p-4 overflow-y-auto"
+                    >
+                        <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="bg-surface1 border border-white/10 rounded-2xl p-5 sm:p-6 w-full max-w-[400px] max-h-[calc(100dvh-2rem)] overflow-y-auto shadow-2xl min-w-0"
+                        >
                             <div className="flex items-center justify-between mb-6">
                                 <h3 className="text-lg font-semibold text-white/90">Channel Settings</h3>
                                 <button onClick={() => setShowSettingsModal(false)} className="text-white/50 hover:text-white">
@@ -771,17 +810,17 @@ export default function GroupChat({ projectId, departmentId, currentUserId, memb
                             <div className="space-y-6">
                                 <div>
                                     <label className="block text-sm text-white/70 mb-2">Rename Channel</label>
-                                    <div className="flex gap-2">
+                                    <div className="flex gap-2 min-w-0">
                                         <input 
                                             type="text"
                                             value={editChannelName}
                                             onChange={(e) => setEditChannelName(e.target.value)}
-                                            className="flex-1 bg-panel border border-white/10 rounded-xl px-4 py-2 text-white focus:outline-none focus:border-accent-ink"
+                                            className="flex-1 min-w-0 bg-panel border border-white/10 rounded-xl px-3 sm:px-4 py-2 text-white focus:outline-none focus:border-accent-ink"
                                         />
                                         <button 
                                             onClick={handleRenameChannel}
                                             disabled={!editChannelName.trim() || editChannelName === activeChannel.name}
-                                            className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl transition-colors disabled:opacity-50"
+                                            className="px-4 py-2 shrink-0 bg-white/10 hover:bg-white/20 text-white rounded-xl transition-colors disabled:opacity-50"
                                         >
                                             Save
                                         </button>
