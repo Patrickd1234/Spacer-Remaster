@@ -183,7 +183,10 @@ plain board columns (the user's call, 2026-12-02). Light mode is daytime, so
 every page, Home and the sign-in pages included, shows only the moon there.
 
 - `main.jsx` adds `orbit-app` to `<body>` at startup; nothing removes it.
-  Every space rule in `index.css` is scoped to `body.orbit-app`.
+  Every space rule in `index.css` is scoped to `body.orbit-app`. It also sets
+  `orbit-dim` at startup for a work page, so the loading screen shown before
+  the router matches the page being opened (reloading `/templates` doesn't
+  flash the full stars first; user request, 2026-12-02).
 - `src/spaceBackdrop.js` lists the full-design pages (`showsFullSpace`,
   tested in `spaceBackdrop.test.js`); `SpaceDimSync` in `App.jsx` sets
   `orbit-dim` on `<body>` for every other page.
