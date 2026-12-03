@@ -1,6 +1,6 @@
 # Spacer: Security Hardening & Fixes Log
 
-**Period:** 16–19 October 2026, updated 21 November 2026
+**Period:** 16–19 October 2026, updated 24 November 2026
 **Scope:** `Spacer-reMastered/Spacer-app` (React 19 + Vite + Supabase project `vrzepdjjjpodztqkfsbh`)
 **Reference:** issue IDs (S-, D-, B-, F-, X-, P-) come from `Spacer_Production_Readiness_Review.docx` (15 Oct 2026).
 
@@ -49,6 +49,7 @@ This document records what was changed, why, how it was verified, and what is st
 | Permission-based access (RBAC) | ✅ Live (12–20 Nov), see `docs/RBAC.md` |
 | D-06: organization and user id only from the database / session | ✅ Done (21 Nov) |
 | Cross-organization Owner grant: an organization's owner could make an account in another organization its Owner | ✅ Live (24 Nov, `20261124090000_pin_org_roles_to_org`); attack re-tested on live and refused. See `docs/RBAC.md` §3 |
+| P-03: production address `https://www.spacer.ink`, Google sign-in, public `/privacy` and `/terms` | ✅ Live (24 Nov, §13) |
 
 > **Rollout note:** the MFA migration was applied before deploying the edge functions that call `mfa_satisfied()`. Keep that order for any future change to those functions' database dependencies.
 
@@ -149,7 +150,7 @@ All function source now lives in `supabase/functions/`. Previously only `invite-
 
 Shared helpers: `_shared/cors.ts`, `_shared/webhookAuth.ts` (constant-time service-key check), `_shared/html.ts` (`escapeHtml`, `safeUrl`), `_shared/mfa.ts` (`requireMfa`).
 
-**Secrets** (Edge Functions → Secrets): `RESEND_API_KEY` (mayormoris account), `EMAIL_FROM` = `Spacer <noreply@spacer.ink>`, `SITE_URL`. `RESEND_API_KEY_NOTIFICATION` was deleted (unused).
+**Secrets** (Edge Functions → Secrets): `RESEND_API_KEY` (mayormoris account), `EMAIL_FROM` = `Spacer <noreply@spacer.ink>`, `SITE_URL` = `https://www.spacer.ink` (since 24 Nov; was `https://spacer-rust.vercel.app`). `RESEND_API_KEY_NOTIFICATION` was deleted (unused).
 
 **Deploy command:**
 ```bash
@@ -308,10 +309,25 @@ All in `supabase/migrations/`; undo scripts in `supabase/rollback/`. Migrations 
 | `20261121100000_project_departments_mfa.sql` | ✅ | ✅ |
 | `20261121110000_sync_user_email.sql` | ✅ | ✅ |
 | `20261124090000_pin_org_roles_to_org.sql` | ✅ (24 Nov) | ✅ |
+| `20261126090001_realtime_direct_messages.sql` | ✅ (26 Nov) | ✅ |
+| `20261126100001_delete_channel_message.sql` | ✅ (26 Nov) | ✅ |
+| `20261127090001_phase1_quick_wins.sql` | ✅ (27 Nov) | ✅ |
+| `20261127100001_drop_time_entries.sql` | ✅ (27 Nov) | ✅ |
+| `20261127110000_phase2_find_and_view.sql` | ✅ (27 Nov) | ✅ |
+| `20261127120000_epics_and_bug_severity.sql` | ✅ (27 Nov) | ✅ |
+| `20261202090000_batch_reorders.sql` | ❌ not yet (2 Dec: needs `db query -f` then `migration repair`; the app falls back until then) | ✅ |
 
 Undo scripts restore the **previous, insecure** state. Use them only to unblock the app while a policy is fixed.
 
 Since November migrations are applied with `supabase db push` or the SQL Editor; the live list is in `supabase_migrations.schema_migrations`. `Test-phase` and `22's` once used the same numbers for different migrations; `22's` renumbered (`2e4ea8b`) and `Test-phase` took that in (`cd22380`). Since `cf0f14a` the repo has every migration on the live database.
+
+1 Dec: merging `experiment` into `Test-phase` found the same clash again. Live's `schema_migrations` records `experiment`'s four under those numbers (`realtime_project_departments`, `department_holdup_alerts`, `subtasks`, `task_views`), so they keep them, and `Test-phase`'s four moved up one second: `20261126090001_realtime_direct_messages`, `20261126100001_delete_channel_message`, `20261127090001_phase1_quick_wins`, `20261127100001_drop_time_entries` (rollbacks renamed with them).
+
+The six `Test-phase` migrations of 26 and 27 Nov (the four above, `20261127110000_phase2_find_and_view`, `20261127120000_epics_and_bug_severity`) had been run from the SQL Editor, so live's `schema_migrations` didn't list them; a read-only check on 1 Dec found everything they create on live, and they were marked applied the same day (`supabase migration repair --status applied`, CLI 3.4.0).
+
+`20261123090000_mfa_optional` (an earlier copy of `20261124100000_mfa_optional`, which live records) was deleted on 1 Dec with its rollback, so `db push` has nothing of `Test-phase`'s left to run. Also on live but not yet in `Test-phase`: `experiment`'s `20261201110000_campaign_planner`, `20261201120000_campaign_files`, `20261201140000_organization_logo` and `20261201150000_organization_logo_path_check` (next pull).
+
+The 27 Nov `saved_views` table is no longer used by the app (`experiment`'s `task_views` replaced it); it stays until a later migration drops it.
 
 ---
 
@@ -342,14 +358,25 @@ Since November migrations are applied with `supabase db push` or the SQL Editor;
 
 ## 13. Remaining work (by priority)
 
-**Done since 19 Oct:** S-01 (`.env` untracked, `.env.example`), P-01 (Tailwind built, no CDN), P-02 (`vercel.json` rewrite), D-06 (Department/Home read the organization only from `users`; Reports takes the user id from the session), P-07 error boundary (`components/ErrorBoundary.jsx`) and unit tests, B-04 (failed saves in DMs, group chat, preferences and file deletes now say so, `1331640`), B-03 (a failed organization load shows a retry screen instead of `/welcome`, `3f92d63`), F-07 and F-05 (seat bar, unsaved auto-join switch and the stand-ups' browser fallback removed on `22's`, `9046f61`), X-05 (confirmed email changes copied to `users`; Profile says when confirmation is needed, `57d860d`).
+**Done since 19 Oct:** S-01 (`.env` untracked, `.env.example`), P-01 (Tailwind built, no CDN), P-02 (`vercel.json` rewrite), D-06 (Department/Home read the organization only from `users`; Reports takes the user id from the session), P-07 error boundary (`components/ErrorBoundary.jsx`) and unit tests, B-04 (failed saves in DMs, group chat, preferences and file deletes now say so, `1331640`), B-03 (a failed organization load shows a retry screen instead of `/welcome`, `3f92d63`), F-07 and F-05 (seat bar, unsaved auto-join switch and the stand-ups' browser fallback removed on `22's`, `9046f61`), X-05 (confirmed email changes copied to `users`; Profile says when confirmation is needed, `57d860d`), P-03 (24 Nov, below).
+
+**P-03, production URLs (24 Nov):**
+- Domain `spacer.ink` (Namecheap): `A @` and `CNAME www` point to Vercel; `spacer.ink` redirects (308) to `https://www.spacer.ink`. The five Resend records on the domain stay (email sending). `https://spacer-rust.vercel.app` still works.
+- Public pages, readable signed in or not: `/privacy` (`f08e1d5`) and `/terms` (`25e2381`), operator Nospace Ltd, shared layout `src/legal/LegalPage.jsx`. Starting drafts, not a legal review.
+- `SITE_URL` secret = `https://www.spacer.ink`. Supabase Auth: Site URL `https://www.spacer.ink`; Redirect URLs include `https://www.spacer.ink/**` and `https://spacer-rust.vercel.app/**`.
+- Google sign-in: new Google Cloud project "Spacer" (consent screen External and published, authorized domain `spacer.ink`) and a new web client, which Supabase now uses (Client ID checked via `/auth/v1/authorize`). The app code needed no change: it builds return links from `window.location.origin`.
+- Verified 24 Nov: Google sign-in from `www.spacer.ink` returns there signed in; a password-reset email opens `https://www.spacer.ink/reset-password`.
 
 **Before launch (Critical/High)**
-1. P-03: production URLs (`SITE_URL`, Supabase redirect URLs, Google OAuth).
-2. P-07: monitoring (no error reporting from the live site yet).
-3. Confirm project files open after a remembered-device sign-in (§7).
+1. P-07: monitoring (no error reporting from the live site yet).
+2. Confirm project files open after a remembered-device sign-in (§7).
 
-**Medium:** B-06 project fields not saved/editable, B-07 DM duplicates/false unread, X-08/X-03 DM attachment file-name sanitising (base64 attachments replaced by a private bucket on 30 Oct), P-04 polling and unbounded queries, B-05 sprint completion not logged.
+**Medium, fixed 26 Nov (frontend, plus migration 20261126090001, applied 26 Nov):**
+- B-06: managers rename a project by clicking its name on the project page (`components/ProjectName.jsx`); the sidebar and its saved list update at once (`PROJECT_RENAMED_EVENT`). Renames and deadline changes now check a row was really saved.
+- B-07: live DMs are mapped like fetched ones (`src/dmThread.js`), so attachments show and nothing appears twice. A slow fetch for a chat you've left is ignored, and switching chats never shows the previous one. A message being sent survives re-fetches. "Read" is never stamped earlier than the newest message's server time (a slow computer clock left threads unread), and an open, un-minimized chat counts as read whenever a message arrives. Read state is still per browser (localStorage).
+- X-08/X-03: the attachment name shown and offered for download drops control characters, right-to-left overrides and folder parts, and is capped at 120 characters (`dmAttachmentName`); old messages are cleaned when shown. The storage name never starts with a dot.
+- P-04: `direct_messages` added to the Realtime publication (`20261126090001`). The open chat's 3-second re-fetch is now every 15 seconds, only while the tab is visible. An open DM and a group channel load their newest 200 messages; the inbox reads the newest 1,000 DMs.
+- B-05: `complete_sprint` already logged `sprint_completed` (since 31 Oct). The project's Recent Activity now reloads when a sprint is completed, instead of only on the next task change.
 
 **Low:** B-08 small bugs, P-05 bundle size, P-06 very large files, P-08 lint, account cleanup, signup activity-log insert.
 

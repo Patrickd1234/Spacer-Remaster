@@ -10,7 +10,7 @@ import { projectsInDepartment } from "../projectDepartments"
 import { readSavedOrgName, saveOrgName } from "../orgNameCache"
 import { readSavedProjectList, saveProjectList } from "../projectListCache"
 import { visibleProjects } from "../projectVisibility"
-import { PROJECT_CREATED_EVENT, TOGGLE_NAV_EVENT } from "../appEvents"
+import { PROJECT_CREATED_EVENT, PROJECT_RENAMED_EVENT, TOGGLE_NAV_EVENT } from "../appEvents"
 import { useHoldups } from "../holdupsData"
 import { heldUpProjects } from "../holdups"
 import OrgMark from "../components/OrgMark"
@@ -33,8 +33,8 @@ async function loadMyProjectIds(projectIds) {
 
 // Sidebar for every role. Super admins see all of the organization's departments
 // under Team Spaces; everyone else sees the departments they belong to.
-// `unreadMessages` / `isMessagesOpen` / `onOpenMessages` come from SidebarRouter, which owns the chat window.
-export default function WorkspaceSidebar({ userEmail = "", userData = null, onCollapsedChange, unreadMessages = 0, isMessagesOpen = false, onOpenMessages }) {
+// `unreadMessages` / `isMessagesOpen` / `onOpenMessages` / `onPreloadMessages` come from SidebarRouter, which owns the chat window.
+export default function WorkspaceSidebar({ userEmail = "", userData = null, onCollapsedChange, unreadMessages = 0, isMessagesOpen = false, onOpenMessages, onPreloadMessages }) {
     const navigate = useNavigate()
     const location = useLocation()
     const { pathname } = location
@@ -160,6 +160,19 @@ export default function WorkspaceSidebar({ userEmail = "", userData = null, onCo
         window.addEventListener(PROJECT_CREATED_EVENT, addCreatedProject)
         return () => window.removeEventListener(PROJECT_CREATED_EVENT, addCreatedProject)
     }, [teamKey, projects, projectLinks])
+
+    // A project renamed on its page shows its new name here at once (B-06)
+    useEffect(() => {
+        const renameProject = (event) => {
+            const { projectId, name } = event.detail || {}
+            if (!projectId || !name || !projects.some((p) => String(p.id) === String(projectId))) return
+            const nextProjects = projects.map((p) => (String(p.id) === String(projectId) ? { ...p, name } : p))
+            setProjects(nextProjects)
+            saveProjectList({ projects: nextProjects, links: projectLinks })
+        }
+        window.addEventListener(PROJECT_RENAMED_EVENT, renameProject)
+        return () => window.removeEventListener(PROJECT_RENAMED_EVENT, renameProject)
+    }, [projects, projectLinks])
 
     useEffect(() => {
         let active = true
@@ -299,7 +312,7 @@ export default function WorkspaceSidebar({ userEmail = "", userData = null, onCo
                         {projects.length > 0 && projects.map((p) => <SubLink key={p.id} to={`/project_page/${p.id}`} label={p.name} isActive={pathname === `/project_page/${p.id}`} alert={heldUp.get(String(p.id)) ?? null} />)}
                     </NavSection>
 
-                    <NavButton icon="chat" label="Messages" onClick={() => { closeDrawer(); onOpenMessages?.() }} isActive={isMessagesOpen} isExpanded={isExpanded} badge={unreadMessages} />
+                    <NavButton icon="chat" label="Messages" onClick={() => { closeDrawer(); onOpenMessages?.() }} onPreload={onPreloadMessages} isActive={isMessagesOpen} isExpanded={isExpanded} badge={unreadMessages} />
                     <NavLink to="/calendar" icon="calendar_today" label="Calendar" isActive={pathname === "/calendar"} isExpanded={isExpanded} />
                     <NavLink to="/reports" icon="bar_chart" label="Reports" isActive={pathname === "/reports"} isExpanded={isExpanded} />
                 </nav>

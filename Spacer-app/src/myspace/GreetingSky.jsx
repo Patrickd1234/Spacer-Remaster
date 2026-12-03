@@ -1,108 +1,125 @@
-// The sun or moon in dark glasses beside the My Space greeting. Morning: a sun
-// with brows up and a big grin. Afternoon: a sun, relaxed and smiling. Evening:
-// a moon whose glasses have slipped down to show sleepy eyes. It moves gently
-// (see .greeting-sky in index.css), and stays still for people who ask for
-// reduced motion. Colours come from the .sun-*, .moon-* and .sky-* classes in
-// index.css, so they follow the theme (dark now, html.light later).
+// The sun or moon beside the My Space greeting, drawn for the time of day
+// (skyClock.js): the sun brightest at noon, fading and turning orange through
+// the afternoon, then turning into a crescent moon around 6 pm that grows to a
+// full, glowing moon at midnight and wanes back into the rising sun. One disc
+// does both: the sun fades into the moon, the rays draw in and the moon's dark
+// side slides across it. The moon is coloured and shaded like the big moon in
+// the page background (the --space-rock, -shade and -light roles). It updates
+// every minute; colours follow light and dark mode (index.css).
+import { useEffect, useId, useState } from "react"
+import { skyAt } from "./skyClock"
 
-const MOODS = {
-    "Good morning": { key: "morning", body: "sun", label: "A grinning sun in dark glasses" },
-    "Good afternoon": { key: "afternoon", body: "sun", label: "A smiling sun in dark glasses" },
-    "Good evening": { key: "evening", body: "moon", label: "A sleepy moon, dark glasses slipping down" },
+const MINUTE_MS = 60 * 1000
+const CENTER = 20
+const RADIUS = 10.5
+
+// The current time, refreshed every minute
+function useNow() {
+    const [now, setNow] = useState(() => new Date())
+    useEffect(() => {
+        const timer = setInterval(() => setNow(new Date()), MINUTE_MS)
+        return () => clearInterval(timer)
+    }, [])
+    return now
 }
 
-// Eight long, faint rays around the sun, from just outside its edge
-const SUN_RAYS = Array.from({ length: 8 }, (_, i) => {
-    const angle = (i * Math.PI) / 4
-    const point = (r) => `${(20 + r * Math.cos(angle)).toFixed(2)} ${(20 + r * Math.sin(angle)).toFixed(2)}`
-    return `M${point(15)} L${point(20)}`
-}).join(" ")
+// The big background moon's craters (index.css, body.orbit-app: a 58px moon),
+// scaled to this one: [x, y, radius] from the centre
+const BIG_MOON_RADIUS = 58
+const CRATERS = [[-18, 10, 11], [16, -22, 7], [22, 24, 5], [-6, -32, 4], [-30, -10, 3]]
+    .map(([x, y, r]) => [x, y, r].map((v) => (v * RADIUS) / BIG_MOON_RADIUS))
 
-function Sun() {
-    return (
-        <>
-            <path d={SUN_RAYS} className="sun-ray" strokeWidth="1.8" strokeLinecap="round" />
-            <circle cx="20" cy="20" r="13" className="sun-body" />
-        </>
-    )
+const lerp = (from, to, t) => from + (to - from) * t
+const percent = (t) => `${Math.round(t * 100)}%`
+
+// Short, rounded rays from just outside the disc; longer at noon, drawn in at dusk
+function sunRays(length) {
+    const inner = RADIUS + 2.4
+    const outer = inner + length
+    return Array.from({ length: 8 }, (_, i) => {
+        const angle = (i * Math.PI) / 4
+        const point = (r) => `${(CENTER + r * Math.cos(angle)).toFixed(2)} ${(CENTER + r * Math.sin(angle)).toFixed(2)}`
+        return `M${point(inner)} L${point(outer)}`
+    }).join(" ")
 }
 
-function Moon() {
-    return (
-        <>
-            <circle cx="20" cy="20" r="16" className="moon-body" />
-            <circle cx="9.5" cy="29" r="2.2" className="moon-crater" />
-            <circle cx="30" cy="29.5" r="1.8" className="moon-crater" />
-            <circle cx="20" cy="34" r="1.3" className="moon-crater" />
-        </>
-    )
+// Where the moon's dark side sits: off the disc (a full disc) by day and at
+// midnight, a thin crescent around 6 pm and 6 am. Waxing in the evening (lit
+// on the right), waning after midnight (lit on the left).
+function shadowCenterX(sky) {
+    const moonOffset = RADIUS * (0.6 + 1.55 * sky.moonStrength)
+    const offset = lerp(moonOffset, RADIUS * 2.3, sky.sunShare)
+    return sky.isMorning ? CENTER + offset : CENTER - offset
 }
 
-// Solid lenses on a frame; lensY is how far down the nose they sit
-function Glasses({ lensY }) {
-    return (
-        <>
-            <rect x="8.5" y={lensY - 4} width="10" height="8" rx="3.5" className="sky-ink" />
-            <rect x="21.5" y={lensY - 4} width="10" height="8" rx="3.5" className="sky-ink" />
-            <path d={`M18.5 ${lensY - 1} Q20 ${lensY - 2.4} 21.5 ${lensY - 1}`} className="sky-line" strokeWidth="1.6" />
-            <path d={`M8.5 ${lensY - 2} L5 ${lensY - 3.6} M31.5 ${lensY - 2} L35 ${lensY - 3.6}`} className="sky-line" strokeWidth="1.4" strokeLinecap="round" />
-            {/* Glint */}
-            <path d={`M10.6 ${lensY - 1.6} L12.6 ${lensY - 2.8} M23.6 ${lensY - 1.6} L25.6 ${lensY - 2.8}`} className="sky-glint" strokeWidth="1.1" strokeLinecap="round" />
-        </>
-    )
-}
-
-function Face({ mood }) {
-    if (mood === "morning") {
-        return (
-            <>
-                {/* Brows raised high */}
-                <path d="M10 11 Q13.5 8.8 17 11 M23 11 Q26.5 8.8 30 11" className="sky-line" strokeWidth="1.4" strokeLinecap="round" />
-                <Glasses lensY={17} />
-                <path d="M14.5 24 Q20 30.5 25.5 24 Z" className="sky-ink" />
-            </>
-        )
-    }
-    if (mood === "afternoon") {
-        return (
-            <>
-                {/* Brows relaxed */}
-                <path d="M10.5 11.8 Q13.5 10.8 16.5 11.8 M23.5 11.8 Q26.5 10.8 29.5 11.8" className="sky-line" strokeWidth="1.4" strokeLinecap="round" />
-                <Glasses lensY={17} />
-                <path d="M15.5 25 Q20 28.8 24.5 25" className="sky-line" strokeWidth="1.5" strokeLinecap="round" />
-            </>
-        )
-    }
-    // Evening: glasses slipped down, heavy lids showing above them
-    return (
-        <>
-            <path d="M10.5 14 Q13.5 15.8 16.5 14 M23.5 14 Q26.5 15.8 29.5 14" className="sky-line" strokeWidth="1.4" strokeLinecap="round" />
-            <Glasses lensY={21.5} />
-            <path d="M17.5 29.5 Q20 30.9 22.5 29.5" className="sky-line" strokeWidth="1.4" strokeLinecap="round" />
-        </>
-    )
-}
-
-export default function GreetingSky({ greeting }) {
-    const mood = MOODS[greeting] || MOODS["Good morning"]
+export default function GreetingSky() {
+    const sky = skyAt(useNow())
+    // useId can contain ":" or "«»", which break url(#…) references
+    const id = `sky${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`
+    const sun = sky.sunShare
+    const moon = 1 - sun
+    // --sun-mix: the sun's colour, orange low to pale gold at noon
+    const style = { "--sun-mix": percent(sky.sunStrength) }
     return (
         <svg
             viewBox="0 0 40 40"
             role="img"
-            aria-label={mood.label}
-            className={`greeting-sky greeting-sky--${mood.key} inline-block w-9 h-9 align-middle ml-1`}
+            aria-label={sky.label}
+            className="greeting-sky inline-block w-11 h-11 align-middle ml-1"
+            style={style}
         >
-            {mood.body === "sun" ? <Sun /> : <Moon />}
-            {mood.body === "sun" && (
-                <>
-                    <circle cx="11" cy="23.5" r="2" className="sky-cheek" />
-                    <circle cx="29" cy="23.5" r="2" className="sky-cheek" />
-                </>
+            <defs>
+                <radialGradient id={`${id}-sun-glow`}>
+                    <stop offset="0%" className="sun-glow-stop" stopOpacity="0.7" />
+                    <stop offset="100%" className="sun-glow-stop" stopOpacity="0" />
+                </radialGradient>
+                {/* The big background moon's shading: stronger in the middle, fading to the edge */}
+                <radialGradient id={`${id}-moon-fill`}>
+                    <stop offset="0%" className="moon-fill-stop moon-fill-stop--center" />
+                    <stop offset="80%" className="moon-fill-stop moon-fill-stop--mid" />
+                    <stop offset="97%" className="moon-fill-stop moon-fill-stop--edge" />
+                </radialGradient>
+                {/* Its soft sheen, top left */}
+                <radialGradient id={`${id}-moon-sheen`}>
+                    <stop offset="0%" className="moon-sheen-stop moon-sheen-stop--center" />
+                    <stop offset="100%" className="moon-sheen-stop" stopOpacity="0" />
+                </radialGradient>
+                <radialGradient id={`${id}-moon-glow`}>
+                    <stop offset="0%" className="moon-glow-stop" stopOpacity="0.6" />
+                    <stop offset="100%" className="moon-glow-stop" stopOpacity="0" />
+                </radialGradient>
+                <mask id={`${id}-lit`}>
+                    <rect width="40" height="40" fill="white" />
+                    <circle cx={shadowCenterX(sky)} cy={CENTER} r={RADIUS + 0.5} fill="black" />
+                </mask>
+            </defs>
+
+            {/* Glows: warm by day, cool by night */}
+            {moon > 0 && (
+                <circle cx={CENTER} cy={CENTER} r={10 + 8 * sky.moonStrength} fill={`url(#${id}-moon-glow)`} opacity={moon * (0.12 + 0.55 * sky.moonStrength)} className="sky-glow" />
             )}
-            <Face mood={mood.key} />
-            {mood.key === "evening" && (
-                <text x="31" y="9" fontSize="8" fontWeight="700" className="moon-z">z</text>
+            {sun > 0 && (
+                <circle cx={CENTER} cy={CENTER} r={11 + 8 * sky.sunStrength} fill={`url(#${id}-sun-glow)`} opacity={sun * (0.25 + 0.6 * sky.sunStrength)} className="sky-glow" />
             )}
+
+            {/* Rays draw in as the sun goes down */}
+            {sun > 0 && (
+                <path d={sunRays(sun * (1.8 + 3.4 * sky.sunStrength))} className="sun-ray" strokeWidth="1.7" strokeLinecap="round" opacity={sun * (0.35 + 0.6 * sky.sunStrength)} />
+            )}
+
+            {/* The moon's dark side, faint, so the whole moon still reads */}
+            <circle cx={CENTER} cy={CENTER} r={RADIUS} className="moon-unlit" opacity={moon} />
+            <g mask={`url(#${id}-lit)`}>
+                <circle cx={CENTER} cy={CENTER} r={RADIUS} fill={`url(#${id}-moon-fill)`} opacity={moon} />
+                <g className="moon-crater" opacity={moon}>
+                    {CRATERS.map(([x, y, r]) => <circle key={`${x},${y}`} cx={CENTER + x} cy={CENTER + y} r={r} />)}
+                </g>
+                <circle cx={CENTER - 2.9} cy={CENTER - 2.9} r={7.2} fill={`url(#${id}-moon-sheen)`} opacity={moon} />
+                {/* The sun's disc, over the moon as day comes */}
+                <circle cx={CENTER} cy={CENTER} r={RADIUS} className="sun-disc" opacity={sun} />
+                {/* A soft highlight that shows as the sun climbs */}
+                <circle cx={CENTER - 2.4} cy={CENTER - 2.4} r={4.2} className="sun-highlight" opacity={sun * 0.45 * sky.sunStrength} />
+            </g>
         </svg>
     )
 }

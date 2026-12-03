@@ -2,6 +2,7 @@ import { useState } from "react"
 import Select from "../components/Select"
 import { Modal, Field, INPUT_CLASS, PrimaryButton, SecondaryButton, ErrorNote } from "../general/GeneralParts"
 import { POINT_OPTIONS, NAME_MAX, GOAL_MAX, validateSprint, sprintTotals, dateRange } from "./sprintMath"
+import { TaskTypeIcon } from "../tasks/TaskTypeParts"
 import { statusGroup } from "../taskStatuses"
 import { EARLIEST_DATE, LATEST_DATE } from "../dateLimits"
 
@@ -39,10 +40,13 @@ export function PointsSelect({ value, disabled, onChange }) {
 }
 
 // One task: title (opens the task), who has it, points, and an optional action
-export function TaskLine({ task, assignee, canEstimate, onPoints, onOpen, action = null }) {
+// order: optional up/down buttons shown at the start (the backlog)
+export function TaskLine({ task, assignee, canEstimate, onPoints, onOpen, action = null, order = null }) {
     const isDone = task.status === "done"
     return (
         <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-raised border border-line hover:border-line-strong transition-colors">
+            {order}
+            <TaskTypeIcon type={task.type} className="text-[16px] shrink-0" />
             <button type="button" onClick={() => onOpen(task)} className="min-w-0 flex-1 text-left cursor-pointer">
                 <p className={`text-sm truncate ${isDone ? "text-muted line-through" : "text-white"}`}>{task.title}</p>
                 {assignee && <p className="text-caption text-muted truncate">{assignee}</p>}

@@ -1,6 +1,10 @@
 import { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { supabase, getSessionUser } from './supabase';
 import { buildPermissionIndex, can as indexCan, canAnywhere as indexCanAnywhere, highestRoleName, EMPTY_PERMISSIONS } from './permissions';
+import { readCache, writeCache } from './dataCache';
+
+// The person's memberships and permissions, remembered for the next visit (dataCache.js)
+const ROLES_CACHE_KEY = "roles";
 
 const RoleContext = createContext();
 
@@ -64,16 +68,51 @@ export function RoleProvider({ children }) {
     const [roleName, setRoleName] = useState("Member");
 
     useEffect(() => {
+        // Sets everything from the person's memberships and permissions (fresh or remembered)
+        const applyRoles = (userId, memberships, permissionRows) => {
+            setPermissions(buildPermissionIndex(permissionRows || []));
+            setRoleName(highestRoleName(memberships || []));
+            setRoleUserId(userId);
+            setOrgDepartmentId(readStoredDepartment(orgDepartmentKey(userId)));
+            if (memberships && memberships.length > 0) {
+                const depts = toDepartments(memberships);
+                setDepartments(depts);
+                const stored = readStoredDepartment(departmentKey(userId));
+                const storedIsValid = depts.some((d) => String(d.team_space_id) === stored);
+                setActiveDepartmentId(storedIsValid ? stored : defaultDepartmentId(depts));
+                // An org-level admin (admin with no department) manages the whole
+                // organization, same as is_org_admin() in the database
+                const isOrgWide = m =>
+                    isSuperAdminRole(m.role) || (m.role === "admin" && !m.team_space_id);
+                const superMembership = memberships.find(isOrgWide);
+                const hasAdmin = memberships.some(m => m.role === "admin");
+                setSuperAdminMembership(superMembership || null);
+                const role = superMembership ? "superadmin" : hasAdmin ? "admin" : (memberships[0].role || "member");
+                setUserRole(role);
+                setRealUserRole(role);
+            } else {
+                setUserRole("member");
+                setRealUserRole("member");
+            }
+        };
+
         const fetchRole = async () => {
             setRoleLoading(true);
             try {
                 const authData = { user: await getSessionUser() };
                 const userId = authData?.user?.id;
-                
+
                 if (!userId) {
                     setUserRole(null);
                     setRoleLoading(false);
                     return;
+                }
+
+                // A repeat visit: the last roles show at once, the fresh ones replace them
+                const remembered = readCache(ROLES_CACHE_KEY)?.value;
+                if (remembered) {
+                    applyRoles(userId, remembered.memberships, remembered.permissionRows);
+                    setRoleLoading(false);
                 }
 
                 // Check for highest role among memberships
@@ -87,46 +126,18 @@ export function RoleProvider({ children }) {
 
                 // Without the list nothing is offered; the database still decides every action
                 if (permissionError) console.error("Loading permissions failed:", permissionError);
-                setPermissions(buildPermissionIndex(permissionError ? [] : permissionRows));
-                setRoleName(highestRoleName(error ? [] : memberships));
-
-                setRoleUserId(userId);
-                setOrgDepartmentId(readStoredDepartment(orgDepartmentKey(userId)));
-                if (error) {
-                    console.warn("Error fetching role:", error);
-                    setUserRole("member");
-                } else if (memberships && memberships.length > 0) {
-                    const depts = toDepartments(memberships);
-                    setDepartments(depts);
-                    const stored = readStoredDepartment(departmentKey(userId));
-                    const storedIsValid = depts.some((d) => String(d.team_space_id) === stored);
-                    setActiveDepartmentId(storedIsValid ? stored : defaultDepartmentId(depts));
-                    // An org-level admin (admin with no department) manages the whole
-                    // organization, same as is_org_admin() in the database
-                    const isOrgWide = m =>
-                        isSuperAdminRole(m.role) || (m.role === "admin" && !m.team_space_id);
-                    const superMembership = memberships.find(isOrgWide);
-                    const hasAdmin = memberships.some(m => m.role === "admin");
-                    setSuperAdminMembership(superMembership || null);
-
-                    if (superMembership) {
-                        setUserRole("superadmin");
-                        setRealUserRole("superadmin");
-                    } else if (hasAdmin) {
-                        setUserRole("admin");
-                        setRealUserRole("admin");
-                    } else {
-                        setUserRole(memberships[0].role || "member");
-                        setRealUserRole(memberships[0].role || "member");
-                    }
-                } else {
-                    setUserRole("member");
-                    setRealUserRole("member");
+                if (error) console.warn("Error fetching role:", error);
+                if (!error && !permissionError) {
+                    applyRoles(userId, memberships, permissionRows);
+                    writeCache(ROLES_CACHE_KEY, { memberships, permissionRows });
+                } else if (!remembered) {
+                    // Nothing better to show: what loaded, and "member" for a failed role
+                    applyRoles(userId, error ? [] : memberships, permissionError ? [] : permissionRows);
                 }
             } catch (err) {
                 console.error("RoleContext fetch error:", err);
-                setUserRole("member");
-                setRealUserRole("member");
+                setUserRole((current) => current ?? "member");
+                setRealUserRole((current) => current ?? "member");
             } finally {
                 setRoleLoading(false);
             }

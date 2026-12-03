@@ -77,8 +77,11 @@ function AddForm({ choices, projectId, projectDueDate, onAdded, onCancel }) {
  * Project managers bring another department onto an existing project.
  * `onProjectIds`: departments already on it (joined or invited, lead included).
  */
-export default function AddDepartmentForm({ projectId, projectDueDate, onProjectIds, onAdded }) {
-    const [isOpen, setIsOpen] = useState(false)
+// `startOpen`: show the form straight away (in a dialog); `onCancel`: also
+// called when it's closed without adding (the dialog closes with it)
+export default function AddDepartmentForm({ projectId, projectDueDate, onProjectIds, onAdded, startOpen = false, onCancel = null }) {
+    const [isOpen, setIsOpen] = useState(startOpen)
+    const close = () => { setIsOpen(false); onCancel?.() }
     const [departments, setDepartments] = useState(null)
     useEffect(() => {
         if (!isOpen || departments) return undefined
@@ -101,9 +104,9 @@ export default function AddDepartmentForm({ projectId, projectDueDate, onProject
     if (choices.length === 0) {
         return (
             <p className="text-xs text-muted">
-                Every department of your organization is already on this project. <button type="button" onClick={() => setIsOpen(false)} className="underline cursor-pointer">Close</button>
+                Every department of your organization is already on this project. <button type="button" onClick={close} className="underline cursor-pointer">Close</button>
             </p>
         )
     }
-    return <AddForm choices={choices} projectId={projectId} projectDueDate={projectDueDate} onAdded={(message) => { setIsOpen(false); onAdded(message) }} onCancel={() => setIsOpen(false)} />
+    return <AddForm choices={choices} projectId={projectId} projectDueDate={projectDueDate} onAdded={(message) => { setIsOpen(false); onAdded(message) }} onCancel={close} />
 }

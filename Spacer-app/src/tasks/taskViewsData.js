@@ -1,6 +1,7 @@
 import { supabase } from "../supabase"
 import { normalizeView } from "./taskViews"
 import { saveTaskFields } from "./taskPanelData"
+import { batches, outcomesFor } from "./bulkOutcomes"
 
 // Saved views (task_views, migration 20261127100000), the people a project's
 // tasks can go to, and changes to several tasks at once. Row-level security
@@ -97,19 +98,37 @@ export async function fetchProjectPeople(projectId, departmentIds) {
     return { data: [...people.values()].sort(byName), error: failed ? "Couldn't load everyone on the project." : null }
 }
 
+const CANT_EDIT = "Couldn't save the change. You may not have the right to edit this task."
+const CANT_DELETE = "only its creator or a project manager can delete a task."
+
 /**
- * The same change to several tasks, one request each so a task you can't
- * change doesn't stop the others. Resolves to [{ id, error }].
+ * The same change to several tasks: one request per batch (not one per task).
+ * Tasks you can't change are skipped by row-level security and reported. If a
+ * database rule refuses the whole batch (it fails as one), that batch is sent
+ * a task at a time instead, so one refused task doesn't stop the others.
+ * Resolves to [{ id, error }].
  */
-export function updateTasks(ids, changes) {
-    return Promise.all(ids.map(async (id) => ({ id, ...(await saveTaskFields(id, changes)) })))
+export async function updateTasks(ids, changes) {
+    const results = await Promise.all(batches(ids).map(async (batch) => {
+        const { data, error } = await supabase.from("tasks").update(changes).in("id", batch).select("id")
+        if (!error) return outcomesFor(batch, data, CANT_EDIT)
+        console.warn("Changing tasks together failed; trying one at a time:", error)
+        return Promise.all(batch.map(async (id) => ({ id, ...(await saveTaskFields(id, changes)) })))
+    }))
+    return results.flat()
 }
 
-/** Deletes several tasks. Resolves to [{ id, error }]. */
-export function deleteTasks(ids) {
-    return Promise.all(ids.map(async (id) => {
-        const { data, error } = await supabase.from("tasks").delete().eq("id", id).select("id")
-        if (error) console.error("Deleting a task failed:", error)
-        return { id, error: error || !data?.length ? "only its creator or a project manager can delete a task." : null }
+/** Deletes several tasks, one request per batch (falling back as above). Resolves to [{ id, error }]. */
+export async function deleteTasks(ids) {
+    const results = await Promise.all(batches(ids).map(async (batch) => {
+        const { data, error } = await supabase.from("tasks").delete().in("id", batch).select("id")
+        if (!error) return outcomesFor(batch, data, CANT_DELETE)
+        console.warn("Deleting tasks together failed; trying one at a time:", error)
+        return Promise.all(batch.map(async (id) => {
+            const { data: row, error: rowError } = await supabase.from("tasks").delete().eq("id", id).select("id")
+            if (rowError) console.error("Deleting a task failed:", rowError)
+            return { id, error: rowError || !row?.length ? CANT_DELETE : null }
+        }))
     }))
+    return results.flat()
 }

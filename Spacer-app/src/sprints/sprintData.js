@@ -1,4 +1,5 @@
 import { supabase } from "../supabase"
+import { isMissingFunction } from "../missingFunction"
 
 // Reads and writes for a project's sprints (migration 20261031090000).
 // Row-level security shows sprints to everyone with project access; only
@@ -78,6 +79,25 @@ export async function setTaskSprint(taskId, sprintId) {
     const { error } = await supabase.from("tasks").update({ sprint_id: sprintId }).eq("id", taskId)
     if (error) console.error("Moving task between sprints failed:", error)
     return { data: null, error }
+}
+
+// changes: [{ id, backlog_rank }] from moveInBacklog (migration 20261127090001).
+// Usually two rows; the first reorder of an unranked backlog ranks them all.
+// One request (set_backlog_ranks, migration 20261202090000); one per task
+// until that migration is applied.
+export async function setBacklogRanks(changes) {
+    if (changes.length === 0) return { data: null, error: null }
+    const { data, error } = await supabase.rpc("set_backlog_ranks", { p_ranks: changes })
+    if (!isMissingFunction(error)) {
+        const missed = !error && (data?.length ?? 0) < changes.length
+        if (error || missed) console.error("Reordering the backlog failed:", error || "some tasks weren't updated")
+        return { data: null, error: error || (missed ? new Error("Task not updated") : null) }
+    }
+    const results = await Promise.all(changes.map(({ id, backlog_rank }) =>
+        supabase.from("tasks").update({ backlog_rank }).eq("id", id).select("id")))
+    const failed = results.find((r) => r.error || !r.data?.length)
+    if (failed) console.error("Reordering the backlog failed:", failed.error)
+    return { data: null, error: failed ? failed.error || new Error("Task not updated") : null }
 }
 
 export async function setTaskPoints(taskId, points) {

@@ -115,9 +115,10 @@ export default function MySpace({ userId, displayName }) {
         return fetchUpcomingMeetings(from, until, MEETINGS_LIMIT)
     }, [todayKey])
 
-    const [tasksState, reloadTasks, refreshTasks] = useResource(loadTasks)
-    const [activityState, reloadActivity, refreshActivity] = useResource(loadActivity)
-    const [meetingsState, reloadMeetings] = useResource(loadMeetings)
+    // Remembered for the next visit (dataCache.js); meetings per day, so an old day's list never shows
+    const [tasksState, reloadTasks, refreshTasks] = useResource(loadTasks, "myspace:tasks")
+    const [activityState, reloadActivity, refreshActivity] = useResource(loadActivity, "myspace:activity")
+    const [meetingsState, reloadMeetings] = useResource(loadMeetings, `myspace:meetings:${todayKey}`)
 
     // A meeting scheduled from the header's Create menu shows up straight away
     useEffect(() => {
@@ -166,7 +167,7 @@ export default function MySpace({ userId, displayName }) {
     return (
         <>
             <section>
-                <h1 className="text-2xl font-semibold text-white">{greeting}, {displayName} <GreetingSky greeting={greeting} /></h1>
+                <h1 className="text-2xl font-semibold text-white">{greeting}, {displayName} <GreetingSky /></h1>
                 <p className="text-muted text-sm mt-1">Here's what's happening with your work today.</p>
             </section>
 

@@ -10,7 +10,9 @@ import { hasTrustedDeviceFor, clearTrustedDevice } from './trustedDevice'
 import { mfaSetupState, hasVerifiedFactor } from './mfaSetupGate'
 import PlanetLoader from "./components/PlanetLoader"
 import { clearSavedProjectLists } from "./projectListCache"
-import { showsSpaceBackdrop, SPACE_BACKDROP_CLASS } from "./spaceBackdrop"
+import { readCache, writeCache, clearUserCache } from "./dataCache"
+import { startupFromCache, startupToCache } from "./startupCache"
+import { showsFullSpace, SPACE_DIM_CLASS } from "./spaceBackdrop"
 
 // Pages load on first visit instead of all up front
 const Home = lazy(() => import('./home'))
@@ -35,6 +37,8 @@ const GeneralOverview = lazy(() => import('./general/GeneralOverview'))
 const Announcements = lazy(() => import('./general/Announcements'))
 const CompanyCalendar = lazy(() => import('./general/CompanyCalendar'))
 const Directory = lazy(() => import('./general/Directory'))
+const Privacy = lazy(() => import('./Privacy'))
+const Terms = lazy(() => import('./Terms'))
 const NotificationsPage = lazy(() => import('./NotificationsPage'))
 const TemplatesGallery = lazy(() => import('./templates/TemplatesGallery'))
 const TemplatePreview = lazy(() => import('./templates/TemplatePreview'))
@@ -67,13 +71,13 @@ function ProjectPageRoute() {
   return <ProjectPage key={project_id} />
 }
 
-// Space backdrop on the sign-in pages only; app pages (Home too) stay plain.
-// main.jsx turns it on at startup so the screens shown before the router
-// (loading, two-factor) keep it.
-function SpaceBackdropSync() {
+
+// The space design in full on Home and the sign-in pages; the rest show only
+// the big moon (see spaceBackdrop.js)
+function SpaceDimSync() {
   const { pathname } = useLocation()
   useEffect(() => {
-    document.body.classList.toggle(SPACE_BACKDROP_CLASS, showsSpaceBackdrop(pathname))
+    document.body.classList.toggle(SPACE_DIM_CLASS, !showsFullSpace(pathname))
   }, [pathname])
   return null
 }
@@ -133,13 +137,17 @@ function App() {
     return required
   }, [])
 
+  // Asked when there's no answer yet, and again in the background when the
+  // answer shown is the one remembered from the last visit
+  // (accounts with an authenticator are never asked)
+  const isMfaCheckRemembered = !accountHasFactor && Boolean(mfaSetupCheck?.isCached && mfaSetupCheck.userId === userId)
   useEffect(() => {
-    if (setupState !== 'checking') return
+    if (setupState !== 'checking' && !isMfaCheckRemembered) return
     let active = true
     // Deferred so it never runs inside the auth state callback's call stack
     const timer = setTimeout(() => { if (active) checkMfaSetup(userId) }, 0)
     return () => { active = false; clearTimeout(timer) }
-  }, [setupState, userId, checkMfaSetup])
+  }, [setupState, isMfaCheckRemembered, userId, checkMfaSetup])
 
   // Signed in far enough to load data: second factor passed or device remembered,
   // and no two-factor setup outstanding
@@ -162,11 +170,12 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (!sessionReady || passwordStatus?.userId === userId) return
+    // Remembered answers are shown at once and asked again here
+    if (!sessionReady || (passwordStatus?.userId === userId && !passwordStatus.isCached)) return
     let active = true
     const timer = setTimeout(() => { if (active) refreshPasswordStatus() }, 0)
     return () => { active = false; clearTimeout(timer) }
-  }, [sessionReady, userId, passwordStatus?.userId, refreshPasswordStatus])
+  }, [sessionReady, userId, passwordStatus?.userId, passwordStatus?.isCached, refreshPasswordStatus])
 
   // Accept any pending invite for this email, then read the user's organization.
   // Returns whether they now belong to one.
@@ -197,12 +206,18 @@ function App() {
   }, [checkMfaSetup])
 
   useEffect(() => {
-    if (!sessionReady || orgStatus?.userId === userId) return
+    if (!sessionReady || (orgStatus?.userId === userId && !orgStatus.isCached)) return
     let active = true
     // Deferred so it never runs inside the auth state callback's call stack
     const timer = setTimeout(() => { if (active) refreshOrganization() }, 0)
     return () => { active = false; clearTimeout(timer) }
-  }, [sessionReady, userId, orgStatus?.userId, refreshOrganization])
+  }, [sessionReady, userId, orgStatus?.userId, orgStatus?.isCached, refreshOrganization])
+
+  // Remember the answers once all three are fresh, for the next visit
+  useEffect(() => {
+    const saved = startupToCache({ userId, mfaSetupCheck, passwordStatus, orgStatus })
+    if (saved) writeCache('startup', saved)
+  }, [userId, mfaSetupCheck, passwordStatus, orgStatus])
 
   useEffect(() => {
     // The users profile row is created by the on_auth_user_created database trigger
@@ -210,9 +225,19 @@ function App() {
       setSession(activeSession)
 
       if (activeSession?.user) {
-        localStorage.setItem('userId', activeSession.user.id)
+        const id = activeSession.user.id
+        localStorage.setItem('userId', id)
         localStorage.setItem('userEmail', activeSession.user.email)
+        // A repeat visit: show the last visit's answers at once (asked again behind them)
+        const remembered = startupFromCache(id, readCache('startup')?.value)
+        if (remembered) {
+          setMfaSetupCheck((current) => current?.userId === id ? current : remembered.mfaSetupCheck)
+          setPasswordStatus((current) => current?.userId === id ? current : remembered.passwordStatus)
+          setOrgStatus((current) => current?.userId === id ? current : remembered.orgStatus)
+        }
       } else {
+        // Signing out: this user's saved data goes (other accounts' stays)
+        clearUserCache(localStorage.getItem('userId'))
         localStorage.removeItem('userId')
         localStorage.removeItem('userEmail')
         clearSavedProjectLists()
@@ -289,7 +314,7 @@ function App() {
     <PreferencesProvider>
       <RoleProvider>
         <Router>
-          <SpaceBackdropSync />
+          <SpaceDimSync />
           <PageErrorBoundary>
           <Suspense fallback={<PageLoader />}>
           <PasswordGate
@@ -304,6 +329,9 @@ function App() {
             <Route path="/signup" element={!session ? <Signup /> : <Navigate to="/" replace />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            {/* Public, signed in or not: Google's consent screen links here */}
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/terms" element={<Terms />} />
             {/* Always reachable: the invite magic-link itself establishes a session
                 before a password is set, so this can't be gated behind `session`
                 the way other routes are. */}

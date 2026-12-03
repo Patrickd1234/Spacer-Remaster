@@ -11,12 +11,18 @@ import GreetingSky from "./myspace/GreetingSky"
 import { greetingFor } from "./myspace/taskStats"
 import { StatCardSkeleton } from "./components/DashboardParts"
 import { readSavedOrgName, saveOrgName } from "./orgNameCache"
+import { readCache, writeCache } from "./dataCache"
+
+// Your profile and (for organization admins) organization, remembered for the next visit
+const PROFILE_CACHE_KEY = "profile"
+const ORG_ID_CACHE_KEY = "home:orgId"
 
 // Super admins land on the organization overview, everyone else on My Space
 function Home() {
     const [userEmail] = useState(() => localStorage.getItem("userEmail") || "")
-    const [userData, setUserData] = useState(null)
-    const [orgId, setOrgId] = useState(null)
+    // Remembered from the last visit (dataCache.js), so Home shows at once; loaded fresh below
+    const [userData, setUserData] = useState(() => readCache(PROFILE_CACHE_KEY)?.value ?? null)
+    const [orgId, setOrgId] = useState(() => readCache(ORG_ID_CACHE_KEY)?.value ?? null)
     // The last organization name loaded shows straight away (orgNameCache.js)
     const [orgName, setOrgName] = useState(readSavedOrgName)
     const [isOrgNameLoaded, setIsOrgNameLoaded] = useState(false)
@@ -36,6 +42,7 @@ function Home() {
                 const { data: profile } = await supabase.from("users").select("*").eq("id", sessionUser.id).maybeSingle()
                 if (!active) return
                 setUserData(profile || { id: sessionUser.id, email: sessionUser.email })
+                if (profile) writeCache(PROFILE_CACHE_KEY, profile)
                 if (!isSuperAdmin) return
 
                 // Only from the users table: user_metadata is editable by the user (D-06)
@@ -46,6 +53,7 @@ function Home() {
                 }
                 if (!active) return
                 setOrgId(resolvedOrgId || null)
+                writeCache(ORG_ID_CACHE_KEY, resolvedOrgId || null)
                 if (!resolvedOrgId) setIsOrgNameLoaded(true)
                 if (resolvedOrgId) {
                     const { data: org, error } = await supabase.from("organizations").select("name").eq("id", resolvedOrgId).maybeSingle()
@@ -86,7 +94,7 @@ function Home() {
                         {isReady && isSuperAdmin && (
                             <>
                                 <section>
-                                    <p className="text-2xl font-semibold text-white">{greeting}, {displayName} <GreetingSky greeting={greeting} /></p>
+                                    <p className="text-2xl font-semibold text-white">{greeting}, {displayName} <GreetingSky /></p>
                                     <h1 className="text-2xl font-semibold text-white mt-3">
                                         {orgName || (isOrgNameLoaded ? "Your Organization" : <span className="inline-block h-6 w-48 rounded bg-line animate-pulse align-middle" aria-label="Loading organization" />)}
                                     </h1>

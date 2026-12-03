@@ -3,6 +3,7 @@
 // { data, error } with error a sentence for the person, never a raw code.
 import { supabase } from "../supabase"
 import { recordQueryPlan, pageRange } from "./recordQuery"
+import { groupChildRecords } from "./childRecords"
 
 const TEMPLATE_FIELDS = "id, key, team, name, summary, icon, state, current_version, sort_order"
 export const RECORD_FIELDS = "id, organization_id, project_id, record_type, record_key, title, status, owner_id, parent_record_id, occurred_at, fields, version, archived_at, created_by, created_at, updated_at"
@@ -182,6 +183,21 @@ export async function fetchChildRecords(projectId, parentId, recordTypeKey, limi
         .limit(limit)
     if (error) return { data: [], error: failed(error, "Loading records", "Couldn't load them.") }
     return { data: data ?? [], error: null }
+}
+
+/**
+ * A record's child records of several types in one query (not one per type).
+ * Resolves to { data: { [typeKey]: rows }, error }, at most `limit` rows per type.
+ */
+export async function fetchChildRecordsOfTypes(projectId, parentId, typeKeys, limit = 200) {
+    if (typeKeys.length === 0) return { data: {}, error: null }
+    const { data, error } = await supabase.from("template_records").select(RECORD_FIELDS)
+        .eq("project_id", projectId).eq("parent_record_id", parentId).in("record_type", typeKeys)
+        .is("archived_at", null)
+        .order("occurred_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false })
+        .limit(limit * typeKeys.length)
+    if (error) return { data: groupChildRecords([], typeKeys, limit), error: failed(error, "Loading records", "Couldn't load them.") }
+    return { data: groupChildRecords(data, typeKeys, limit), error: null }
 }
 
 /** When each of these records last had a child record (interaction): [{ parent_record_id, occurred_at }] */

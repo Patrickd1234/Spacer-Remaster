@@ -5,9 +5,10 @@ import Sidebar from "./partials/SidebarRouter"
 import Header from "./partials/header"
 import CreateTaskModal from "./partials/CreateTaskModal"
 import DocViewer from "./components/DocViewer"
-import GroupChat from "./components/GroupChat"
+import GroupChat from "./components/LazyGroupChat"
 import SprintTab from "./sprints/SprintTab"
 import DepartmentsTab from "./components/DepartmentsTab"
+import AddDepartmentForm from "./components/AddDepartmentForm"
 import TaskDependenciesPanel from "./components/TaskDependenciesPanel"
 import ProjectTimeline from "./components/ProjectTimeline"
 import ResolveTab from "./components/ResolveTab"
@@ -16,7 +17,8 @@ import { matchesDepartmentFilter, projectHealth, taskHoldupRoles, attachDependen
 import ProjectHealthPill from "./components/ProjectHealthPill"
 import { invalidateHoldups } from "./holdupsData"
 import { addableProjectMembers } from "./projectDepartments"
-import { TASK_CREATED_EVENT } from "./appEvents"
+import { TASK_CREATED_EVENT, announceProjectRenamed } from "./appEvents"
+import { downloadUrl } from "./downloadLinks"
 import { fetchProjectDepartments, updateTaskDepartment, fetchTaskDependencies, addTaskDependency, removeTaskDependency } from "./crossDepartmentData"
 import { useRole } from "./RoleContext"
 import { withSignedUrls } from "./projectFiles"
@@ -29,6 +31,7 @@ import {
 import { BoardColumnHeader, AddColumnTile, DeleteColumnModal } from "./components/BoardColumns"
 import ProjectMembers from "./components/ProjectMembers"
 import ProjectDeadline from "./components/ProjectDeadline"
+import ProjectName from "./components/ProjectName"
 import { findSavedProject } from "./projectListCache"
 import { OVERDUE_COLUMN, isTaskOverdue, groupTasksByColumn, withStatusColumns } from "./boardGrouping"
 import { statusInfo, statusLabel } from "./taskStatuses"
@@ -51,6 +54,8 @@ import BulkBar from "./tasks/views/BulkBar"
 import QuickAddTask from "./tasks/views/QuickAddTask"
 import { BoardSkeleton, ListSkeleton, TasksEmptyState } from "./tasks/views/TaskPlaceholders"
 import { useUndoable } from "./useUndoable"
+import useCachedState from "./useCachedState"
+import { groupBySameValues } from "./tasks/bulkOutcomes"
 import UndoToast from "./components/UndoToast"
 import { matchesShortcut } from "./shortcuts"
 import { AwayDot } from "./availability/AwayBadge"
@@ -72,6 +77,15 @@ import RecordScreen from "./templates/components/RecordScreen"
 import { RecordRefsProvider } from "./templates/bi/RecordRefs"
 import FollowUpTaskSection from "./templates/components/FollowUpTaskSection"
 import { parseRecordRoute } from "./templates/recordRoute"
+import { SeverityBadge, SeverityPicker, TaskTypeIcon, TaskTypePicker } from "./tasks/TaskTypeParts"
+import { LabelChips, TaskLabelsSection } from "./labels/TaskLabels"
+import { createLabel, fetchOrgLabels, fetchTaskLabels, addLabelToTask, removeLabelFromTask } from "./labels/labelsData"
+import { labelsByIds } from "./labels/labelRules"
+import TaskLinksSection from "./tasks/TaskLinksSection"
+import { EpicCardProgress, EpicChip, EpicPicker, EpicTasksSection } from "./tasks/EpicParts"
+import { epicOf, epicsIn } from "./tasks/epics"
+import { csvFileName, tasksToCsv } from "./tasks/taskCsv"
+import { toDay } from "./sprints/sprintMath"
 
 
 // How long a Kanban board message stays visible
@@ -91,7 +105,19 @@ const PANEL_TASK_COLUMNS = "column_id, parent_task_id, updated_at"
 const FOLLOW_UP_TASK_COLUMNS = "record_id, remind_at, completion_note"
 // An activity's type and channel (migration 20261201110000)
 const ACTIVITY_TASK_COLUMNS = "template_fields"
-// Tabs every project has, which a link may open (?tab=…)
+// Added by migration 20261127090001_phase1_quick_wins
+const PHASE1_TASK_COLUMNS = "type, backlog_rank"
+// Added by migration 20261127120000_epics_and_bug_severity
+const TYPE_DETAIL_COLUMNS = "epic_id, severity"
+// Tabs only a Collab project (shared with other departments) has
+const COLLAB_TABS = ["departments", "timeline", "resolve"]
+// Under "More" on a Collab project, in the tab row on an internal one
+const OTHER_PROJECT_TABS = [
+    { id: "files", label: "Public Files", icon: "folder" },
+    { id: "members", label: "Members", icon: "group" },
+    { id: "messages", label: "Messages", icon: "chat" },
+]
+// Tabs a link may open (?tab=…); the Collab ones fall back to Summary elsewhere
 const LINKABLE_TABS = ["summary", "tasks", "timeline", "resolve"]
 
 // Wait for a burst of task changes (e.g. a drag that also logs) to settle before reloading the feed
@@ -102,8 +128,14 @@ const ACTIVITY_RELOAD_DELAY_MS = 500
 async function loadProjectTasks(projectId) {
     let result = { data: null, error: null }
     for (const columns of [
+        `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PANEL_TASK_COLUMNS}, ${FOLLOW_UP_TASK_COLUMNS}, ${ACTIVITY_TASK_COLUMNS}, ${PHASE1_TASK_COLUMNS}, ${TYPE_DETAIL_COLUMNS}`,
+        `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PANEL_TASK_COLUMNS}, ${FOLLOW_UP_TASK_COLUMNS}, ${ACTIVITY_TASK_COLUMNS}, ${PHASE1_TASK_COLUMNS}`,
         `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PANEL_TASK_COLUMNS}, ${FOLLOW_UP_TASK_COLUMNS}, ${ACTIVITY_TASK_COLUMNS}`,
+        `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PANEL_TASK_COLUMNS}, ${FOLLOW_UP_TASK_COLUMNS}, ${PHASE1_TASK_COLUMNS}, ${TYPE_DETAIL_COLUMNS}`,
+        `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PANEL_TASK_COLUMNS}, ${FOLLOW_UP_TASK_COLUMNS}, ${PHASE1_TASK_COLUMNS}`,
         `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PANEL_TASK_COLUMNS}, ${FOLLOW_UP_TASK_COLUMNS}`,
+        // Work item types without the template follow-ups (migrations applied in another order)
+        `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PANEL_TASK_COLUMNS}, ${PHASE1_TASK_COLUMNS}, ${TYPE_DETAIL_COLUMNS}`,
         `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}, ${PANEL_TASK_COLUMNS}`,
         `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}, ${TASK_KEY_COLUMNS}`,
         `${TASK_COLUMNS}, ${SPRINT_TASK_COLUMNS}, ${DEPARTMENT_TASK_COLUMNS}`,
@@ -190,9 +222,12 @@ function ProjectPage() {
     const [projectState, setProjectState] = useState({ status: "active", closed_at: null, closed_by: null })
     const [isProjectLoaded, setIsProjectLoaded] = useState(false)
     // Until the first load, the Tasks tab shows the board's or list's shape
-    const [isTasksLoaded, setIsTasksLoaded] = useState(false)
-    const [project_tasks, setProjectTasks] = useState([])
-    const [activityLog, setActivityLog] = useState([])
+    // Remembered per project (dataCache.js): a reopened project shows its last
+    // copy at once while the loads below bring the fresh one
+    const cacheKey = (part) => (project_id ? `project:${project_id}:${part}` : null)
+    const [project_tasks, setProjectTasks, hasCachedTasks] = useCachedState(cacheKey("tasks"), [])
+    const [isTasksLoaded, setIsTasksLoaded] = useState(hasCachedTasks)
+    const [activityLog, setActivityLog] = useCachedState(cacheKey("activity"), [])
     const visibleActivity = dedupeActivity(activityLog)
     const [activeTab, setActiveTab] = useState("summary")
     // A workspace made from a template shows the template's tabs, opening on
@@ -268,7 +303,8 @@ function ProjectPage() {
             return next
         }, { replace: true })
     }, [setSearchParams])
-    const [orgUsers, setOrgUsers] = useState([])
+    // Everyone in your organization, shared by every project
+    const [orgUsers, setOrgUsers, hasCachedOrgUsers] = useCachedState("org:users", [])
     // Who is away now or later (empty until migration 20261120130000 is applied)
     const awayPeriods = useAwayPeriods()
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
@@ -309,21 +345,22 @@ function ProjectPage() {
     }, [project_id])
 
     // ── Members
-    const [projectMembers, setProjectMembers] = useState([])
+    const [projectMembers, setProjectMembers, hasCachedMembers] = useCachedState(cacheKey("members"), [])
     const [showAddMemberModal, setShowAddMemberModal] = useState(false)
     // Until both lists arrive, an empty list means "still loading", not "nobody"
-    const [isMembersLoaded, setIsMembersLoaded] = useState(false)
-    const [isOrgUsersLoaded, setIsOrgUsersLoaded] = useState(false)
+    const [isMembersLoaded, setIsMembersLoaded] = useState(hasCachedMembers)
+    const [isOrgUsersLoaded, setIsOrgUsersLoaded] = useState(hasCachedOrgUsers)
 
     // ── File upload state
-    const [projectFiles, setProjectFiles] = useState([])
+    // Signed links expire, so files are remembered for this tab only
+    const [projectFiles, setProjectFiles] = useCachedState(cacheKey("files"), [], { persist: false })
     const [showUploadZone, setShowUploadZone] = useState(false)
     const [uploading, setUploading] = useState(false)
     const [uploadError, setUploadError] = useState("")
     const [dragOver, setDragOver] = useState(false)
     const [boardNotice, setBoardNotice] = useState("")
     // Custom board columns (project_columns); defaults until the project customises them
-    const [savedBoardColumns, setBoardColumns] = useState(DEFAULT_COLUMNS)
+    const [savedBoardColumns, setBoardColumns] = useCachedState(cacheKey("columns"), DEFAULT_COLUMNS)
     // Plus a column for any status with tasks but no column of its own
     const boardColumns = withStatusColumns(savedBoardColumns, project_tasks)
     const [columnsAvailable, setColumnsAvailable] = useState(true)
@@ -353,6 +390,58 @@ function ProjectPage() {
     const fileInputRef = useRef()
     const [taskUploading, setTaskUploading] = useState(false)
     const [taskUploadError, setTaskUploadError] = useState("")
+
+    // Change some fields of one task (type, epic, severity); put them back if they don't save.
+    // The database's own messages (e.g. "The epic must be in the same project") are shown as they are.
+    const updateTaskFields = async (taskId, fields, failMessage) => {
+        const task = project_tasks.find(t => String(t.id) === String(taskId))
+        const previous = Object.fromEntries(Object.keys(fields).map(k => [k, task?.[k] ?? null]))
+        // The open task is read from project_tasks, so its panel follows
+        const apply = (values) => setProjectTasks(prevTasks => prevTasks.map(t => (String(t.id) === String(taskId) ? { ...t, ...values } : t)))
+        apply(fields)
+        const { data, error } = await supabase.from('tasks').update(fields).eq('id', taskId).select('id')
+        if (!error && data?.length) return
+        console.error("Error updating task", error)
+        apply(previous)
+        const readable = error?.code === "P0001" && error.message
+        showBoardNotice(readable || failMessage)
+    }
+    // Work item type (Task, Bug, Story, Epic). An epic that stops being one lets go of its tasks.
+    const updateTaskType = async (taskId, newType) => {
+        const task = project_tasks.find(t => String(t.id) === String(taskId))
+        await updateTaskFields(taskId, { type: newType }, "The task's type couldn't be changed. Please try again.")
+        if (task?.type === "epic" && newType !== "epic") {
+            setProjectTasks(prev => prev.map(t => (String(t.epic_id) === String(taskId) ? { ...t, epic_id: null } : t)))
+        }
+    }
+
+    // Labels: the organization's labels, and which ones each task here carries
+    const [orgLabels, setOrgLabels] = useState([])
+    const [taskLabelIds, setTaskLabelIds] = useState(() => new Map())
+    const loadLabels = async (taskIds) => {
+        const [{ data: labels }, { data: byTask }] = await Promise.all([fetchOrgLabels(), fetchTaskLabels(taskIds)])
+        setOrgLabels(labels)
+        setTaskLabelIds(byTask)
+    }
+    const setLabelsOf = (taskId, update) => setTaskLabelIds(prev => {
+        const next = new Map(prev)
+        next.set(taskId, update(prev.get(taskId) || []))
+        return next
+    })
+    // Resolves to an error message, or null once saved
+    const toggleTaskLabel = async (taskId, label, isOn) => {
+        setLabelsOf(taskId, ids => (isOn ? [...ids, label.id] : ids.filter(id => id !== label.id)))
+        const { error } = isOn ? await addLabelToTask(taskId, label.id) : await removeLabelFromTask(taskId, label.id)
+        if (!error) return null
+        setLabelsOf(taskId, ids => (isOn ? ids.filter(id => id !== label.id) : [...ids, label.id]))
+        return isOn ? "The label couldn't be added." : "The label couldn't be removed."
+    }
+    const createTaskLabel = async (taskId, name, color) => {
+        const { data, error } = await createLabel(organizationId, name, color)
+        if (error) return error.code === "23505" ? `There's already a "${name}" label.` : "The label couldn't be created."
+        setOrgLabels(prev => [...prev, data])
+        return toggleTaskLabel(taskId, data, true)
+    }
 
     const updateTaskSubtasks = async (taskId, newSubtasks) => {
         const task = project_tasks.find(t => String(t.id) === String(taskId))
@@ -461,7 +550,7 @@ function ProjectPage() {
         const [moved] = reordered.splice(fromIndex, 1)
         reordered.splice(toIndex, 0, moved)
         setBoardColumns(reordered)
-        const { error } = await saveColumnOrder(reordered)
+        const { error } = await saveColumnOrder(project_id, reordered)
         if (error) {
             console.error("Error reordering columns:", error)
             setBoardColumns(saved)
@@ -474,14 +563,14 @@ function ProjectPage() {
     // ── Cross-department projects (migration 20261120100000): the project's
     // departments, lead first. Empty until that migration is applied.
     // Every row, invited ones included; projectDepartments are the ones working on it
-    const [allProjectDepartments, setProjectDepartments] = useState([])
+    const [allProjectDepartments, setProjectDepartments, hasCachedDepartments] = useCachedState(cacheKey("departments"), [])
     // task_dependencies rows: { task_id, blocker_task_id, created_at, resolved_at }
-    const [taskDependencies, setTaskDependencies] = useState([])
+    const [taskDependencies, setTaskDependencies] = useCachedState(cacheKey("dependencies"), [])
     const projectDepartments = allProjectDepartments.filter((d) => d.status !== "invited")
     const invitedDepartments = allProjectDepartments.filter((d) => d.status === "invited")
     const [departmentsVersion, setDepartmentsVersion] = useState(0)
     const [departmentFilter, setDepartmentFilter] = useState({ departmentId: null, isBlockedOnly: false })
-    const [hasLoadedDepartments, setHasLoadedDepartments] = useState(false)
+    const [hasLoadedDepartments, setHasLoadedDepartments] = useState(hasCachedDepartments)
     // Shown on the Departments tab, so a failed load doesn't look like "no departments"
     const [departmentsError, setDepartmentsError] = useState(null)
     useEffect(() => {
@@ -543,9 +632,23 @@ function ProjectPage() {
     }, [project_id])
     const leadDepartmentId = projectDepartments[0]?.team_space_id ?? teamSpaceId
     const isCrossDepartment = projectDepartments.length > 1
-    // The Departments tab also shows invites still waiting for an answer
-    // and, for its managers, how to bring in another department
-    const hasDepartmentsTab = isCrossDepartment || invitedDepartments.length > 0 || canDeleteProject === true
+    // A Collab project: shared with another department, or one is invited.
+    // Only these get the Departments, Timeline and Resolve tabs, the dependency
+    // bar and the "More" menu; an internal project shows its tabs in one row.
+    const isCollab = isCrossDepartment || invitedDepartments.length > 0
+    const hasDepartmentsTab = isCollab
+    // A link to a Collab tab (e.g. a nudge's ?tab=resolve) on an internal project opens Summary
+    if (hasLoadedDepartments && !isCollab && COLLAB_TABS.includes(activeTab)) setActiveTab("summary")
+    // Managers of an internal project bring in another department from here
+    const [isAddingDepartment, setIsAddingDepartment] = useState(false)
+    const canAddDepartment = canDeleteProject === true && hasLoadedDepartments && !isCollab
+    // Once one is added, open the Departments tab as soon as the reloaded
+    // departments make this a Collab project
+    const [shouldOpenDepartments, setShouldOpenDepartments] = useState(false)
+    if (shouldOpenDepartments && isCollab) {
+        setShouldOpenDepartments(false)
+        setActiveTab("departments")
+    }
     // The board can show one department, or only blocked tasks; the Summary still counts everything
     // The tasks with what each waits on (task_dependencies); every rule about
     // waiting and holding up reads these
@@ -563,6 +666,25 @@ function ProjectPage() {
     // sorting); the Summary and other tabs still count every task
     const visibleTasks = sortTasks(filterTasks(boardTasks, taskView, { me: currentUserId, keyOf: taskKeyOf }), taskView)
     const boardTasksByColumn = groupTasksByColumn(visibleTasks, boardColumns)
+    // The tasks the Tasks tab shows, as a spreadsheet
+    const exportTasksCsv = () => {
+        const nameOf = (userId) => {
+            const user = orgUsers.find((u) => String(u.id) === String(userId))
+            return user ? user.name || user.email : null
+        }
+        const csv = tasksToCsv(visibleTasks, {
+            keyOf: taskKeyOf,
+            nameOf,
+            labelNamesOf: (task) => labelsByIds(taskLabelIds.get(task.id) || [], orgLabels).map((l) => l.name),
+        })
+        // The byte-order mark makes Excel read accented names correctly
+        const url = URL.createObjectURL(new Blob(["﻿", csv], { type: "text/csv;charset=utf-8" }))
+        const link = document.createElement("a")
+        link.href = url
+        link.download = csvFileName(project_name, toDay(new Date()))
+        link.click()
+        URL.revokeObjectURL(url)
+    }
     // Cards edged red when holding another department up, amber when held up
     const holdupRoles = isCrossDepartment ? taskHoldupRoles(linkedTasks) : new Map()
     const HOLDUP_EDGE = { holding: "border-l-4 border-l-danger", held: "border-l-4 border-l-warning" }
@@ -834,7 +956,9 @@ function ProjectPage() {
         return {
             ...summary,
             undo: async () => {
-                const reverted = await Promise.all(changed.map(async (id) => ({ id, ...(await saveTaskFields(id, before.get(id))) })))
+                // Tasks going back to the same values share one request
+                const groups = groupBySameValues(changed.map((id) => [id, before.get(id)]))
+                const reverted = (await Promise.all(groups.map(({ ids, values }) => updateTasks(ids, values)))).flat()
                 const back = new Set(reverted.filter((r) => !r.error).map((r) => r.id))
                 setProjectTasks((prev) => prev.map((t) => (back.has(t.id) ? { ...t, ...before.get(t.id) } : t)))
                 return bulkSummary(reverted, "Put back")
@@ -889,14 +1013,35 @@ function ProjectPage() {
         return null
     }
 
-    // Resolves to an error message for ProjectDeadline, or null once saved
+    // Resolves to an error message for ProjectDeadline, or null once saved.
+    // .select() confirms a row changed: permissions can silently update 0 rows (B-06).
     const handleDeadlineSave = async (nextDate) => {
-        const { error } = await supabase.from("project_spaces").update({ due_date: nextDate }).eq("id", project_id)
-        if (error) {
+        const { data: updated, error } = await supabase
+            .from("project_spaces")
+            .update({ due_date: nextDate })
+            .eq("id", project_id)
+            .select("id")
+        if (error || !updated?.length) {
             console.error("Error saving project deadline:", error)
             return "Couldn't save the deadline."
         }
         setProjectDueDate(nextDate || "")
+        return null
+    }
+
+    // Resolves to an error message for ProjectName, or null once saved (B-06)
+    const handleNameSave = async (nextName) => {
+        const { data: updated, error } = await supabase
+            .from("project_spaces")
+            .update({ name: nextName })
+            .eq("id", project_id)
+            .select("id, name")
+        if (error || !updated?.length) {
+            console.error("Error renaming project:", error)
+            return "Couldn't rename the project."
+        }
+        setProjectName(updated[0].name)
+        announceProjectRenamed(project_id, updated[0].name)
         return null
     }
 
@@ -1034,6 +1179,7 @@ function ProjectPage() {
                 // Show statuses as stored; they're only derived when subtasks are edited
                 const corrected = data || [];
                 setProjectTasks(corrected.filter((t) => !hiddenTaskIds.current.has(t.id)));
+                loadLabels(corrected.map((t) => t.id));
             }
             setIsTasksLoaded(true)
         }
@@ -1055,9 +1201,9 @@ function ProjectPage() {
         fetchTasks()
         fetchActivity()
         fetchUserRole()
-        // Both only set state after their request returns (the rule can't see past the await)
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         fetchFiles()
+        // Only sets state after its request returns (the rule can't see past the await)
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         fetchProjectMembers()
     }, [project_id])
 
@@ -1112,6 +1258,13 @@ function ProjectPage() {
             supabase.removeChannel(channel)
         }
     }, [project_id])
+
+    // Recent Activity again, for entries the database writes itself that no task
+    // change announces, e.g. a completed sprint (B-05)
+    const reloadActivity = async () => {
+        const { data, error } = await fetchProjectActivity(project_id)
+        if (!error) setActivityLog(data)
+    }
 
     // ── Delete this project
     const handleDeleteProject = async () => {
@@ -1354,7 +1507,10 @@ function ProjectPage() {
         <div className="bg-canvas min-h-screen text-white font-sans antialiased">
             <Sidebar onCollapsedChange={setSidebarCollapsed} />
             <Header />
-            <main className={`${sidebarCollapsed ? "md:ml-[72px]" : "md:ml-[260px]"} p-4 md:p-lg h-[calc(100vh-64px)] overflow-y-auto scroll-hide transition-all duration-300 ease-out`}>
+            {/* relative: anything positioned inside (e.g. a table's sr-only label) is
+                placed within this scroll area, not the page, so the page itself never
+                grows taller than the window and scrolls along with it */}
+            <main className={`${sidebarCollapsed ? "md:ml-[72px]" : "md:ml-[260px]"} relative p-4 md:p-lg h-[calc(100vh-64px)] overflow-y-auto scroll-hide transition-all duration-300 ease-out`}>
                 {/* A template's periods and business units, for its pickers and labels */}
                 <RecordRefsProvider projectId={project_id} organizationId={organizationId} definition={workspace.definition}>
                 {recordView && (
@@ -1375,7 +1531,7 @@ function ProjectPage() {
                 {/* Project Header */}
                 <div className="mb-lg">
                     <PageHeader
-                        title={project_name || "Project not found"}
+                        title={project_name ? <ProjectName key={project_name} name={project_name} canEdit={canDeleteProject === true} onSave={handleNameSave} /> : "Project not found"}
                         isTitleLoading={isProjectTitleLoading}
                         meta={(
                             <>
@@ -1403,20 +1559,35 @@ function ProjectPage() {
                             items={templateTabs ? templateTabs.main : [
                                 { id: "summary", label: "Summary", icon: "dashboard" },
                                 { id: "tasks", label: "Orbit", icon: "view_kanban" },
-                                // Only projects shared by more than one department
-                                ...(hasDepartmentsTab ? [{ id: "departments", label: "Departments", icon: "lan" }] : []),
-                                { id: "timeline", label: "Timeline", icon: "view_timeline" },
-                                { id: "resolve", label: "Resolve", icon: "bolt" },
+                                // Collab projects only
+                                ...(isCollab ? [
+                                    { id: "departments", label: "Departments", icon: "lan" },
+                                    { id: "timeline", label: "Timeline", icon: "view_timeline" },
+                                    { id: "resolve", label: "Resolve", icon: "bolt" },
+                                ] : []),
                                 { id: "sprint", label: "Sprint", icon: "directions_run" },
+                                // An internal project shows these in the row too
+                                ...(isCollab ? [] : OTHER_PROJECT_TABS),
                             ]}
-                            // The rest sit under "More" (the open one shows in the row)
-                            overflow={templateTabs ? templateTabs.overflow : [
-                                { id: "files", label: "Public Files", icon: "folder" },
-                                { id: "members", label: "Members", icon: "group" },
-                                { id: "messages", label: "Messages", icon: "chat" },
-                            ]}
+                            // On a Collab project the rest sit under "More" (the open one shows in the row),
+                            // with, for its managers, a way to bring in yet another department
+                            overflow={templateTabs ? templateTabs.overflow : (isCollab ? [
+                                ...OTHER_PROJECT_TABS,
+                                ...(canDeleteProject === true ? [{ id: "add-department", label: "Add a department", icon: "group_add", onSelect: () => setIsAddingDepartment(true) }] : []),
+                            ] : [])}
                             end={canDeleteProject === null ? null : (
                                 <>
+                                    {canAddDepartment && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsAddingDepartment(true)}
+                                            title="Make this a Collab project by bringing in another department"
+                                            className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-md text-muted hover:text-white hover:bg-surface2 transition-colors cursor-pointer text-ui font-medium"
+                                        >
+                                            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">group_add</span>
+                                            <span className="hidden lg:inline">Add a department</span>
+                                        </button>
+                                    )}
                                     {/* Trash — only when the server allows deleting this project */}
                                     {canDeleteProject === true && (
                                         <button
@@ -1561,6 +1732,7 @@ function ProjectPage() {
                             canManage={canDeleteProject === true}
                             members={projectMembers}
                             onOpenTask={openTask}
+                            onActivityLogged={reloadActivity}
                         />
                     )}
 
@@ -1582,6 +1754,9 @@ function ProjectPage() {
                                 <div className="flex-1 min-w-0">
                                     {taskFilterBar(false)}
                                 </div>
+                                <Button variant="secondary" size="sm" icon="download" aria-label="Export CSV" title="Download the tasks shown as a CSV file" onClick={exportTasksCsv} disabled={visibleTasks.length === 0}>
+                                    <span className="hidden sm:inline">Export CSV</span>
+                                </Button>
                                 {canAddTasks === true && (
                                     <Button variant="primary" size="sm" icon="add" aria-label="Add Task" onClick={() => { setCreateTaskInitialStatus("todo"); setIsCreateTaskModalOpen(true) }}>
                                         <span className="hidden sm:inline">Add Task</span>
@@ -1709,8 +1884,10 @@ function ProjectPage() {
                                                         onClick={() => openTask(task)}
                                                         className={`bg-raised border border-line rounded-lg p-md cursor-grab active:cursor-grabbing hover:border-accent-ink/50 transition-all group ${HOLDUP_EDGE[holdupRoles.get(String(task.id))] || ""}`}
                                                     >
-                                                        {/* Priority Badge */}
-                                                        <div className="mb-sm">
+                                                        {/* Type and priority */}
+                                                        <div className="mb-sm flex items-center flex-wrap gap-xs">
+                                                            <TaskTypeIcon type={task.type} />
+                                                            {task.type === "bug" && <SeverityBadge severity={task.severity} />}
                                                             <span className={`inline-flex items-center gap-xs px-sm py-[2px] rounded text-micro font-semibold uppercase ${task.priority === 'urgent' ? 'bg-error/15 text-error' :
                                                                 task.priority === 'high' ? 'bg-warning/15 text-warning' :
                                                                     task.priority === 'medium' ? 'bg-tertiary/15 text-tertiary' :
@@ -1725,7 +1902,7 @@ function ProjectPage() {
                                                             </span>
                                                             {/* In the Overdue column, show the task's real status */}
                                                             {column.key === "overdue" && (
-                                                                <span className="ml-xs inline-flex items-center px-sm py-[2px] rounded text-micro font-semibold uppercase bg-line text-soft">
+                                                                <span className="inline-flex items-center px-sm py-[2px] rounded text-micro font-semibold uppercase bg-line text-soft">
                                                                     {statusLabel(task.status, { board: true })}
                                                                 </span>
                                                             )}
@@ -1736,6 +1913,10 @@ function ProjectPage() {
 
                                                         {/* Task Title */}
                                                         <h4 className="text-sm text-white font-semibold leading-snug mb-xs">{task.title}</h4>
+                                                        <LabelChips labelIds={taskLabelIds.get(task.id) || []} labels={orgLabels} />
+                                                        {task.type === "epic"
+                                                            ? <EpicCardProgress epic={task} tasks={project_tasks} />
+                                                            : epicOf(task, project_tasks) && <div className="mb-xs"><EpicChip epic={epicOf(task, project_tasks)} /></div>}
 
                                                         {/* Waiting on another department / holding others up */}
                                                         <TaskDependencyNote task={task} tasks={linkedTasks} departments={isCrossDepartment ? projectDepartments : []} />
@@ -1803,13 +1984,16 @@ function ProjectPage() {
                                 {canManageColumns && <AddColumnTile columns={boardColumns} onAdd={handleAddColumn} saving={columnSaving} />}
                             </div>
                             )}
-                            <DependencySummaryBar
-                                tasks={linkedTasks}
-                                departments={taskModalDepartments}
-                                hasAnyDependency={taskDependencies.some((d) => !d.resolved_at)}
-                                viewLabel={hasDepartmentsTab ? "View dependencies" : "View timeline"}
-                                onView={() => setActiveTab(hasDepartmentsTab ? "departments" : "timeline")}
-                            />
+                            {/* Collab projects only */}
+                            {isCollab && (
+                                <DependencySummaryBar
+                                    tasks={linkedTasks}
+                                    departments={taskModalDepartments}
+                                    hasAnyDependency={taskDependencies.some((d) => !d.resolved_at)}
+                                    viewLabel="View dependencies"
+                                    onView={() => setActiveTab("departments")}
+                                />
+                            )}
                         </div>
                     )}
 
@@ -1896,7 +2080,7 @@ function ProjectPage() {
                                                                 <button type="button" title="Preview"
                                                                     onClick={(e) => { e.stopPropagation(); setReviewFile(f) }}
                                                                     className="material-symbols-outlined text-muted hover:text-white transition-colors text-[18px]">visibility</button>
-                                                                <a href={f.url} download={f.name} target="_blank" rel="noreferrer"
+                                                                <a href={downloadUrl(f.url, f.name)} download={f.name} target="_blank" rel="noreferrer"
                                                                     title="Download" onClick={(e) => e.stopPropagation()}
                                                                     className="material-symbols-outlined text-muted hover:text-white transition-colors text-[18px]">download</a>
                                                                 <button type="button" title="Delete"
@@ -2012,6 +2196,26 @@ function ProjectPage() {
                     notice={<UnblockedBanner task={selectedTask} tasks={linkedTasks} departments={taskModalDepartments} onOpenTask={openTask} />}
                     detailsExtra={(
                         <>
+                        {/* Work item type, a bug's severity, and labels */}
+                        <div className="mt-4 flex flex-wrap gap-2">
+                            <TaskTypePicker type={selectedTask.type} canEdit={canEditTaskDetails} onChange={(type) => updateTaskType(selectedTask.id, type)} />
+                            {selectedTask.type === "bug" && "severity" in selectedTask && (
+                                <SeverityPicker
+                                    severity={selectedTask.severity}
+                                    canEdit={canEditTaskDetails}
+                                    onChange={(severity) => updateTaskFields(selectedTask.id, { severity }, "The severity couldn't be saved. Please try again.")}
+                                />
+                            )}
+                        </div>
+                        <div className="mt-4">
+                            <TaskLabelsSection
+                                labelIds={taskLabelIds.get(selectedTask.id) || []}
+                                labels={orgLabels}
+                                canEdit={canEditTaskDetails}
+                                onToggle={(label, isOn) => toggleTaskLabel(selectedTask.id, label, isOn)}
+                                onCreate={(name, color) => createTaskLabel(selectedTask.id, name, color)}
+                            />
+                        </div>
                         <TaskWaitingSection
                             task={selectedTask}
                             tasks={linkedTasks}
@@ -2031,6 +2235,33 @@ function ProjectPage() {
                         {selectedTask.record_id && (
                             <FollowUpTaskSection task={selectedTask} config={workspace.definition ? workspace.definition.followUps ?? null : null} canEdit={canAddTasks === true} onSave={(changes) => saveTask(selectedTask.id, changes)} />
                         )}
+                        </>
+                    )}
+                    mainExtra={(
+                        <>
+                            {selectedTask.type === "epic" ? (
+                                <EpicTasksSection epic={selectedTask} tasks={project_tasks} keyOf={taskKeyOf} onOpenTask={openTask} />
+                            ) : "epic_id" in selectedTask && (
+                                <EpicPicker
+                                    task={selectedTask}
+                                    epics={epicsIn(project_tasks)}
+                                    canEdit={canEditTaskDetails}
+                                    onChange={(epicId) => updateTaskFields(selectedTask.id, { epic_id: epicId }, "The task couldn't be moved to that epic. Please try again.")}
+                                    onOpenEpic={openTask}
+                                />
+                            )}
+                            {/* Relates to / duplicates; "waits on" is the dependencies section */}
+                            <TaskLinksSection
+                                key={`links-${selectedTask.id}`}
+                                taskId={selectedTask.id}
+                                candidates={project_tasks}
+                                keyOf={taskKeyOf}
+                                canEdit={canEditTaskDetails}
+                                onOpenTask={(taskId) => {
+                                    const linked = project_tasks.find((t) => String(t.id) === String(taskId))
+                                    if (linked) openTask(linked)
+                                }}
+                            />
                         </>
                     )}
                     dependencies={(
@@ -2101,25 +2332,52 @@ function ProjectPage() {
             )}
 
             {/* ── Delete project confirmation ── */}
+            {/* Bring another department into an internal project (it becomes a Collab project) */}
+            {isAddingDepartment && (
+                <Dialog
+                    title="Add a department"
+                    description={isCollab
+                        ? "Bring another department into this project."
+                        : "Share this project with another department. It then gets the Departments, Timeline and Resolve tabs."}
+                    onClose={() => setIsAddingDepartment(false)}
+                >
+                    <AddDepartmentForm
+                        startOpen
+                        projectId={project_id}
+                        projectDueDate={project_due_date}
+                        onProjectIds={[...projectDepartments, ...invitedDepartments].map((d) => d.team_space_id).concat(teamSpaceId ? [teamSpaceId] : [])}
+                        onAdded={() => {
+                            setIsAddingDepartment(false)
+                            setDepartmentsVersion((v) => v + 1)
+                            setShouldOpenDepartments(true)
+                        }}
+                        onCancel={() => setIsAddingDepartment(false)}
+                    />
+                </Dialog>
+            )}
             {showDeleteConfirm && (
                 <Dialog
                     size="sm"
                     title="Delete this project?"
+                    isCentered
+                    icon="delete_forever"
                     isDismissable={!deletingProject}
                     onClose={() => { setShowDeleteConfirm(false); setDeleteProjectError("") }}
                     footer={(
                         <>
-                            <Button onClick={() => { setShowDeleteConfirm(false); setDeleteProjectError("") }} disabled={deletingProject}>
+                            <Button className="flex-1 justify-center" onClick={() => { setShowDeleteConfirm(false); setDeleteProjectError("") }} disabled={deletingProject}>
                                 No, keep it
                             </Button>
-                            <Button variant="danger" icon="delete" isLoading={deletingProject} onClick={handleDeleteProject}>
+                            <Button className="flex-1 justify-center" variant="danger" icon="delete" isLoading={deletingProject} onClick={handleDeleteProject}>
                                 {deletingProject ? "Deleting…" : "Yes, delete"}
                             </Button>
                         </>
                     )}
                 >
-                    <p className="text-ui text-muted">
-                        You are about to permanently delete <span className="text-white font-semibold">"{project_name}"</span>. All tasks, files, and chat channels in this project will also be removed. This cannot be undone.
+                    <p className="text-ui text-muted mb-1">You are about to permanently delete</p>
+                    <p className="text-large text-white font-semibold mb-3 break-words">"{project_name}"</p>
+                    <p className="text-small text-muted">
+                        All tasks, files, and chat channels in this project will also be removed. This cannot be undone.
                     </p>
                     {deleteProjectError && (
                         <p role="alert" className="text-danger text-small mt-3">{deleteProjectError}</p>

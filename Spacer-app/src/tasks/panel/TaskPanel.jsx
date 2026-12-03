@@ -50,7 +50,7 @@ function IconButton({ icon, label, onClick, tone = "hover:text-white" }) {
 export default function TaskPanel({
     task, parent, subtasks, projectName, linkUrl,
     columns, columnKey, departmentId, people, awayPeriods, files, uploadState,
-    can, dependencies, historyVersion, notice = null, detailsExtra = null, statusNote = null,
+    can, dependencies, historyVersion, notice = null, detailsExtra = null, mainExtra = null, statusNote = null,
     focusControl = null, onFocusHandled = null,
     onClose, onOpenTask, onSave, onMove, onDeadlineSave, onChecklistChange,
     onAddSubtask, onToggleSubtask, onUpload, onPreviewFile, onDeleteFile, onDelete, onStep,
@@ -155,6 +155,7 @@ export default function TaskPanel({
                         <div className="md:order-1 px-4 md:px-6 pb-8 space-y-7 border-t md:border-t-0 border-line pt-5 md:pt-1">
                             {notice}
                             <EditableDescription value={task.description} canEdit={can.edit} onSave={(description) => onSave({ description: description || null })} />
+                            {mainExtra}
                             {!parent && (
                                 <TaskSubtasks
                                     subtasks={subtasks}

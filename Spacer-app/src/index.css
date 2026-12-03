@@ -600,8 +600,7 @@ html.light {
 /* Orbit board columns: a quiet space backdrop behind the cards. A lime nebula
    glowing in from the top corner, stars, a large cratered moon ringed by small
    asteroids, and an orbit ring with a small planet near the bottom. Static and
-   low-contrast so cards stay readable. Only on pages with the space backdrop
-   (body.orbit-app, see spaceBackdrop.js): work-page boards stay plain. */
+   low-contrast so cards stay readable. */
 body.orbit-app .orbit-column {
   background-image:
     /* asteroids around the moon */
@@ -642,79 +641,67 @@ body.orbit-app .orbit-column {
   background-repeat: no-repeat;
 }
 
-/* The sun (morning, afternoon) or moon (evening) beside the My Space greeting.
-   Its colours are roles like the app palette: dark values here, light values
-   under html.light, so it follows the theme when light mode is switched on. */
+/* The sun or moon beside the My Space greeting (myspace/GreetingSky.jsx),
+   drawn for the time of day. Colour roles like the app palette: dark values
+   here, light values under html.light. The sun's colour runs from --sun-dusk
+   (low sun) to --sun-noon; the component sets --sun-mix (0% to 100%). */
 :root {
-  --sky-ink: 28 31 38;                /* brows, mouth, glasses */
-  --sky-glint: 255 255 255 / 0.55;
-  --sky-cheek: 255 140 140 / 0.35;
+  --sun-noon: 253 224 120;            /* pale gold */
+  --sun-dusk: 249 115 22;             /* deep orange */
+  --sun-highlight: 255 251 235;
+  --moon-glow: 190 205 255;           /* cool blue-white */
   --sky-outline: 0 0 0 / 0;           /* none on dark backgrounds */
-  --sun-body: 251 146 60;            /* morning: orange */
-  --sun-ray: 251 146 60 / 0.35;     /* long but faint */
-  --sun-noon-body: 250 204 21;       /* afternoon: yellow */
-  --sun-noon-ray: 250 204 21 / 0.35;
-  --moon-body: 150 148 138;
-  --moon-crater: 118 116 107;
-  --moon-z: var(--c-accent-ink);
+  /* The moon uses the big background moon's colours and shading (--space-rock,
+     -shade, -light). That moon is faint in dark mode, so the small one is
+     drawn this many times stronger to shine; in light mode it matches 1:1. */
+  --sky-moon-boost: 3.5;
 }
 html.light {
-  --sky-ink: 28 31 38;
-  --sky-glint: 255 255 255 / 0.70;
-  --sky-cheek: 235 110 110 / 0.35;
-  --sky-outline: 28 31 38 / 0.25;     /* a soft edge so it doesn't fade into the page */
-  --sun-body: 234 118 20;             /* deeper orange, readable on white */
-  --sun-ray: 234 118 20 / 0.45;
-  --sun-noon-body: 234 179 8;         /* deeper yellow, readable on white */
-  --sun-noon-ray: 234 179 8 / 0.50;
-  --moon-body: 196 194 184;           /* lighter grey, still distinct from a white page */
-  --moon-crater: 164 161 150;
+  --sun-noon: 234 179 8;              /* deeper gold, readable on white */
+  --sun-dusk: 222 90 12;
+  --sun-highlight: 255 248 220;
+  --moon-glow: 110 118 140;
+  --sky-outline: 28 31 38 / 0.30;     /* a thin edge so the whole moon's outline still shows */
+  --sky-moon-boost: 1;
 }
-/* The afternoon sun is yellow, the morning sun orange */
-.greeting-sky--afternoon {
-  --sun-body: var(--sun-noon-body);
-  --sun-ray: var(--sun-noon-ray);
-}
-.greeting-sky .sun-body { fill: rgb(var(--sun-body)); stroke: rgb(var(--sky-outline)); stroke-width: 0.8; }
-.greeting-sky .sun-ray { fill: none; stroke: rgb(var(--sun-ray)); }
-.greeting-sky .moon-body { fill: rgb(var(--moon-body)); stroke: rgb(var(--sky-outline)); stroke-width: 0.8; }
-.greeting-sky .moon-crater { fill: rgb(var(--moon-crater)); }
-.greeting-sky .moon-z { fill: rgb(var(--moon-z)); }
-.greeting-sky .sky-cheek { fill: rgb(var(--sky-cheek)); }
-.greeting-sky .sky-ink { fill: rgb(var(--sky-ink)); }
-.greeting-sky .sky-line { fill: none; stroke: rgb(var(--sky-ink)); }
-.greeting-sky .sky-glint { fill: none; stroke: rgb(var(--sky-glint)); }
-
-/* A little wave in the morning, a gentle bob in the afternoon, a slow sway in
-   the evening */
 .greeting-sky {
-  transform-origin: 50% 80%;
+  overflow: visible;
+  /* The sun's colour (GreetingSky sets --sun-mix: 0% low sun, 100% noon) */
+  --sun-color: color-mix(in srgb, rgb(var(--sun-noon)) var(--sun-mix, 100%), rgb(var(--sun-dusk)));
 }
-.greeting-sky--morning {
-  animation: sky-wave 2.4s ease-in-out infinite;
+.greeting-sky .sun-disc { fill: var(--sun-color); }
+/* The moon, shaded like the big background moon (body.orbit-app's disc layer) */
+.greeting-sky .moon-fill-stop { stop-color: rgb(var(--space-rock)); }
+.greeting-sky .moon-fill-stop--center { stop-opacity: calc(0.20 * var(--space-rock-boost) * var(--sky-moon-boost)); }
+.greeting-sky .moon-fill-stop--mid { stop-opacity: calc(0.14 * var(--space-rock-boost) * var(--sky-moon-boost)); }
+.greeting-sky .moon-fill-stop--edge { stop-opacity: calc(0.08 * var(--space-rock-boost) * var(--sky-moon-boost)); }
+.greeting-sky .moon-unlit {
+  fill: rgb(var(--space-rock) / calc(0.04 * var(--space-rock-boost) * var(--sky-moon-boost)));
+  stroke: rgb(var(--sky-outline));
+  stroke-width: 0.6;
 }
-.greeting-sky--afternoon {
-  animation: sky-bob 3s ease-in-out infinite;
+.greeting-sky .moon-sheen-stop { stop-color: rgb(var(--space-light)); }
+.greeting-sky .moon-sheen-stop--center { stop-opacity: calc(0.08 * var(--space-light-boost) * var(--sky-moon-boost)); }
+.greeting-sky .sun-ray { fill: none; stroke: var(--sun-color); }
+.greeting-sky .sun-highlight { fill: rgb(var(--sun-highlight)); }
+.greeting-sky .sun-glow-stop { stop-color: var(--sun-color); }
+.greeting-sky .moon-crater { fill: rgb(var(--space-shade) / calc(0.4 * var(--space-shade-boost))); }
+.greeting-sky .moon-glow-stop { stop-color: rgb(var(--moon-glow)); }
+
+/* The glow breathes slowly; still for people who asked for less motion */
+.greeting-sky .sky-glow {
+  transform-origin: 50% 50%;
+  transform-box: fill-box;
+  animation: sky-breathe 6s ease-in-out infinite;
 }
-.greeting-sky--evening {
-  animation: sky-sway 5s ease-in-out infinite;
-}
-@keyframes sky-wave {
-  0%, 60%, 100% { transform: rotate(0deg); }
-  10%, 30% { transform: rotate(14deg); }
-  20%, 40% { transform: rotate(-8deg); }
-}
-@keyframes sky-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
-}
-@keyframes sky-sway {
-  0%, 100% { transform: rotate(-4deg); }
-  50% { transform: rotate(4deg); }
+@keyframes sky-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .greeting-sky { animation: none; }
+  .greeting-sky .sky-glow { animation: none; }
 }
+:root.reduce-motion .greeting-sky .sky-glow { animation: none; }
 
 /* Loading indicator (components/PlanetLoader.jsx): a planet with a moon
    circling it. Sized in em and coloured with currentColor, like an icon. */
@@ -770,13 +757,21 @@ html.light {
   .planet-loader__moon { animation: planet-pulse 1.6s ease-in-out infinite; }
 }
 
-/* The Orbit space design on Home and the sign-in pages. The orbit-app class on
-   <body> is set per page by App.jsx (spaceBackdrop.js lists the pages); work
-   pages drop it and fall back to the plain body background above.
-   The space sits behind the page (fixed, so it stays put while scrolling);
+/* The Orbit space design across the whole app: main.jsx adds the orbit-app
+   class to <body> at startup. The space sits behind the page (fixed, so it stays put while scrolling);
    page backgrounds turn see-through so it shows, while the sidebar, header,
    cards, panels and windows keep their solid surfaces. */
 body.orbit-app {
+  /* The big moon: craters, highlight and disc (seven layers, kept together so
+     the work pages can show it alone, see body.orbit-dim below) */
+  --space-moon:
+    radial-gradient(circle 11px at calc(82% - 18px) calc(30% + 10px), rgb(var(--space-shade) / calc(0.4 * var(--space-shade-boost))) 0 70%, transparent),
+    radial-gradient(circle 7px at calc(82% + 16px) calc(30% - 22px), rgb(var(--space-shade) / calc(0.36 * var(--space-shade-boost))) 0 70%, transparent),
+    radial-gradient(circle 5px at calc(82% + 22px) calc(30% + 24px), rgb(var(--space-shade) / calc(0.34 * var(--space-shade-boost))) 0 70%, transparent),
+    radial-gradient(circle 4px at calc(82% - 6px) calc(30% - 32px), rgb(var(--space-shade) / calc(0.32 * var(--space-shade-boost))) 0 70%, transparent),
+    radial-gradient(circle 3px at calc(82% - 30px) calc(30% - 10px), rgb(var(--space-shade) / calc(0.3 * var(--space-shade-boost))) 0 70%, transparent),
+    radial-gradient(circle 40px at calc(82% - 16px) calc(30% - 16px), rgb(var(--space-light) / calc(0.08 * var(--space-light-boost))), transparent),
+    radial-gradient(circle 58px at 82% 30%, rgb(var(--space-rock) / calc(0.20 * var(--space-rock-boost))) 0, rgb(var(--space-rock) / calc(0.14 * var(--space-rock-boost))) 80%, rgb(var(--space-rock) / calc(0.08 * var(--space-rock-boost))) 97%, transparent 100%);
   background-color: rgb(var(--c-canvas));
   background-image:
     radial-gradient(circle 3px at calc(82% + 74px) calc(30% - 44px), rgb(var(--space-rock) / calc(0.3 * var(--space-rock-boost))) 0 60%, transparent),
@@ -789,13 +784,7 @@ body.orbit-app {
     radial-gradient(circle 2.5px at calc(82% - 8px) calc(30% - 80px), rgb(var(--space-rock) / calc(0.2 * var(--space-rock-boost))) 0 60%, transparent),
     radial-gradient(circle 1.5px at calc(82% + 96px) calc(30% + 40px), rgb(var(--space-rock) / calc(0.22 * var(--space-rock-boost))) 0 60%, transparent),
     radial-gradient(circle 2px at calc(82% - 60px) calc(30% + 64px), rgb(var(--space-rock) / calc(0.2 * var(--space-rock-boost))) 0 60%, transparent),
-    radial-gradient(circle 11px at calc(82% - 18px) calc(30% + 10px), rgb(var(--space-shade) / calc(0.4 * var(--space-shade-boost))) 0 70%, transparent),
-    radial-gradient(circle 7px at calc(82% + 16px) calc(30% - 22px), rgb(var(--space-shade) / calc(0.36 * var(--space-shade-boost))) 0 70%, transparent),
-    radial-gradient(circle 5px at calc(82% + 22px) calc(30% + 24px), rgb(var(--space-shade) / calc(0.34 * var(--space-shade-boost))) 0 70%, transparent),
-    radial-gradient(circle 4px at calc(82% - 6px) calc(30% - 32px), rgb(var(--space-shade) / calc(0.32 * var(--space-shade-boost))) 0 70%, transparent),
-    radial-gradient(circle 3px at calc(82% - 30px) calc(30% - 10px), rgb(var(--space-shade) / calc(0.3 * var(--space-shade-boost))) 0 70%, transparent),
-    radial-gradient(circle 40px at calc(82% - 16px) calc(30% - 16px), rgb(var(--space-light) / calc(0.08 * var(--space-light-boost))), transparent),
-    radial-gradient(circle 58px at 82% 30%, rgb(var(--space-rock) / calc(0.20 * var(--space-rock-boost))) 0, rgb(var(--space-rock) / calc(0.14 * var(--space-rock-boost))) 80%, rgb(var(--space-rock) / calc(0.08 * var(--space-rock-boost))) 97%, transparent 100%),
+    var(--space-moon),
     radial-gradient(circle at 78% 73%, rgb(var(--space-glow) / calc(0.75 * var(--space-glow-boost))) 0 3.5px, transparent 4.5px),
     radial-gradient(ellipse 150% 34% at 50% 92%, transparent 57%, rgb(var(--space-glow) / calc(0.20 * var(--space-glow-boost))) 58%, transparent 59.5%),
     radial-gradient(calc(3px * var(--space-star-scale)) calc(3px * var(--space-star-scale)) at 12% 18%, rgb(var(--space-star) / calc(0.75 * var(--space-star-boost))), transparent),
@@ -876,6 +865,32 @@ body.orbit-app::after {
 }
 :root.reduce-motion body.orbit-app::before,
 :root.reduce-motion body.orbit-app::after { animation: none; opacity: 0.85; }
+
+/* Only the big moon: no stars, twinkle, glow, planet, ring or rocks, a plain
+   sidebar and plain board columns. On work pages (body.orbit-dim, set per page
+   by App.jsx; Home and the sign-in pages are listed in spaceBackdrop.js and keep
+   the full design in dark mode), and on every page in light mode: it's daytime,
+   so no stars. */
+body.orbit-app.orbit-dim,
+html.light body.orbit-app {
+  background-image: var(--space-moon);
+  background-size: auto;
+  background-repeat: no-repeat;
+}
+body.orbit-app.orbit-dim::before,
+body.orbit-app.orbit-dim::after,
+html.light body.orbit-app::before,
+html.light body.orbit-app::after {
+  content: none;
+}
+body.orbit-app.orbit-dim aside.fixed.left-0,
+html.light body.orbit-app aside.fixed.left-0 {
+  background-image: none;
+}
+body.orbit-app.orbit-dim .orbit-column,
+html.light body.orbit-app .orbit-column {
+  background-image: none;
+}
 
 body.orbit-app .min-h-screen {
   background-color: transparent;

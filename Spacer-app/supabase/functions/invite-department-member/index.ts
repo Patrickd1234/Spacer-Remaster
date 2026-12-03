@@ -2,6 +2,12 @@
 //
 // Called from Department.jsx via supabase.functions.invoke("invite-department-member", ...)
 //
+// Body: { team_space_id, email, role } for one person, or
+//       { team_space_id, people: [{ email, role }, …] } for several in one
+//       call (createDepartment.js): the caller, department and permission are
+//       checked once, then each person is added or invited, and the reply is
+//       { results: [{ email, status?, message?, error? }] } in the same order.
+//
 // Handles BOTH cases from one endpoint, decided by whether `email` already
 // has a Spacer account:
 //   - Existing account  -> insert membership immediately, log activity,
@@ -36,6 +42,9 @@ const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!
 const SITE_URL = Deno.env.get("SITE_URL") || "http://localhost:5173"
 
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY)
+const ROLES = ["member", "admin"]
+// People per call (a department's first members)
+const MAX_PEOPLE = 50
 
 function json(body: unknown, status = 200) {
     return new Response(JSON.stringify(body), {
@@ -62,12 +71,15 @@ serve(async (req: Request) => {
         const callerId = callerData.user.id
 
         const body = await req.json().catch(() => ({}))
-        const role = body.role
         const team_space_id = body.team_space_id
-        const email = String(body.email || "").trim().toLowerCase()
+        const isBatch = Array.isArray(body.people)
+        const people: { email: string; role: string }[] = (isBatch ? body.people : [{ email: body.email, role: body.role }])
+            .map((p: { email?: unknown; role?: unknown }) => ({ email: String(p?.email || "").trim().toLowerCase(), role: String(p?.role || "") }))
 
-        if (!email || !team_space_id) return json({ error: "email and team_space_id are required" }, 400)
-        if (!["member", "admin"].includes(role)) return json({ error: "Invalid role" }, 400)
+        if (!team_space_id) return json({ error: "team_space_id is required" }, 400)
+        if (people.length === 0 || people.length > MAX_PEOPLE) return json({ error: `Send between 1 and ${MAX_PEOPLE} people` }, 400)
+        if (!isBatch && !people[0].email) return json({ error: "email and team_space_id are required" }, 400)
+        if (!isBatch && !ROLES.includes(people[0].role)) return json({ error: "Invalid role" }, 400)
 
         // ── The department must belong to the caller's own organization.
         //    Its organization is always read from the database, never from the
@@ -105,6 +117,45 @@ serve(async (req: Request) => {
             return json({ error: "You don't have permission to add members to this department." }, 403)
         }
 
+        const context = { team, team_space_id, organization_id, callerId, inviterName }
+        if (!isBatch) {
+            const outcome = await invitePerson(people[0].email, people[0].role, context)
+            return outcome.error ? json({ error: outcome.error }, outcome.httpStatus) : json({ status: outcome.status, message: outcome.message })
+        }
+        // One at a time, so two rows for the same new account can't race
+        const results = []
+        for (const person of people) {
+            if (!person.email || !ROLES.includes(person.role)) {
+                results.push({ email: person.email, error: "An email and a role (member or admin) are required" })
+                continue
+            }
+            const outcome = await invitePerson(person.email, person.role, context)
+            results.push(outcome.error
+                ? { email: person.email, error: outcome.error }
+                : { email: person.email, status: outcome.status, message: outcome.message })
+        }
+        return json({ results })
+    } catch (err) {
+        console.error("invite-department-member error:", err)
+        const message = err instanceof Error ? err.message : "Unexpected server error"
+        return json({ error: message }, 500)
+    }
+})
+
+type InviteContext = {
+    team: { id: string; name: string; organization_id: string }
+    team_space_id: string
+    organization_id: string
+    callerId: string
+    inviterName: string
+}
+type InviteOutcome = { status?: string; message?: string; error?: string; httpStatus?: number }
+
+// Adds one person (existing account) or invites them (new account). The
+// caller's right to do so was checked once, before this.
+async function invitePerson(email: string, role: string, { team, team_space_id, organization_id, callerId, inviterName }: InviteContext): Promise<InviteOutcome> {
+    const fail = (error: string, httpStatus: number): InviteOutcome => ({ error, httpStatus })
+    try {
         // ── Does an account already exist for this email?
         const { data: existingUser } = await admin
             .from("users")
@@ -115,7 +166,7 @@ serve(async (req: Request) => {
         if (existingUser) {
             // Never pull someone out of another organization
             if (existingUser.organization_id && existingUser.organization_id !== organization_id) {
-                return json({ error: `${email} already belongs to another organization.` }, 409)
+                return fail(`${email} already belongs to another organization.`, 409)
             }
 
             const { data: existingMembership } = await admin
@@ -126,7 +177,7 @@ serve(async (req: Request) => {
                 .maybeSingle()
 
             if (existingMembership) {
-                return json({ error: `${email} is already a member of ${team.name}.` }, 409)
+                return fail(`${email} is already a member of ${team.name}.`, 409)
             }
 
             const { error: insertMemErr } = await admin.from("memberships").insert({
@@ -134,7 +185,7 @@ serve(async (req: Request) => {
                 team_space_id,
                 role,
             })
-            if (insertMemErr) return json({ error: insertMemErr.message }, 500)
+            if (insertMemErr) return fail(insertMemErr.message, 500)
 
             // An account with no organization yet joins this one (same as invite-team-post-launch)
             if (!existingUser.organization_id) {
@@ -142,7 +193,7 @@ serve(async (req: Request) => {
                     .from("users")
                     .update({ organization_id })
                     .eq("id", existingUser.id)
-                if (orgErr) return json({ error: orgErr.message }, 500)
+                if (orgErr) return fail(orgErr.message, 500)
             }
 
             // Surfaces in the existing header.jsx in-app notifications feed,
@@ -187,7 +238,7 @@ serve(async (req: Request) => {
                 }),
             })
 
-            return json({ status: "added_existing", message: `${email} added to ${team.name}` })
+            return { status: "added_existing", message: `${email} added to ${team.name}` }
         }
 
         // ── No account yet — Supabase's built-in invite creates the auth user
@@ -202,11 +253,11 @@ serve(async (req: Request) => {
         })
 
         if (inviteErr) {
-            return json({ error: inviteErr.message || "Could not send invite email." }, 500)
+            return fail(inviteErr.message || "Could not send invite email.", 500)
         }
 
         const newUserId = inviteResult?.user?.id
-        if (!newUserId) return json({ error: "Invite email sent, but no user id was returned." }, 500)
+        if (!newUserId) return fail("Invite email sent, but no user id was returned.", 500)
 
         // The on_auth_user_created trigger already made the profile row; upsert sets the org on it
         const { error: profileErr } = await admin.from("users").upsert({
@@ -222,7 +273,7 @@ serve(async (req: Request) => {
             team_space_id,
             role,
         })
-        if (newMemErr) return json({ error: newMemErr.message }, 500)
+        if (newMemErr) return fail(newMemErr.message, 500)
 
         await admin.from("activity_log").insert({
             entity_type: "membership",
@@ -252,13 +303,12 @@ serve(async (req: Request) => {
         // email (template editable in Dashboard > Authentication > Email
         // Templates > Invite user) — not sending a second email here.
 
-        return json({ status: "invited_new", message: `Invite sent to ${email}` })
+        return { status: "invited_new", message: `Invite sent to ${email}` }
     } catch (err) {
         console.error("invite-department-member error:", err)
-        const message = err instanceof Error ? err.message : "Unexpected server error"
-        return json({ error: message }, 500)
+        return fail(err instanceof Error ? err.message : "Unexpected server error", 500)
     }
-})
+}
 
 function addedToTeamEmailHtml({ recipientName, teamName, role, inviterName, loginUrl }: {
     recipientName: string;

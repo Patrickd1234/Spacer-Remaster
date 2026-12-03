@@ -25,7 +25,8 @@ function useArrowKeys(items, value, onChange) {
  * order; arrows move between tabs. `end` sits at the right of the row,
  * outside the tab list (e.g. a Delete button). items: { id, label, icon?, count? }.
  * `overflow` tabs sit under a "More" menu; the one picked from it shows in the
- * row while it's selected.
+ * row while it's selected. An overflow item with `onSelect` is an action
+ * (e.g. open a dialog), not a tab: picking it runs that instead.
  */
 export function Tabs({ items: rowItems, overflow = [], value, onChange, label, end = null }) {
     const { visible: items, more } = tabsWithOverflow(rowItems, overflow, value)
@@ -77,7 +78,7 @@ export function Tabs({ items: rowItems, overflow = [], value, onChange, label, e
                         variant="ghost"
                         size="sm"
                         align="right"
-                        items={more.map((tab) => ({ label: tab.label, icon: tab.icon, onClick: () => pickFromMore(tab.id) }))}
+                        items={more.map((tab) => ({ label: tab.label, icon: tab.icon, onClick: () => (tab.onSelect ? tab.onSelect() : pickFromMore(tab.id)) }))}
                     />
                 </div>
             )}
