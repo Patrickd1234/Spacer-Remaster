@@ -75,7 +75,7 @@ export async function renameColumn(columnId, name) {
 }
 
 // Saves the given order (positions 0..n-1) in one request
-// (reorder_project_columns, migration 20261202090000); one per column until
+// (reorder_project_columns, migration 20261202100000); one per column until
 // that migration is applied
 export async function saveColumnOrder(projectId, columns) {
     if (columns.length === 0) return { error: null }

@@ -83,7 +83,7 @@ export async function setTaskSprint(taskId, sprintId) {
 
 // changes: [{ id, backlog_rank }] from moveInBacklog (migration 20261127090001).
 // Usually two rows; the first reorder of an unranked backlog ranks them all.
-// One request (set_backlog_ranks, migration 20261202090000); one per task
+// One request (set_backlog_ranks, migration 20261202100000); one per task
 // until that migration is applied.
 export async function setBacklogRanks(changes) {
     if (changes.length === 0) return { data: null, error: null }

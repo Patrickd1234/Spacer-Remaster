@@ -1,5 +1,5 @@
 -- Reorders in one request instead of one per row (N+1).
--- Rollback: supabase/rollback/20261202090000_batch_reorders_rollback.sql
+-- Rollback: supabase/rollback/20261202100000_batch_reorders_rollback.sql
 --
 -- 1. set_backlog_ranks(ranks): the Sprint tab's backlog order; each task gets
 --    its own backlog_rank (sprints/sprintData.js setBacklogRanks).
