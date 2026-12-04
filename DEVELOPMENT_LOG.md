@@ -696,3 +696,7 @@ Working through the launch list one item at a time; the user reviews each before
 - Fixed oversized/overlapping Group Chat icons and composer inside the floating Message Hub (`GroupChat.jsx` `fabMode`):
   - Scaled `fabMode` header down to a compact `h-10 px-3` sub-bar with `16px` icons and `text-xs` title, reduced `fabMode` message list padding to `p-3`, and sized the `fabMode` attach/send buttons to `w-8 h-8` (`16px` icons, matching the DM composer) with `w-10 h-10` in full-page mode so the Send button never clips or overflows the floating chat window.
   - Checked: ESLint 0 errors on `GroupChat.jsx`.
+- Added **Projects** tab to Team Spaces (`Department.jsx`, new `src/teamSpace/TeamProjects.jsx`):
+  - Added `{ id: "projects", label: "Projects", icon: "folder" }` alongside Members and Messages in Team Space tabs.
+  - `TeamProjects.jsx` lists projects owned by the department and active cross-department (`Collab`) projects using the same `visibleProjects` RBAC visibility rules as `WorkspaceSidebar`, with search, direct navigation to `/project_page/:id`, live updates via `PROJECT_CREATED_EVENT`, and a "New project" button (opening `CreateProjectModal` pre-selected to the current Team Space) when the user has `project.create`.
+  - Checked: ESLint 0 errors (`Department.jsx`, `TeamProjects.jsx`), `npm test` 559/559.

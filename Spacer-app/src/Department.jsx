@@ -17,6 +17,7 @@ import { Chip, PageHeader, Tabs } from "./components/ui";
 import { useAwayPeriods } from "./availability/availabilityData";
 import { withAvailability } from "./availability/availability";
 import TeamMembers from "./teamSpace/TeamMembers";
+import TeamProjects from "./teamSpace/TeamProjects";
 import TeamSpaceActions from "./teamSpace/TeamSpaceActions";
 import RemoveMemberDialog from "./teamSpace/RemoveMemberDialog";
 import { filterMembers, sortMembers } from "./teamSpace/memberList";
@@ -388,6 +389,7 @@ return (
                         items={[
                             { id: "directory", label: "Members", icon: "groups" },
                             { id: "messages", label: "Messages", icon: "chat" },
+                            { id: "projects", label: "Projects", icon: "folder" },
                         ]}
                     />
                 </PageHeader>
@@ -442,6 +444,20 @@ return (
                             members={mem_info} 
                         />
                     </div>
+                )}
+
+                {/* Projects Tab */}
+                {activeTab === "projects" && loading && (
+                    <div role="status" className="flex flex-col items-center justify-center gap-3 py-20 text-muted text-sm">
+                        <PlanetLoader className="text-[44px] text-accent-ink" />
+                        Loading projects…
+                    </div>
+                )}
+                {activeTab === "projects" && !loading && activeTeam && (
+                    <TeamProjects
+                        teamId={activeTeam.id}
+                        canCreateProject={canUseTemplates}
+                    />
                 )}
             </div>
         </main>
