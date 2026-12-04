@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { filterPeople, sortPeople, scopeDirectory } from "./generalFormat"
+import { filterPeople, sortPeople } from "./generalFormat"
 import { fetchPeople, fetchDepartments, updateMyProfile, updateMyAvatar, setReportsTo } from "./generalData"
 import { useMyProfile } from "./useMyProfile"
 import { useRole } from "../RoleContext"
@@ -25,13 +25,13 @@ function readLayout() {
     }
 }
 
-// Screen 4: the people the viewer may see (see scopeDirectory). ?person=<id> opens a profile drawer;
+// Screen 4: everyone in the organization, whatever the viewer's role (the
+// database lets everyone in it read every profile). ?person=<id> opens a profile drawer;
 // search, filters and layout stay as they were when it closes.
 export default function Directory() {
     const { profile, error: profileError, reload: reloadProfile } = useMyProfile()
     const [searchParams, setSearchParams] = useSearchParams()
-    const { isSuperAdmin, roleLoading, can } = useRole()
-    // Everyone in the organization; the drawer still names managers outside the scope
+    const { roleLoading, can } = useRole()
     const [everyone, setEveryone] = useState([])
     const [orgTeams, setOrgTeams] = useState([])
     const [loadStatus, setStatus] = useState("loading")
@@ -76,7 +76,7 @@ export default function Directory() {
         try { localStorage.setItem(LAYOUT_KEY, next) } catch { /* private mode: layout just isn't remembered */ }
     }
 
-    // Who to list depends on your role and departments, so wait for both
+    // Wait for your profile (it marks "you") and role (it decides the drawer's actions)
     const status = loadStatus !== "ready" ? loadStatus
         : profileError ? "error"
         : roleLoading || !profile ? "loading"
@@ -84,10 +84,8 @@ export default function Directory() {
     // Away periods are loaded separately, so the Directory still works before
     // migration 20261120130000 is applied (nobody shows as away then)
     const awayPeriods = useAwayPeriods()
-    const { people, teams } = useMemo(
-        () => scopeDirectory(withAvailability(everyone, awayPeriods), orgTeams, { viewerId: profile?.id ?? null, isSuperAdmin }),
-        [everyone, awayPeriods, orgTeams, profile?.id, isSuperAdmin]
-    )
+    const people = useMemo(() => withAvailability(everyone, awayPeriods), [everyone, awayPeriods])
+    const teams = orgTeams
     const jobTitles = useMemo(() => [...new Set(people.map((p) => p.job_title).filter(Boolean))].sort(), [people])
     const visible = useMemo(() => sortPeople(filterPeople(people, { query, teamId, jobTitle }), order), [people, query, teamId, jobTitle, order])
     const selected = people.find((p) => p.id === searchParams.get("person")) || null

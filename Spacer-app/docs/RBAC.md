@@ -159,7 +159,7 @@ What asks `can(...)` as of step 4:
 
 Still on role flags, on purpose: `isSuperAdmin` and `isAdmin` choose which layout someone gets (organization home or My Space, which sidebar, which department switcher). That is a view, not an access decision.
 
-Still to convert: Reports and the notifications bell scope what they list by role name (`Reports.jsx`, `notifications.js`), as does the Directory's "who do I see" rule (`generalFormat.js`). They read only what the database already lets the person read.
+Still to convert: Reports and the notifications bell scope what they list by role name (`Reports.jsx`, `notifications.js`). They read only what the database already lets the person read. The Directory no longer scopes by role: since 4 Dec 2026 everyone in the organization sees everyone in it (user's decision; the `users` table was already readable organization-wide).
 
 ## 5. Changing what a role can do
 
@@ -216,7 +216,7 @@ The step 3 rollback was generated from the live definitions before the change an
 
 - `memberships_guard_org_roles` and `remove_from_organization` still recognise an Owner by any `super_admin` row. Harmless once the migration above stops foreign rows being written; pin them too if those functions are touched again.
 - ~~Delete the three cross-organization memberships.~~ Gone: checked on live 24 Nov 2026, no membership points outside its person's organization.
-- Step 4, remaining: Reports, the notifications bell and the Directory scope still read role names (section 4). Once they and the deployed edge functions no longer need them, drop `is_org_admin`, `is_admin_of_org`, `has_team_access`, `team_role` and `team_role_at_least`.
+- Step 4, remaining: Reports and the notifications bell still read role names (section 4); the Directory's role scope was dropped on 4 Dec 2026. Once they and the deployed edge functions no longer need them, drop `is_org_admin`, `is_admin_of_org`, `has_team_access`, `team_role` and `team_role_at_least`.
 - Nothing in step 4 was checked in a browser.
 - Step 5, remaining: ownership transfer, and deciding who is Owner in each organization. Today one person holds the old `super_admin` role (in Spacer); every other organization's founder is an Organization Admin, who can do everything an Owner can except be protected from other admins.
 - Record `20261114090000_assign_roles` in the migration history: `npx supabase migration repair --status applied 20261114090000 --remote`. Its contents are already live; without the row, `db push` re-runs it and fails.
