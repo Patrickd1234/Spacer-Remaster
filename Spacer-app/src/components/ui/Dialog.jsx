@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef } from "react"
 import { IconButton } from "./Button"
-import { trappedFocusIndex } from "./uiClasses"
+import { FOCUSABLE, trappedFocusIndex } from "./uiClasses"
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 const SIZES = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl" }
 
 /**

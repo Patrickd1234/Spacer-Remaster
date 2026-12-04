@@ -139,14 +139,16 @@ begin
     raise exception 'Unknown invite kind.' using errcode = '22023';
   end if;
 
-  -- Lock the person so a sign-in can't land halfway through
+  -- Lock the person and their sign-in record: a sign-in writes
+  -- auth.users.last_sign_in_at, so it waits until this is done, and one that
+  -- got in first is seen here
   select u.email, a.last_sign_in_at is not null, membership_role_key(m.team_space_id, m.role)
     into v_email, v_has_signed_in, v_role_key
   from users u
   join auth.users a on a.id = u.id
   join memberships m on m.user_id = u.id and m.team_space_id = p_team_space_id
   where u.id = p_id
-  for update of u;
+  for update of u, a;
 
   if not found then
     raise exception 'That person isn''t invited to this department.' using errcode = 'P0002';

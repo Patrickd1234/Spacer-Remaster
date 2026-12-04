@@ -1,6 +1,6 @@
 // A Team Space's pending invites: people invited who haven't signed in yet
 // (migration 20261203090000_department_pending_invites). Pure so `npm test`
-// can check it; the database calls are in pendingInvites.js.
+// can check it; the database calls are in pendingInvitesData.js.
 
 /**
  * department_pending_invites() rows as the page uses them. `key` is unique

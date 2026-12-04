@@ -87,6 +87,19 @@ export function tabsWithOverflow(items, overflow, value) {
     }
 }
 
+/** Elements that take focus with Tab (Dialog's focus trap, Menu's Tab handling) */
+export const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/**
+ * Where Tab goes after leaving a list drawn elsewhere on the page: the element
+ * that follows `anchor` in `focusable` (page order), or `anchor` itself when
+ * nothing follows.
+ */
+export function nextFocusAfter(focusable, anchor) {
+    const at = focusable.indexOf(anchor)
+    return (at >= 0 && focusable[at + 1]) || anchor
+}
+
 const MENU_GAP = 6
 const MENU_MARGIN = 8
 const MENU_ROW_HEIGHT = 36

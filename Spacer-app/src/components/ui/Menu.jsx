@@ -1,18 +1,22 @@
 import { useEffect, useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { Button, IconButton } from "./Button"
-import { menuPosition } from "./uiClasses"
+import { FOCUSABLE, menuPosition, nextFocusAfter } from "./uiClasses"
 
 /**
  * A button that shows a short list of options under it (a plain disclosure:
- * Tab from the button moves into the options; Escape, a click outside or
- * picking one closes it and returns focus to the button).
+ * Tab from the button moves into the options and Tab off the last one moves
+ * on past the button; Escape, a click outside or picking one closes it and
+ * returns focus to the button).
  * items: { label, icon?, onClick, isChecked?, isDanger?, disabled? }; isChecked
  * makes the option a toggle. With `triggerLabel` the button shows that text
  * and a chevron instead of the ⋯ icon (e.g. "More" after a row of tabs).
  * The list is drawn in a portal so a table or card with overflow-hidden
  * can't clip it, and opens upwards when there's no room below (the last row
  * of a table).
+ * Not for use inside a Dialog yet: the list sits outside the dialog, so the
+ * dialog's focus trap would pull Tab back out of it, and Escape would close
+ * both.
  */
 export function Menu({ items, label = "More options", icon = "more_horiz", triggerLabel = null, variant = "secondary", size = "md", align = "right" }) {
     const [isOpen, setIsOpen] = useState(false)
@@ -86,7 +90,14 @@ export function Menu({ items, label = "More options", icon = "more_horiz", trigg
         const leavesList = e.shiftKey ? at <= 0 : at === options.length - 1
         if (!leavesList) return
         e.preventDefault()
-        close(true)
+        if (e.shiftKey) {
+            close(true)
+            return
+        }
+        // Forward off the last option: on to whatever follows the button
+        const pageOrder = [...document.querySelectorAll(FOCUSABLE)].filter((el) => !listRef.current?.contains(el))
+        setIsOpen(false)
+        nextFocusAfter(pageOrder, buttonRef.current)?.focus()
     }
 
     const triggerProps = {

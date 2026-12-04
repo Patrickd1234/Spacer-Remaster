@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { buttonClass, buttonIconClass, chipClass, tabClass, segmentClass, nextTabIndex, trappedFocusIndex, tabsWithOverflow, menuPosition, BUTTON_VARIANTS } from "./uiClasses.js"
+import { buttonClass, buttonIconClass, chipClass, tabClass, segmentClass, nextTabIndex, trappedFocusIndex, tabsWithOverflow, menuPosition, nextFocusAfter, BUTTON_VARIANTS } from "./uiClasses.js"
 
 test("buttons combine a variant and a size; unknown ones fall back", () => {
     assert.match(buttonClass({ variant: "primary", size: "sm" }), /bg-accent text-on-accent/)
@@ -77,4 +77,11 @@ test("a left-aligned menu lines up with the button's left edge", () => {
     const button = { top: 100, bottom: 132, left: 40, right: 72 }
     assert.equal(menuPosition(button, viewport, 1, "left").left, 40)
     assert.equal(menuPosition(button, viewport, 1, "left").right, undefined)
+})
+
+test("Tab off a menu's last option goes to what follows its button, or stays on the button", () => {
+    const [before, button, after] = ["before", "button", "after"]
+    assert.equal(nextFocusAfter([before, button, after], button), after)
+    assert.equal(nextFocusAfter([before, button], button), button)
+    assert.equal(nextFocusAfter([before, after], button), button)
 })
