@@ -690,3 +690,9 @@ Working through the launch list one item at a time; the user reviews each before
   - `header.jsx`: softened the bell popover into a `rounded-2xl` blurred surface (`w-[min(22rem,calc(100vw-1.5rem))]` so it fits narrow phones), replaced heavy boxed item borders with clean hover-tinted rows, circular tinted icon badges, soft unread dot glow, icon close button, and smooth `duration-200 ease-out` hover/press transitions.
   - `NotificationsParts.jsx`: upgraded `/notifications` rows to `rounded-2xl` cards with circular tinted icon badges, soft unread indicator ring, subtle borders for read items, smooth `transition-all duration-200 ease-out` hover and mark-read reveal, and cleaner day group headings.
   - `Toast.jsx`: updated toast bars to `rounded-2xl` with `backdrop-blur-xl`, circular icon badge, and pill dismiss button.
+
+## 2026-12-04
+
+- Fixed oversized/overlapping Group Chat icons and composer inside the floating Message Hub (`GroupChat.jsx` `fabMode`):
+  - Scaled `fabMode` header down to a compact `h-10 px-3` sub-bar with `16px` icons and `text-xs` title, reduced `fabMode` message list padding to `p-3`, and sized the `fabMode` attach/send buttons to `w-8 h-8` (`16px` icons, matching the DM composer) with `w-10 h-10` in full-page mode so the Send button never clips or overflows the floating chat window.
+  - Checked: ESLint 0 errors on `GroupChat.jsx`.
